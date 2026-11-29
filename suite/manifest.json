@@ -69,6 +69,17 @@
         "vst3",
         "au"
       ]
+    },
+    {
+      "id": "surgical",
+      "name": "7th Surgical Labs",
+      "target": "SurgicalLabs",
+      "description": "Chaîne de restauration réordonnable : De-click, Denoise, EQ, Loudness",
+      "status": "prototype",
+      "formats": [
+        "vst3",
+        "au"
+      ]
     }
   ]
 }

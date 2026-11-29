@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>7th Surgical Labs — Room Labs Audio</title><link rel="stylesheet" href="rl.css"></head>
+<body>
+<script src="rl_license_ui.js"></script>
+<script src="rl.js"></script>
+<script>
+"use strict";
+const NAMES = ["DE-CLICK", "DENOISE", "EQ", "LOUDNESS"], ONS = ["dcOn", "dnOn", "eqOn", "ldOn"];
+const PERMS = (() => { const out = [], p = [0, 1, 2, 3]; out.push(p.slice());
+  for (let i = 1; i < 24; i++) { let k = 2; while (p[k] >= p[k + 1]) k--; let l = 3; while (p[k] >= p[l]) l--; [p[k], p[l]] = [p[l], p[k]]; p.splice(k + 1, 3 - k, ...p.slice(k + 1).reverse()); out.push(p.slice()); } return out; })();
+const order = () => PERMS[Math.round(RL.P("order"))];
+const dB = v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB", pct = v => Math.round(v * 100) + " %";
+const PX = [65, 260, 455, 650], PW = 184, PY = 122;
+const layout = {
+  product: "vst/7th_surgical_labs", title: "7TH SURGICAL LABS",
+  header: { x: 44, y: 22, bx: 680 },
+  help: "Chaîne de restauration à 4 blocs, traitée de gauche à droite : DE-CLICK (clics, craquements), DENOISE (souffle + ronflement 50/60 Hz), EQ (passe-haut + 4 bandes), LOUDNESS (cible LUFS + plafond true peak). Les flèches ◀ ▶ déplacent un bloc : la sortie se coupe brièvement (≈ 0,1 s) le temps de vider la chaîne, sans clic. A/B fait entendre l'original aligné. Latence fixe de 108 ms à 48 kHz, compensée par le DAW.",
+  formats: { dcSens: pct, dnAmount: v => v.toFixed(1) + " dB", dnSens: pct, hp: v => v < 20.5 ? "ARRÊT" : Math.round(v) + " Hz", low: dB, lowmid: dB, highmid: dB, high: dB, target: v => v.toFixed(1) + " LUFS", ceiling: v => v.toFixed(1) + " dBTP", out: dB },
+  build(RL) {
+    // contrôles de chaque bloc, posés pour la colonne 0 puis décalés selon l'ordre
+    const groups = [[], [], [], []], add = (b, part) => { groups[b].push({ e: part.e, x: parseFloat(part.e.style.left) }); return part; };
+    const x0 = PX[0], cx = x0 + PW / 2;
+    for (let b = 0; b < 4; b++) {
+      add(b, RL.key({ id: ONS[b], label: "ON", x: x0 + 14, y: PY + 34, w: 70, h: 30, tip: "Active le bloc " + NAMES[b] }));
+      add(b, RL.key({ label: "◀", x: x0 + 96, y: PY + 34, w: 34, h: 30, tip: "Déplacer à gauche", onClick: () => move(b, -1) }));
+      add(b, RL.key({ label: "▶", x: x0 + 136, y: PY + 34, w: 34, h: 30, tip: "Déplacer à droite", onClick: () => move(b, 1) }));
+    }
+    add(0, RL.knob({ id: "dcSens", label: "SENSIBILITÉ", x: cx, y: PY + 150, d: 62, size: 2, tip: "Plus haut = plus de clics détectés" }));
+    add(1, RL.knob({ id: "dnAmount", label: "QUANTITÉ", x: cx - 44, y: PY + 130, d: 48, size: 2, tip: "Réduction maximale du bruit" }));
+    add(1, RL.knob({ id: "dnSens", label: "SENS.", x: cx + 44, y: PY + 130, d: 48, size: 2, tip: "Agressivité de l'estimation du bruit" }));
+    add(1, RL.key({ id: "hum", choice: true, label: "HUM", x: x0 + 32, y: PY + 210, w: 120, h: 30, menuTitle: "RONFLEMENT", tip: "Supprime le ronflement secteur 50 ou 60 Hz" }));
+    [["hp", "PH", -58, 108], ["low", "GRAVE", 0, 108], ["high", "AIGU", 58, 108], ["lowmid", "BAS-M", -34, 196], ["highmid", "HAUT-M", 34, 196]]
+      .forEach(([id, label, dx, dy]) => add(2, RL.knob({ id, label, x: cx + dx, y: PY + dy, d: 38, size: 1, tip: { hp: "Coupe le grave sous cette fréquence", low: "Plateau 100 Hz", high: "Plateau 10 kHz", lowmid: "Cloche 400 Hz", highmid: "Cloche 3 kHz" }[id] })));
+    add(3, RL.knob({ id: "target", label: "CIBLE", x: cx, y: PY + 112, d: 46, size: 2, tip: "Sonie visée (LUFS)" }));
+    add(3, RL.knob({ id: "ceiling", label: "PLAFOND", x: cx, y: PY + 192, d: 36, size: 1, tip: "Crête maximale en sortie" }));
+    for (let i = 0; i < 4; i++) RL.screen({ frame: i, draw: (c, w, h, f) => drawPanel(c, w, h, f, i) });
+    RL.screen({ rect: [65, 412, 560, 118], draw: drawMeters });
+    RL.key({ id: "compare", label: "A/B ORIGINAL", x: 650, y: 418, w: 160, h: 36, tip: "Écouter l'original aligné (même niveau de latence)" });
+    RL.knob({ id: "out", label: "SORTIE", x: 850, y: 474, d: 46, size: 2, tip: "Niveau de sortie (0 dB par défaut)" });
+    const relayout = () => { const o = order(); o.forEach((b, pos) => groups[b].forEach(g => g.e.style.left = (g.x + PX[pos] - PX[0]) + "px")); };
+    function move(b, dir) { const o = order().slice(), i = o.indexOf(b), j = i + dir; if (j < 0 || j > 3) return; [o[i], o[j]] = [o[j], o[i]];
+      RL.set("order", PERMS.findIndex(p => p.join() === o.join())); }
+    RL.watch("order", relayout); setTimeout(relayout, 0);
+  },
+  async mockState() { const r = { order: [0, 23, 0, 1, PERMS.map(p => p.map(b => ["Clic", "Bruit", "EQ", "Loud"][b]).join(" > "))], dcOn: [0, 1, 1, 1], dcSens: [0, 1, .5, 1], dnOn: [0, 1, 1, 1], dnAmount: [0, 30, 8, 1], dnSens: [0, 1, .5, 1],
+      hum: [0, 2, 0, 1, ["Arrêt", "50 Hz", "60 Hz"]], eqOn: [0, 1, 1, 1], hp: [20, 300, 20, 1], low: [-12, 12, 0, 1], lowmid: [-12, 12, 0, 1], highmid: [-12, 12, 0, 1], high: [-12, 12, 0, 1],
+      ldOn: [0, 1, 0, 1], target: [-24, -6, -14, 1], ceiling: [-6, 0, -1, 1], compare: [0, 1, 0, 1], out: [-24, 6, 0, 1] };
+    const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },
+  mock: () => Promise.resolve(null),
+  mockFb() { return { in: -20 + Math.random() * 2, out: -19 + Math.random() * 2, dn: -6 + Math.random(), cps: Math.random() * 3, lufs: -18, lg: 0, gr: 0 }; }
+};
+function drawPanel(c, w, h, f, pos) {
+  c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
+  const ink = RL.css("--scrInk"), b = order()[pos], on = RL.P(ONS[b]) > .5; f = f || {};
+  c.fillStyle = ink; c.globalAlpha = on ? 1 : .35; c.fillRect(0, 0, w, 4); c.globalAlpha = 1;
+  c.font = "800 14px " + RL.css("--ui"); c.textBaseline = "top"; c.fillText((pos + 1) + " · " + NAMES[b], 10, 10);
+  c.font = "700 12px " + RL.css("--ui"); c.textBaseline = "bottom";
+  const info = !on ? "BLOC COUPÉ" : b === 0 ? `${(f.cps || 0).toFixed(1)} clics / s` : b === 1 ? `réduction ${(f.dn || 0).toFixed(1)} dB` : b === 2 ? "100 · 400 · 3k · 10k Hz" : `${(f.lufs ?? -70).toFixed(1)} LUFS · GR ${(f.gr || 0).toFixed(1)} dB`;
+  c.fillText(info, 10, h - 8);
+}
+const hist = [[], []];
+function drawMeters(c, w, h, f) {
+  c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
+  const ink = RL.css("--scrInk"); c.fillStyle = ink; c.strokeStyle = ink;
+  if (f && f.in !== undefined) { hist[0].push(f.in); hist[1].push(f.out); hist.forEach(a => { while (a.length > 150) a.shift(); }); }
+  hist.forEach((a, k) => { c.lineWidth = 2; c.setLineDash(k ? [] : [4, 4]); c.globalAlpha = k ? 1 : .6; c.beginPath();
+    a.forEach((v, i) => { const x = w * i / 150, y = h - 8 - (h - 34) * Math.max(0, Math.min(1, (v + 60) / 60)); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); });
+  c.setLineDash([]); c.globalAlpha = 1; c.font = "700 12px " + RL.css("--ui"); c.textBaseline = "top";
+  c.fillText("ENTRÉE (pointillé) · SORTIE" + (RL.P("compare") > .5 ? " · ÉCOUTE : ORIGINAL" : ""), 10, 6);
+  c.textAlign = "right"; c.fillText(order().map(b => NAMES[b]).join(" → "), w - 10, 6); c.textAlign = "left";
+}
+RL.start(layout);
+</script></body></html>
