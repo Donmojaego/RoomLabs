@@ -67,7 +67,7 @@ private:
     shk::BassEngine engine;
 
     struct Raw { std::atomic<float>* tune {}, * glide {}, * punch {}, * decay {}, * drive {}, * output {}, * harm {},
-                 * tone {}, * reso {}, * attack {}, * release {}, * model {}, * glideMode {}, * driveType {}; } raw;
+                 * tone {}, * reso {}, * attack {}, * release {}, * model {}, * glideMode {}, * driveType {}, * sustain {}, * sample {}; } raw;
 
     juce::CriticalSection uiLock;
     juce::NamedValueSet projectUi;

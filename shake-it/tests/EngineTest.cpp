@@ -7,15 +7,18 @@
 // Code de sortie 0 = tout est OK.
 // =============================================================================
 #include "engine/BassEngine.h"
+#include "engine/SampleTable.h"
+#include <fstream>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <string>
 #include <vector>
 
 struct P { const char* name; int root, model; float tune, glide; int glideMode; float punch, decay, drive; int driveType;
-           float output, harm, tone, reso, attack, release; };
+           float output, harm, tone, reso, attack, release, sustain; int sample; };
 static const P presets[] = {
 #include "factory_presets.inc"
 };
@@ -26,7 +29,24 @@ static shk::Params toParams (const P& p)
     q.model = (shk::Model) p.model; q.tune = p.tune; q.glideMs = p.glide; q.glideLegatoOnly = p.glideMode == 1;
     q.punch = p.punch; q.decay = p.decay; q.drive = p.drive; q.driveType = (shk::DriveType) p.driveType;
     q.outputDb = p.output; q.harm = p.harm; q.tone = p.tone; q.reso = p.reso; q.attackMs = p.attack; q.releaseMs = p.release;
+    q.sustain = p.sustain; q.sample = p.sample;
     return q;
+}
+
+// banque de samples (même fichier que le plugin)
+static std::vector<int16_t> bankData;
+static std::vector<shk::SampleBank::Entry> bankEntries;
+static shk::SampleBank loadBank()
+{
+    if (bankData.empty())
+    {
+        std::ifstream f ("samples/bank.bin", std::ios::binary);
+        std::vector<char> raw ((std::istreambuf_iterator<char> (f)), std::istreambuf_iterator<char>());
+        bankData.resize (raw.size() / 2); std::memcpy (bankData.data(), raw.data(), bankData.size() * 2);
+        for (auto& e : shk::samples::kTable) bankEntries.push_back ({ e.root, e.start, e.length });
+    }
+    shk::SampleBank b; b.data = bankData.data(); b.dataLength = (int) bankData.size(); b.rate = shk::samples::kRate;
+    b.entries = bankEntries.data(); b.count = (int) bankEntries.size(); return b;
 }
 
 static double hzOf (double semi) { return 440.0 * std::pow (2.0, (semi - 69.0) / 12.0); }
@@ -66,7 +86,7 @@ int main (int argc, char** argv)
     double worstCents = 0, worstPeak = -200;
     for (const auto& p : presets)
     {
-        shk::BassEngine e; e.prepare (sr); e.setParams (toParams (p));
+        shk::BassEngine e; e.prepare (sr); e.setSampleBank (loadBank()); e.setParams (toParams (p));
         const int total = (int) (sr * 3.0), hold = (int) (sr * 1.5);
         std::vector<float> out ((size_t) total);
         e.noteOn (p.root, 0.9f);
@@ -89,7 +109,7 @@ int main (int argc, char** argv)
 
         // fin propre : la queue doit être retombée
         double tail = 0; for (int i = total - (int) (sr * 0.05); i < total; ++i) tail = std::max (tail, (double) std::abs (out[(size_t) i]));
-        const bool ok = finite && peak <= 1.0 && rmsDb > -40 && std::abs (cents) <= 10 && tail < 0.01;
+        const bool ok = finite && peak <= 1.0 && rmsDb > -40 && std::abs (cents) <= (p.model == 4 ? 15 : 10) && tail < 0.01;   // Sample : un vrai 808 dérive un peu, tolérance ±15 cents
         if (! ok) ++presetFails;
         worstCents = std::max (worstCents, std::abs (cents)); worstPeak = std::max (worstPeak, peakDb);
         std::snprintf (buf, sizeof buf, "| %s | %d | %+.1f | %.1f | %.1f | %s |\n", p.name, p.root, cents, peakDb, rmsDb,
@@ -98,7 +118,7 @@ int main (int argc, char** argv)
     }
     std::snprintf (buf, sizeof buf, "\n%d presets, pire écart %.1f cents, crête max %.1f dBFS", (int) (sizeof presets / sizeof presets[0]), worstCents, worstPeak);
     rep += buf; rep += "\n\n## Comportement\n\n";
-    line (presetFails == 0, "tous les presets : son présent, pas de NaN, crête ≤ 0 dBFS, justesse ±10 cents, queue retombée" + std::string (presetFails ? " (" + std::to_string (presetFails) + " en échec)" : ""));
+    line (presetFails == 0, "tous les presets : son présent, pas de NaN, crête ≤ 0 dBFS, justesse ±10 cents (±15 pour les samples), queue retombée" + std::string (presetFails ? " (" + std::to_string (presetFails) + " en échec)" : ""));
 
     // ---------------------------------------------------------------- glide
     {
@@ -156,12 +176,37 @@ int main (int argc, char** argv)
         line (maxE > 0.3f && rest < 0.01f && e.motion.onsets.load() == 1 && e.motion.note.load() == -1, buf);
     }
 
+    // ---------------------------------------------------------------- ADSR + samples (v0.2.0)
+    {
+        auto q = toParams (presets[0]); q.punch = 0; q.decay = 0.2f; q.sustain = 0.5f; q.attackMs = 1; q.releaseMs = 50;
+        shk::BassEngine e; e.prepare (sr); e.setParams (q);
+        std::vector<float> o ((size_t) sr); e.noteOn (36, 1); e.render (o.data(), nullptr, (int) sr);
+        double a = 0; for (int i = (int) (sr * .8); i < (int) sr; ++i) a = std::max (a, (double) std::abs (o[(size_t) i]));
+        double a0 = 0; q.sustain = 0; shk::BassEngine e2; e2.prepare (sr); e2.setParams (q); e2.noteOn (36, 1); e2.render (o.data(), nullptr, (int) sr);
+        for (int i = (int) (sr * .8); i < (int) sr; ++i) a0 = std::max (a0, (double) std::abs (o[(size_t) i]));
+        std::snprintf (buf, sizeof buf, "Sustain 50 %% : le son reste tenu (crête après 0,8 s %.3f ; Sustain 0 : %.4f)", a, a0);
+        line (a > 0.1 && a0 < 0.01, buf);
+    }
+    {
+        auto b = loadBank(); int bad = 0; double worst = 0;
+        for (int k = 0; k < b.count; ++k)
+        {
+            auto q = toParams (presets[0]); q.model = shk::Model::Sample; q.sample = k; q.sustain = 1; q.decay = 8; q.punch = 0;
+            shk::BassEngine e; e.prepare (sr); e.setSampleBank (b); e.setParams (q);
+            std::vector<float> o ((size_t) (sr * 1.5)); e.noteOn (24, 1); e.render (o.data(), nullptr, (int) o.size()); e.noteOff (24); e.render (o.data(), nullptr, (int) (sr * .5)); e.noteOn (60, 1); e.render (o.data(), nullptr, (int) o.size());
+            double pk = 0; bool fin = true; for (float v : o) { fin &= std::isfinite (v); pk = std::max (pk, (double) std::abs (v)); }
+            worst = std::max (worst, pk); if (! fin || pk > 1.0 || pk < 0.01) ++bad;
+        }
+        std::snprintf (buf, sizeof buf, "mode Sample : les %d samples jouent (graves et aigus), sans NaN, crête max %.2f", b.count, worst);
+        line (b.count > 0 && bad == 0, buf);
+    }
+
     // ---------------------------------------------------------------- CPU
     rep += "\n## CPU (une instance, 48 kHz, note tenue)\n\n";
-    for (int m = 0; m < 4; ++m)
+    for (int m = 0; m < 5; ++m)
     {
-        static const char* names[] = { "808", "Sub", "Moog-style", "Pincée" };
-        shk::BassEngine e; e.prepare (sr);
+        static const char* names[] = { "808", "Sub", "Moog-style", "Pincée", "Sample" };
+        shk::BassEngine e; e.prepare (sr); e.setSampleBank (loadBank());
         auto q = toParams (presets[0]); q.model = (shk::Model) m; q.decay = 8; q.drive = 0.5f; q.reso = 0.5f; e.setParams (q);
         std::vector<float> l (512), r (512);
         const int blocks = (int) (sr * 10 / 512);

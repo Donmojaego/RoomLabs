@@ -11,7 +11,10 @@
 
 namespace shk
 {
-enum class Model : int { Bass808 = 0, Sub = 1, Moog = 2, Pluck = 3 };
+enum class Model : int { Bass808 = 0, Sub = 1, Moog = 2, Pluck = 3, Sample = 4 };
+
+// Banque de samples (mono int16, une seule zone mémoire) : fournie par le plugin (BinaryData) ou le test.
+struct SampleBank { const int16_t* data = nullptr; int dataLength = 0; int rate = 32000; struct Entry { float root; int start, length; }; const Entry* entries = nullptr; int count = 0; };
 enum class DriveType : int { Soft = 0, Hard = 1, Fold = 2 };
 
 struct Params
@@ -30,6 +33,8 @@ struct Params
     float reso = 0.f;          // 0..1
     float attackMs = 1.f;
     float releaseMs = 120.f;
+    float sustain = 0.f;       // 0..1 : niveau tenu après le Decay (0 = comportement historique)
+    int sample = 0;            // index dans la banque (mode Sample)
 };
 
 // Ce que l'interface lit pour animer (écrit par le thread audio, lu ailleurs).
@@ -48,6 +53,7 @@ public:
     void prepare (double sampleRate);
     void reset();
     void setParams (const Params& p) { prm = p; }
+    void setSampleBank (const SampleBank& b) { bank = b; }
 
     void noteOn (int note, float velocity);
     void noteOff (int note);
@@ -108,5 +114,10 @@ private:
     uint32_t rng = 0x12345678u;
 
     float outGainSmoothed = 1.f;
+
+    // lecture de sample
+    SampleBank bank;
+    int smpIdx = -1;
+    double smpPos = 0.0;
 };
 } // namespace shk

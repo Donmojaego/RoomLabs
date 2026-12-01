@@ -32,7 +32,13 @@ ShakeItProcessor::ShakeItProcessor()
 {
     auto get = [this] (const char* id) { return state.getRawParameterValue (id); };
     raw = { get ("tune"), get ("glide"), get ("punch"), get ("decay"), get ("drive"), get ("output"), get ("harm"),
-            get ("tone"), get ("reso"), get ("attack"), get ("release"), get ("model"), get ("glideMode"), get ("driveType") };
+            get ("tone"), get ("reso"), get ("attack"), get ("release"), get ("model"), get ("glideMode"), get ("driveType"), get ("sustain"), get ("sample") };
+    {   // banque de samples (BinaryData, int16 mono)
+        static std::vector<shk::SampleBank::Entry> entries;
+        if (entries.empty()) for (auto& e : shk::samples::kTable) entries.push_back ({ e.root, e.start, e.length });
+        shk::SampleBank b; b.data = reinterpret_cast<const int16_t*> (BinaryData::bank_bin); b.dataLength = BinaryData::bank_binSize / 2;
+        b.rate = shk::samples::kRate; b.entries = entries.data(); b.count = (int) entries.size(); engine.setSampleBank (b);
+    }
     if (! presets.empty()) loadPreset (0);
     masterDb = state.getRawParameterValue ("master");
     license.start();
@@ -52,7 +58,7 @@ void ShakeItProcessor::prepareToPlay (double sampleRate, int)
 
 void ShakeItProcessor::readParams (shk::Params& p) const
 {
-    p.model = (shk::Model) juce::jlimit (0, 3, (int) raw.model->load());
+    p.model = (shk::Model) juce::jlimit (0, 4, (int) raw.model->load());
     p.tune = raw.tune->load();
     p.glideMs = raw.glide->load();
     p.glideLegatoOnly = (int) raw.glideMode->load() == 1;
@@ -66,6 +72,8 @@ void ShakeItProcessor::readParams (shk::Params& p) const
     p.reso = raw.reso->load();
     p.attackMs = raw.attack->load();
     p.releaseMs = raw.release->load();
+    p.sustain = raw.sustain->load();
+    p.sample = (int) raw.sample->load();
 }
 
 void ShakeItProcessor::handleMidi (const juce::MidiMessage& m)
@@ -98,7 +106,7 @@ void ShakeItProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     if (pos < n) engine.render (l + pos, r ? r + pos : nullptr, n - pos);
     midi.clear();
     // volume général (0 dB par défaut ; les presets sont calibrés au même niveau)
-    if (masterDb) { const float mg = juce::Decibels::decibelsToGain (masterDb->load()); buffer.applyGainRamp (0, buffer.getNumSamples(), lastMaster, mg); lastMaster = mg; }
+    if (masterDb) { const float mg = juce::Decibels::decibelsToGain (masterDb->load() - 3.f);   // -3 dB internes (01/12/2026 : niveau aligné sur les instruments du commerce) buffer.applyGainRamp (0, buffer.getNumSamples(), lastMaster, mg); lastMaster = mg; }
     // licence : sans licence valide (une fois Moonbase configuré), silence avec un fondu court
     if (! license.allowed()) { if (wasLicensed) buffer.applyGainRamp (0, buffer.getNumSamples(), 1.f, 0.f); else buffer.clear(); wasLicensed = false; }
     else wasLicensed = true;

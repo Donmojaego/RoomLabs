@@ -12,8 +12,8 @@ import random
 
 random.seed(808)
 
-SECTIONS = ["808 · classiques", "808 · modernes", "Sub", "Moog-style", "Bass"]
-MODELS = {"808": 0, "Sub": 1, "Moog": 2, "Pluck": 3}
+SECTIONS = ["808 · classiques", "808 · modernes", "Sub", "Moog-style", "Bass", "Samples 808"]
+MODELS = {"808": 0, "Sub": 1, "Moog": 2, "Pluck": 3, "Sample": 4}
 DRIVE = {"soft": 0, "hard": 1, "fold": 2}
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
@@ -26,7 +26,7 @@ def p(name, section, model, root, outfit=0, **kw):
     params = {
         "tune": 0.0, "glide": 120.0, "glideMode": 1, "punch": 0.5, "decay": 1.5,
         "drive": 0.0, "driveType": 0, "output": -3.0, "harm": 0.0, "tone": 18000.0,
-        "reso": 0.0, "attack": 1.0, "release": 120.0, "model": MODELS[model],
+        "reso": 0.0, "attack": 1.0, "release": 120.0, "sustain": 0.0, "sample": 0, "model": MODELS[model],
     }
     for k, v in kw.items():
         if k == "driveType":
@@ -37,7 +37,7 @@ def p(name, section, model, root, outfit=0, **kw):
 
 
 presets = []
-S1, S2, S3, S4, S5 = SECTIONS
+S1, S2, S3, S4, S5 = SECTIONS[:5]
 
 # ---------------------------------------------------------------- 808 · classiques (30)
 classic = [
@@ -208,7 +208,31 @@ for i, (n, r, m, pu, d, dr, h, t) in enumerate(basses2):
 # v0.1.3 : master à 0 dB par défaut -> tous les niveaux de preset baissent de 3 dB (plus de marge, presets cohérents)
 for x in presets: x["params"]["output"] = round(x["params"]["output"] - 3.0, 1)
 
-assert len(presets) == 115, len(presets)
+# ---------------------------------------------------------------- v0.2.0 : +20 presets « Samples 808 » (banque fournie par Ghislain)
+# le son vient du sample : enveloppe ouverte (Sustain 100 %), le Decay du sample fait la queue ; racine = note mesurée du sample
+import re as _re
+_tab = (pathlib.Path(__file__).resolve().parent.parent / "source" / "engine" / "SampleTable.h").read_text(encoding="utf-8")
+SAMPLES = [(m.group(1), float(m.group(2))) for m in _re.finditer(r'\{ "([^"]+)", ([0-9.]+)f,', _tab)]
+SIDX = {n: i for i, (n, _) in enumerate(SAMPLES)}
+smp = [
+    # nom du preset, sample, glide, drive, harm, tone, release
+    ("Échantillon Rond", "808 01", 90, 0.0, 0.0, 18000, 160), ("Grosse Caisse Longue", "808 24", 120, 0.0, 0.0, 18000, 220),
+    ("Bitume Lent", "808 28", 140, 0.15, 0.1, 16000, 240), ("Abysse Sample", "808 30", 160, 0.0, 0.0, 9000, 260),
+    ("Distorsion Douce", "808 26", 110, 0.35, 0.2, 15000, 200), ("Roulement Court", "808 12", 60, 0.0, 0.0, 18000, 120),
+    ("Coup Sec Pro", "808 13", 70, 0.1, 0.0, 18000, 120), ("Ville Basse", "808 19", 120, 0.2, 0.15, 14000, 200),
+    ("Ancienne École", "808 23", 100, 0.0, 0.05, 12000, 180), ("Classique Chaud", "808 27", 110, 0.25, 0.2, 13000, 200),
+    ("Glisse Lourde", "808 25", 260, 0.1, 0.1, 18000, 220), ("Bloc Béton", "808 29", 120, 0.45, 0.3, 14000, 200),
+    ("Plaine Grave", "808 32", 130, 0.0, 0.0, 10000, 240), ("Gros Moteur", "808 33", 140, 0.3, 0.25, 15000, 240),
+    ("Nuit Profonde", "808 34", 150, 0.0, 0.0, 8000, 260), ("Basse Sample 1", "Bass 01", 90, 0.0, 0.0, 18000, 180),
+    ("Basse Sample 2", "Bass 04", 100, 0.1, 0.05, 16000, 200), ("Basse Sample 3", "Bass 06", 100, 0.0, 0.0, 14000, 200),
+    ("Basse Sample 4", "Bass 03", 110, 0.2, 0.1, 15000, 200), ("Brillance Sample", "808 31", 80, 0.15, 0.3, 18000, 160),
+]
+for i, (n, sname, g, dr, h, t, rel) in enumerate(smp):
+    idx = SIDX[sname]; rt = int(round(SAMPLES[idx][1]))
+    presets.append(p(n, SECTIONS[5], "Sample", rt + 12 if rt < 30 else rt, outfit=i % 3, sample=idx, sustain=1.0, decay=8.0, punch=0.0,
+                     drive=dr, harm=h, tone=float(t), glide=float(g), release=float(rel), attack=0.5, output=-6.0))
+
+assert len(presets) == 135, len(presets)
 assert len({x["name"] for x in presets}) == len(presets), "noms en double"
 
 out = pathlib.Path(__file__).resolve().parent.parent / "presets" / "factory.json"
@@ -220,7 +244,7 @@ inc = pathlib.Path(__file__).resolve().parent.parent / "tests" / "factory_preset
 lines = ["// Généré par tools/generate_factory_presets.py — ne pas modifier à la main"]
 for x in presets:
     q = x["params"]
-    lines.append('{ "%s", %d, %d, %.3ff, %.3ff, %d, %.3ff, %.3ff, %.3ff, %d, %.3ff, %.3ff, %.3ff, %.3ff, %.3ff, %.3ff },' % (
+    lines.append('{ "%s", %d, %d, %.3ff, %.3ff, %d, %.3ff, %.3ff, %.3ff, %d, %.3ff, %.3ff, %.3ff, %.3ff, %.3ff, %.3ff, %.3ff, %d },' % (
         x["name"].replace('"', ''), x["root"], q["model"], q["tune"], q["glide"], q["glideMode"], q["punch"],
-        q["decay"], q["drive"], q["driveType"], q["output"], q["harm"], q["tone"], q["reso"], q["attack"], q["release"]))
+        q["decay"], q["drive"], q["driveType"], q["output"], q["harm"], q["tone"], q["reso"], q["attack"], q["release"], q["sustain"], q["sample"]))
 inc.write_text("\n".join(lines) + "\n", encoding="utf-8")

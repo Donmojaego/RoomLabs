@@ -130,6 +130,8 @@ void BassEngine::trigger (int note, float vel, bool)
         phase = 0.0;
         ld.fill (0.f);
     }
+    // mode Sample : chaque attaque relance le sample (le legato sans nouvelle attaque garde la lecture en cours)
+    if (bank.count > 0) { smpIdx = std::clamp (prm.sample, 0, bank.count - 1); smpPos = 0.0; }
 
     if (prm.model == Model::Pluck)
     {
@@ -197,9 +199,12 @@ void BassEngine::render (float* outL, float* outR, int n)
     const float punch = std::clamp (prm.punch, 0.f, 1.f);
     const float harm = std::clamp (prm.harm, 0.f, 1.f);
     const double pitchTau = 0.004 + (1.0 - punch) * 0.035;
-    const double pitchDepth = prm.model == Model::Bass808 ? punch * 24.0
+    const double pitchDepth = prm.model == Model::Sample ? 0.0 : prm.model == Model::Bass808 ? punch * 24.0
                             : prm.model == Model::Sub ? punch * 5.0 : 0.0;
     const float res = std::clamp (prm.reso, 0.f, 0.97f);
+    const float sus = std::clamp (prm.sustain, 0.f, 1.f);
+    const bool smpOk = bank.count > 0 && bank.data != nullptr && smpIdx >= 0 && smpIdx < bank.count;
+    const double smpRateK = bank.rate * invSr;
 
     float peak = 0.f;
 
@@ -225,8 +230,10 @@ void BassEngine::render (float* outL, float* outR, int n)
             ampEnv = attackStart + (1.f - attackStart) * (float) attackPos;
             if (! gate) inAttack = false;
         }
+        else if (gate)
+            ampEnv = sus + (ampEnv - sus) * decayCoef;      // Decay vers le Sustain
         else
-            ampEnv *= gate ? decayCoef : relCoef;
+            ampEnv *= relCoef;
         if (ampEnv < 1.0e-7f) ampEnv = 0.f;
 
         // ---- source selon le modèle
@@ -284,6 +291,27 @@ void BassEngine::render (float* outL, float* outR, int n)
                 ksWrite = (ksWrite + 1) % (int) ks.size();
                 s = y * 1.4f;
                 if (harm > 0.f) s = std::tanh (s * (1.f + 3.f * harm)) / (1.f + harm);
+                break;
+            }
+            case Model::Sample:
+            {
+                if (smpOk)
+                {
+                    const auto& e = bank.entries[smpIdx];
+                    const int i0 = (int) smpPos;
+                    if (i0 + 1 < e.length)
+                    {
+                        const float fr = (float) (smpPos - i0);
+                        const int16_t* d = bank.data + e.start;
+                        // Hermite 4 points (transposition propre)
+                        const float xm = d[std::max (0, i0 - 1)] * (1.f / 32768.f), x0 = d[i0] * (1.f / 32768.f), x1 = d[i0 + 1] * (1.f / 32768.f),
+                                    x2 = d[std::min (e.length - 1, i0 + 2)] * (1.f / 32768.f);
+                        const float c1 = .5f * (x1 - xm), c2 = xm - 2.5f * x0 + 2.f * x1 - .5f * x2, c3 = .5f * (x2 - xm) + 1.5f * (x0 - x1);
+                        s = ((c3 * fr + c2) * fr + c1) * fr + x0;
+                        smpPos += smpRateK * std::pow (2.0, (curSemi + prm.tune - e.root) / 12.0);
+                        if (harm > 0.f) s = std::tanh (s * (1.f + 3.f * harm)) / (1.f + .6f * harm);
+                    }
+                }
                 break;
             }
         }

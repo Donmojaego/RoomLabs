@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(ShakeIt VERSION 0.1.3 LANGUAGES C CXX)
+project(ShakeIt VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -73,7 +73,7 @@ file(GLOB SHK_UI_FILES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.webp
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.svg)
-juce_add_binary_data(ShakeItData SOURCES ${SHK_UI_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/presets/factory.json)
+juce_add_binary_data(ShakeItData SOURCES ${SHK_UI_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/presets/factory.json ${CMAKE_CURRENT_SOURCE_DIR}/samples/bank.bin)
 
 # licence Moonbase (réglages propres au plugin : licensing.json)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/RoomLabsLicensing.cmake)

@@ -43,8 +43,12 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
 /* --- panneau gauche */
 #left{left:12px;top:82px;width:228px;height:546px}
 .label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-#models{position:absolute;left:16px;top:16px;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#models .btn{height:34px;font-weight:700;letter-spacing:.06em}
+#models{position:absolute;left:16px;top:16px;width:196px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#models .btn[data-model="4"]{grid-column:span 2}
+#smpBar{position:absolute;left:16px;top:88px;width:196px;height:24px;display:none;align-items:center;gap:4px}
+#smpBar .btn{width:26px;height:22px;padding:0}#smpName{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--acc2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#left.smp #smpBar{display:flex}#left.smp #setLbl{display:none}
+#models .btn{height:34px;font-weight:700;letter-spacing:.04em;font-size:12px;padding:0}
 #knobs{position:absolute;left:10px;top:112px;width:208px;display:grid;grid-template-columns:1fr 1fr;row-gap:12px}
 .knob{display:flex;flex-direction:column;align-items:center;cursor:ns-resize;touch-action:none}
 .knob svg{width:84px;height:84px;overflow:visible}
@@ -67,7 +71,7 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
 #right{left:760px;top:82px;width:228px;height:546px}
 #tabs{position:absolute;left:14px;top:14px;width:200px;display:flex;gap:6px}
 #tabs .btn{flex:1;height:28px}
-#list{position:absolute;left:14px;top:50px;width:200px;height:262px;overflow-y:auto;border-radius:8px;background:#0d0b0a;border:1px solid var(--line)}
+#list{position:absolute;left:14px;top:50px;width:200px;height:228px;overflow-y:auto;border-radius:8px;background:#0d0b0a;border:1px solid var(--line)}
 #list::-webkit-scrollbar{width:6px}#list::-webkit-scrollbar-thumb{background:var(--accDim);border-radius:3px}
 .sec{position:sticky;top:0;background:#16120f;padding:5px 8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2);z-index:1}
 .it{padding:5px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
@@ -75,21 +79,23 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
 .it:hover{background:#ffffff0d}.it.on{background:var(--accDim);color:#fff}
 .it small{color:var(--muted);font-size:12px}.it.on small{color:#fff}
 #search{position:absolute;left:14px;top:50px;width:200px;height:0;display:none}
-#adv{position:absolute;left:8px;top:50px;width:212px;height:262px;display:none;grid-template-columns:1fr 1fr 1fr;row-gap:2px;align-content:start}
-#adv .knob svg{width:58px;height:58px}#adv .knob .kl{font-size:9px;letter-spacing:.06em}#adv .knob .kv{font-size:10px}
+#adv{position:absolute;left:8px;top:50px;width:212px;height:232px;overflow:hidden;display:none;grid-template-columns:1fr 1fr 1fr;row-gap:2px;align-content:start}
+#licBox{grid-column:1/4}#adv .knob svg{width:52px;height:52px}#adv .knob .kl{font-size:9px;letter-spacing:.06em}#adv .knob .kv{font-size:10px}
 #advChoices{grid-column:1/4;display:flex;flex-direction:column;gap:6px;padding:6px}
 .seg{display:flex;gap:4px;align-items:center}.seg .label{width:58px}.seg .btn{flex:1;height:24px;padding:0 4px;font-size:11px}
-#stages{position:absolute;left:14px;top:322px;width:200px}
-#stageRow{display:flex;gap:6px;margin-top:6px}
-.stg{flex:1;height:100px;border-radius:10px;background:linear-gradient(180deg,#1a1512,#0d0b0a);border:1px solid var(--line);overflow:hidden;position:relative;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .12s}
+#stages{position:absolute;left:14px;top:288px;width:200px}
+#stageRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px}
+.stg{height:50px;border-radius:10px;background:linear-gradient(180deg,#1a1512,#0d0b0a);border:1px solid var(--line);overflow:hidden;position:relative;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .12s}
 .stg:hover{transform:translateY(-1px)}
 .stg i{position:absolute;left:50%;top:16px;bottom:0;background-repeat:no-repeat;background-position:0 0;opacity:.5;filter:grayscale(.5);transition:opacity .2s,filter .2s}
 .stg.on{border-color:var(--acc);box-shadow:0 0 14px -3px var(--acc)}.stg.on i{opacity:1;filter:none}
-.stg b{position:absolute;top:3px;left:0;right:0;text-align:center;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);z-index:1}.stg.on b{color:#fff}
-#meter{position:absolute;left:14px;top:496px;width:200px;height:30px}
+.stg b{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:.02em !important;text-shadow:0 1px 2px #000;font-weight:800;letter-spacing:.08em;color:var(--muted);z-index:1}.stg.on b{color:#fff}
+#meter{position:absolute;left:14px;top:492px;width:200px;height:30px}
 #meterBar{position:absolute;left:0;top:16px;width:200px;height:8px;border-radius:4px;background:#0d0b0a;border:1px solid var(--line);overflow:hidden}
 #meterFill{height:100%;width:0;background:linear-gradient(90deg,var(--accDim),var(--acc),#ff4b3a)}
-#vis{position:absolute;left:14px;top:462px;width:200px;display:flex;gap:4px}
+#vis{position:absolute;left:14px;top:456px;width:200px;display:flex;gap:4px}
+#anim{position:absolute;left:14px;top:424px;width:200px;display:flex;gap:3px;align-items:center}
+#anim .btn{width:30px;height:24px;padding:0}#anim .label{width:44px}#animName{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--acc2);letter-spacing:.08em}
 #vis .btn{flex:1;height:24px;font-size:11px;padding:0}
 #perf{position:absolute;left:258px;top:88px;font:11px monospace;color:var(--acc2);background:#000a;padding:4px 6px;border-radius:6px;display:none;z-index:5;white-space:pre}
 #toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#000c;border:1px solid var(--accDim);padding:6px 12px;border-radius:8px;
@@ -121,9 +127,10 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
   <div id="left" class="panel">
     <div id="models">
       <button class="btn" data-model="0">808</button><button class="btn" data-model="1">SUB</button>
-      <button class="btn" data-model="2">MOOG</button><button class="btn" data-model="3">BASS</button>
+      <button class="btn" data-model="2">MOOG</button><button class="btn" data-model="3">BASS</button><button class="btn" data-model="4" title="Vrais samples 808 (banque intégrée)">SAMPLE</button>
     </div>
-    <div class="label" style="position:absolute;left:18px;top:92px">Réglages</div>
+    <div class="label" id="setLbl" style="position:absolute;left:18px;top:92px">Réglages</div>
+    <div id="smpBar"><button class="btn" id="smpPrev" title="Sample précédent">◀</button><span id="smpName" title="Clic : liste des samples"></span><button class="btn" id="smpNext" title="Sample suivant">▶</button></div>
     <div id="knobs"></div>
   </div>
 
@@ -145,7 +152,14 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
       <div id="stageRow">
         <div class="stg" data-d="0" title="Ceylon (short noir)"><b>CEYLON</b><i></i></div>
         <div class="stg" data-d="1" title="Émeraude (survêtement vert)"><b>ÉMERAUDE</b><i></i></div>
+        <div class="stg" data-d="2" title="Platine (haut champagne, jupe noire)"><b>PLATINE</b><i></i></div>
+        <div class="stg" data-d="3" title="Ambre (streetwear anthracite)"><b>AMBRE</b><i></i></div>
+        <div class="stg" data-d="4" title="Sienna (baggy orange)"><b>SIENNA</b><i></i></div>
+        <div class="stg" data-d="5" title="Nova (brassière noire, short bleu)"><b>NOVA</b><i></i></div>
       </div>
+    </div>
+    <div id="anim" title="Style d'animation. AUTO : change selon l'instrument (808 et Sample = Twerk, Sub = Vague, Moog = Rebond, Bass = Hanches)">
+      <span class="label">Anim</span><button class="btn" id="animPrev">◀</button><span id="animName"></span><button class="btn" id="animNext">▶</button>
     </div>
     <div id="vis">
       <button class="btn" data-vis="anime" title="Animation complète, 60 images/s">Animé</button>
@@ -181,20 +195,22 @@ const PDEF = {
   decay:  {min:.05, max:8,     def:1.5,   skew:.4,   fmt:v => v < 1 ? Math.round(v*1000) + " ms" : v.toFixed(2) + " s", label:"DECAY"},
   drive:  {min:0,   max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"DRIVE"},
   output: {min:-36, max:6,     def:-3,    skew:1,    fmt:v => v.toFixed(1) + " dB", label:"NIVEAU PRESET"},
-  master: {min:-24, max:6,     def:0,     skew:1,    fmt:v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB", label:"MASTER"},
+  master: {min:-24, max:12,    def:0,     skew:1,    fmt:v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB", label:"MASTER"},
   harm:   {min:0,   max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"HARM"},
   tone:   {min:40,  max:18000, def:18000, skew:.25,  fmt:v => v >= 1000 ? (v/1000).toFixed(1) + " k" : Math.round(v) + " Hz", label:"TONE"},
   reso:   {min:0,   max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"RESO"},
-  attack: {min:0,   max:200,   def:1,     skew:.4,   fmt:v => v.toFixed(v < 10 ? 1 : 0) + " ms", label:"ATTACK"},
-  release:{min:5,   max:2000,  def:120,   skew:.4,   fmt:v => Math.round(v) + " ms", label:"RELEASE"},
+  attack: {min:0,   max:5000,  def:1,     skew:.25,  fmt:v => v < 1000 ? v.toFixed(v < 10 ? 1 : 0) + " ms" : (v/1000).toFixed(2) + " s", label:"ATTACK"},
+  release:{min:5,   max:10000, def:120,   skew:.3,   fmt:v => v < 1000 ? Math.round(v) + " ms" : (v/1000).toFixed(2) + " s", label:"RELEASE"},
+  sustain:{min:0,   max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"SUSTAIN"},
 };
 const P = {}; for (const k in PDEF) P[k] = PDEF[k].def;
-P.model = 0; P.glideMode = 1; P.driveType = 0;
+P.model = 0; P.glideMode = 1; P.driveType = 0; P.sample = 0;
+const SAMPLE_NAMES = ["808 01", "808 02", "808 03", "808 04", "808 05", "808 06", "808 07", "808 08", "808 09", "808 10", "808 11", "808 12", "808 13", "808 14", "808 15", "808 16", "808 17", "808 18", "808 19", "808 20", "808 21", "808 22", "808 23", "808 24", "808 25", "808 26", "808 27", "808 28", "808 29", "808 30", "808 31", "808 32", "808 33", "808 34", "808 35", "808 36", "808 37", "Bass 01", "Bass 02", "Bass 03", "Bass 04", "Bass 05", "Bass 06", "Bass 07", "Bass 08", "Bass 09", "Bass 10"];
 const toNorm = (k, v) => { const d = PDEF[k]; return Math.pow((v - d.min) / (d.max - d.min), d.skew); };
 const fromNorm = (k, n) => { const d = PDEF[k]; return d.min + (d.max - d.min) * Math.pow(Math.min(1, Math.max(0, n)), 1 / d.skew); };
 
 let presets = [], current = 0;
-const prefs = Object.assign({theme:"bronze", zoom:100, visual:"anime", outfit:0, outfitLock:false}, initPrefs);
+const prefs = Object.assign({theme:"bronze", zoom:100, visual:"anime", outfit:0, outfitLock:false, anim:"auto"}, initPrefs);
 const NOTE = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const noteName = n => NOTE[n % 12] + (Math.floor(n / 12) - 1);
 const $ = s => document.querySelector(s);
@@ -249,14 +265,15 @@ function makeKnob(parent, id) {
   knobs[id] = k; k.set(P[id]);
 }
 ["tune","glide","punch","decay","drive","master"].forEach(id => makeKnob($("#knobs"), id));
-["harm","tone","reso","attack","release"].forEach(id => makeKnob($("#adv"), id));
+["attack","sustain","release","harm","tone","reso"].forEach(id => makeKnob($("#adv"), id));
 $("#adv").appendChild($("#advChoices"));
 
 function gesture(id, on) { if (NATIVE) call("gesture", id, on); }
 function setParam(id, v, fromHost) {
   P[id] = v;
   if (knobs[id]) knobs[id].set(v);
-  if (id === "model") document.querySelectorAll("[data-model]").forEach(b => b.classList.toggle("on", +b.dataset.model === Math.round(v)));
+  if (id === "model") { document.querySelectorAll("[data-model]").forEach(b => b.classList.toggle("on", +b.dataset.model === Math.round(v))); $("#left").classList.toggle("smp", Math.round(v) === 4); scene.wake(); }
+  if (id === "sample") $("#smpName").textContent = SAMPLE_NAMES[Math.round(v)] || "";
   if (id === "glideMode") document.querySelectorAll("[data-gm]").forEach(b => b.classList.toggle("on", +b.dataset.gm === Math.round(v)));
   if (id === "driveType") document.querySelectorAll("[data-dt]").forEach(b => b.classList.toggle("on", +b.dataset.dt === Math.round(v)));
   if (!fromHost) { if (NATIVE) call("setParam", id, v); else synth.update(); }
@@ -309,6 +326,7 @@ function applyPrefs() {
   document.body.className = prefs.theme === "emeraude" ? "t-emeraude" : prefs.theme === "bleu" ? "t-bleu" : "";
   document.querySelectorAll("[data-theme]").forEach(d => d.classList.toggle("on", d.dataset.theme === prefs.theme));
   document.querySelectorAll("[data-vis]").forEach(b => b.classList.toggle("on", b.dataset.vis === prefs.visual));
+  $("#animName").textContent = ANIMS[prefs.anim] || "AUTO";
   $("#zoom").value = String(prefs.zoom);
   document.querySelectorAll(".stg").forEach(d => d.classList.toggle("on", +d.dataset.d === (prefs.outfit | 0)));
   scene.themeChanged(); scene.wake();
@@ -317,6 +335,16 @@ function applyPrefs() {
 document.querySelectorAll("[data-theme]").forEach(d => d.onclick = () => { prefs.outfit = d.dataset.theme === "emeraude" ? 1 : 0; if (NATIVE) call("setPref", "outfit", prefs.outfit); setPref("theme", d.dataset.theme); });
 document.querySelectorAll(".stg").forEach(d => d.onclick = () => setPref("outfit", +d.dataset.d));
 document.querySelectorAll("[data-vis]").forEach(b => b.onclick = () => setPref("visual", b.dataset.vis));
+const ANIMS = {auto: "AUTO", twerk: "TWERK", hanches: "HANCHES", rebond: "REBOND", vague: "VAGUE"}, ANIM_KEYS = Object.keys(ANIMS);
+const stepAnim = d => setPref("anim", ANIM_KEYS[(ANIM_KEYS.indexOf(prefs.anim) + d + ANIM_KEYS.length) % ANIM_KEYS.length]);
+$("#animPrev").onclick = () => stepAnim(-1); $("#animNext").onclick = () => stepAnim(1);
+// samples : ◀ ▶ et liste
+const stepSample = d => setParam("sample", (Math.round(P.sample) + d + SAMPLE_NAMES.length) % SAMPLE_NAMES.length);
+$("#smpPrev").onclick = () => stepSample(-1); $("#smpNext").onclick = () => stepSample(1);
+$("#smpName").onclick = () => { const sel = document.createElement("select"); sel.size = 12;
+  sel.style.cssText = "position:absolute;left:16px;top:114px;width:196px;z-index:20;background:#0d0b0a;color:var(--txt);border:1px solid var(--acc);border-radius:8px;font-size:12px";
+  SAMPLE_NAMES.forEach((n, i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; sel.appendChild(o); }); sel.value = Math.round(P.sample);
+  const close = () => sel.remove(); sel.onchange = () => { setParam("sample", +sel.value); close(); }; sel.onblur = close; $("#left").appendChild(sel); sel.focus(); };
 $("#zoom").onchange = e => setPref("zoom", +e.target.value);
 
 // =============================================================================
@@ -415,9 +443,11 @@ const scene = (() => {
   const W = 500, H = 470, CX = 250, CY = 228, R = 196;
   let scale = 1, ring = null, glow = null, running = false, last = 0, idleSince = 0, acc = 0;
   // planches : 13 images côte à côte (debout, puis la boucle 01 à 12)
-  const DANCERS = [{n: "ceylon", fw: 290}, {n: "emeraude", fw: 325}].map(d => { const im = new Image(); im.src = `assets/dancer_${d.n}.webp`;
-    im.onload = () => { d.ok = true; wake(); document.querySelectorAll(`.stg[data-d="${d.n === "ceylon" ? 0 : 1}"] i`).forEach(e => {
-      const w = 84 * d.fw / 600; e.style.backgroundImage = `url(${im.src})`; e.style.backgroundSize = `${13 * w}px 84px`; e.style.width = w + "px"; e.style.marginLeft = -w / 2 + "px"; }); };
+  // 0-1 : boucle de 12 images (+ pose debout) ; 2-5 : 3 poses (debout, basse, ouverte) déformées en temps réel
+  const DANCERS = [{n: "ceylon", fw: 290, nf: 13}, {n: "emeraude", fw: 325, nf: 13}, {n: "platine", fw: 428, nf: 3}, {n: "ambre", fw: 400, nf: 3},
+                   {n: "sienna", fw: 525, nf: 3}, {n: "nova", fw: 464, nf: 3}].map((d, idx) => { const im = new Image(); im.src = `assets/dancer_${d.n}.webp`;
+    im.onload = () => { d.ok = true; wake(); document.querySelectorAll(`.stg[data-d="${idx}"] i`).forEach(e => {
+      const th = 46, w = th * d.fw / 600; e.style.top = "2px"; e.style.backgroundImage = `url(${im.src})`; e.style.backgroundSize = `${d.nf * w}px ${th}px`; e.style.width = w + "px"; e.style.height = th + "px"; e.style.marginLeft = -w / 2 + "px"; }); };
     d.im = im; return d; });
   const FH = 600, buf = document.createElement("canvas"), bg2 = buf.getContext("2d"), wrp = document.createElement("canvas"), wg = wrp.getContext("2d");
   const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
@@ -490,7 +520,8 @@ const scene = (() => {
     ctx.globalAlpha = 1;
     // danseuse : pose debout <-> boucle accroupie (fondu court), images voisines fondues pour 60 i/s,
     // et déformation verticale par bandes : le bassin monte et descend, les pieds restent au sol.
-    const D = DANCERS[(prefs.outfit | 0) ? 1 : 0], dispH = 336, footY = CY + 160;
+    const D = DANCERS[Math.min(DANCERS.length - 1, Math.max(0, prefs.outfit | 0))], dispH = 336, footY = CY + 160;
+    const md = Math.round(P.model), style = prefs.anim && prefs.anim !== "auto" ? prefs.anim : ["twerk", "vague", "rebond", "hanches", "twerk"][md] || "twerk";
     let jx = 0, jy = 0;
     if (P.drive > .05 && s.energy > .05) { jx = (Math.random() - .5) * P.drive * 2.4 * reduce; jy = (Math.random() - .5) * P.drive * 1.6 * reduce; }  // contour nerveux
     const rot = Math.sin(t * .0028) * s.sway * .04 * reduce;                   // glide : balancement étiré
@@ -503,10 +534,16 @@ const scene = (() => {
       bg2.setTransform(1, 0, 0, 1, 0, 0); bg2.clearRect(0, 0, bw, bh);
       const f = s.phase * 12, i0 = Math.floor(f) % 12, i1 = (i0 + 1) % 12, a = f - Math.floor(f);
       const put = (idx, alpha) => { if (alpha <= .004) return; bg2.globalAlpha = alpha; bg2.drawImage(D.im, idx * fw, 0, fw, FH, 0, 0, bw, bh); };
+      if (D.nf === 3) {
+        // 3 poses : debout au repos ; en jeu, la pose suit le rebond (basse / ouverte) avec un fondu court
+        const fp = s.squat > .5 ? s.poseFrom : 0, tp = s.squat > .5 ? s.pose : 0;
+        put(s.poseT > .5 ? tp : fp, 1);   // changement de pose net (un fondu entre silhouettes différentes ferait un fantôme)
+      } else {
       if (s.squat < .995) put(0, 1);                                         // debout
       if (s.squat > .005) { bg2.globalAlpha = 1;
         // fondu des deux images voisines de la boucle, posé sur la pose debout selon « squat »
         put(1 + i0, s.squat); put(1 + i1, s.squat * a); }   // A opaque puis B par-dessus : pas de transparence
+      }
       bg2.globalAlpha = 1;
       // déplacement du bassin (en px de scène) : boucle + rebond des attaques
       const pump = (Math.sin(s.phase * Math.PI * 2) * (15 + 13 * Math.min(1, s.energy)) + s.y * 14) * s.squat * reduce
@@ -515,15 +552,20 @@ const scene = (() => {
                  + Math.sin((s.idle || 0) * Math.PI * 2 + 1.2) * 5 * (1 - s.squat)) * reduce * scale;     // hanches gauche / droite
       const w = fw * k, x0 = CX + jx - w / 2, top = footY + jy - dispH, pad = Math.ceil(16 * scale);
       // déformation par bandes sur des lignes entières de pixels (aucune couture visible)
-      const padX = Math.ceil(20 * scale);
+      const padX = Math.ceil(40 * scale);
       if (wrp.width !== bw + 2 * padX || wrp.height !== bh + 2 * pad) { wrp.width = bw + 2 * padX; wrp.height = bh + 2 * pad; }
       wg.clearRect(0, 0, wrp.width, wrp.height);
-      const N = 40, d = v => { const hip = Math.exp(-Math.pow((v - .5) / .2, 2)), feet = Math.max(0, (v - .82) / .18); return pump * hip * (1 - feet) + pump * .45 * (v < .5 ? 1 - hip : 0) * (1 - v * 2); };
+      // styles : twerk (bassin haut/bas), hanches (gauche/droite), rebond (tout le corps), vague (onde verticale)
+      const amp = style === "hanches" ? .35 : style === "vague" ? .5 : 1, sideK = style === "hanches" ? 2.2 : style === "rebond" ? .3 : 1;
+      const N = 120, d = v => { const hip = Math.exp(-Math.pow((v - .5) / .2, 2)), feet = Math.max(0, (v - .82) / .18);
+        if (style === "rebond") return pump * 1.1 * (1 - v) * (1 - feet);
+        return amp * (pump * hip * (1 - feet) + pump * .45 * (v < .5 ? 1 - hip : 0) * (1 - v * 2)); };
+      const waveX = v => style === "vague" ? Math.sin(s.phase * Math.PI * 4 - v * 7) * (8 + 10 * Math.min(1, s.energy)) * s.squat * (1 - Math.max(0, (v - .78) / .22)) * reduce * scale : 0;
       let prev = Math.round(pad + d(0) * scale);
       for (let b = 0; b < N; b++) {
         const v1 = (b + 1) / N, next = Math.round(pad + v1 * bh + d(v1) * scale), sy0 = Math.round(b / N * bh), sy1 = Math.round(v1 * bh);
         const hipW = Math.exp(-Math.pow(((b + .5) / N - .52) / .16, 2)) * (1 - Math.max(0, ((b + .5) / N - .8) / .2));
-        if (next > prev && sy1 > sy0) wg.drawImage(buf, 0, sy0, bw, sy1 - sy0, padX + Math.round(shakeX * hipW), prev, bw, next - prev);
+        if (next > prev && sy1 > sy0) wg.drawImage(buf, 0, sy0, bw, sy1 - sy0, padX + Math.round(shakeX * sideK * hipW + waveX((b + .5) / N)), prev, bw, next - prev);
         prev = next;
       }
       ctx.translate(CX + jx, footY + jy); ctx.rotate(rot); ctx.translate(-(CX + jx), -(footY + jy));

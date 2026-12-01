@@ -18,7 +18,7 @@ for f in sorted((root / "ui" / "assets").glob("*.webp")):
     html = html.replace(f"assets/{f.name}", uri)
 # les danseuses sont chargées par un modèle `assets/dancer_${d.n}.webp` : on remplace le modèle par une table
 dancers = {n: "data:image/webp;base64," + base64.b64encode((root / "ui" / "assets" / f"dancer_{n}.webp").read_bytes()).decode()
-           for n in ("ceylon", "emeraude")}
+           for n in ("ceylon", "emeraude", "platine", "ambre", "sienna", "nova")}
 html = html.replace("im.src = `assets/dancer_${d.n}.webp`;", "im.src = window.SHK_DANCERS[d.n];")
 
 factory = json.loads((root / "presets" / "factory.json").read_text(encoding="utf-8"))

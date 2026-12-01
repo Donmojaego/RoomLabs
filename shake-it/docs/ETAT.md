@@ -13,3 +13,10 @@ En attente :
 1. Ghislain crée le dépôt GitHub vide `shake-it` → Claude pousse, GitHub compile Windows et Mac.
 2. Test dans FL Studio et sur Mac M1 (son, glide, animation, 5 instances, F2).
 3. Tenues : 3 poses par tenue supplémentaire (même cadrage, même échelle).
+
+## v0.2.0 (01/12/2026)
+- Mode **SAMPLE** : 47 vrais samples 808 / basses (pack fourni par Ghislain), racine mesurée, transposition Hermite, glide et legato conservés. Choix ◀ ▶ ou liste sous les modèles. Sources : `samples/SOURCES.txt`.
+- **ADSR** complète : Attack (0–5 s), Decay, **Sustain** (nouveau, 0 % = son des presets existants), Release (jusqu'à 10 s).
+- **Niveau** : -3 dB internes sur tous les sons (aligné sur les instruments du commerce) ; MASTER réglable jusqu'à +12 dB.
+- **4 nouvelles danseuses** (Platine, Ambre, Sienna, Nova : 3 poses chacune) + **menu ANIM** : Auto (selon l'instrument), Twerk, Hanches, Rebond, Vague ; déformation plus fine (120 bandes au lieu de 40).
+- +20 presets « Samples 808 » (135 au total).

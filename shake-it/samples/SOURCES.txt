@@ -1,0 +1,48 @@
+Banque fournie par Ghislain (pack « 808 », 01/12/2026), annoncée libre de droits.
+808 01 <- 808 1.wav
+808 02 <- 808 10.wav
+808 03 <- 808 11.wav
+808 04 <- 808 12.wav
+808 05 <- 808 13.wav
+808 06 <- 808 14.wav
+808 07 <- 808 15.wav
+808 08 <- 808 16.wav
+808 09 <- 808 17.wav
+808 10 <- 808 18.wav
+808 11 <- 808 19.wav
+808 12 <- 808 2.wav
+808 13 <- 808 20.wav
+808 14 <- 808 3.wav
+808 15 <- 808 4.wav
+808 16 <- 808 5.wav
+808 17 <- 808 6.wav
+808 18 <- 808 7.wav
+808 19 <- 808 8!!!!!!!!!!.wav
+808 20 <- 808 9.wav
+808 21 <- 808 1 (Zaytoven).wav
+808 22 <- 808 10).wav
+808 23 <- 808 2 (Old School Zaytoven).wav
+808 24 <- 808 3 (Lay Up - Future).wav
+808 25 <- 808 4 (Just Like Bruddas - Future).wav
+808 26 <- 808 5.wav
+808 27 <- 808 6 (Classic).wav
+808 28 <- 808 7 (Lex Luger).wav
+808 29 <- 808 8 (DJ Plugg x Zaytoven).wav
+808 30 <- 808 9.wav
+808 31 <- GUCCI BASS.wav
+808 32 <- zaytoven_808_2.wav
+808 33 <- zaytoven_808_3.wav
+808 34 <- zaytoven_808_4.wav
+808 35 <- zaytoven_808_5.wav
+808 36 <- zaytoven_808_6.wav
+808 37 <- zaytoven_808_7.wav
+Bass 01 <- Bass 1.wav
+Bass 02 <- Bass 10.wav
+Bass 03 <- Bass 2.wav
+Bass 04 <- Bass 3.wav
+Bass 05 <- Bass 4.wav
+Bass 06 <- Bass 5.wav
+Bass 07 <- Bass 6.wav
+Bass 08 <- Bass 7.wav
+Bass 09 <- Bass 8.wav
+Bass 10 <- Bass 9.wav

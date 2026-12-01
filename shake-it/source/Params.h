@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "engine/SampleTable.h"
 
 // =============================================================================
 // Paramètres de Shake It.
@@ -11,12 +12,13 @@
 namespace shk::params
 {
 struct FloatDef { const char* id; const char* name; float min, max, def, skew; const char* unit; };
+inline std::vector<const char*> sampleNames() { std::vector<const char*> v; for (auto& e : shk::samples::kTable) v.push_back (e.name); return v; }
 struct ChoiceDef { const char* id; const char* name; std::vector<const char*> choices; int def; };
 
 inline const std::vector<FloatDef>& floats()
 {
     static const std::vector<FloatDef> f {
-        { "master",  "Master",    -24.f,    6.f,    0.f,  1.f,   "dB" },   // volume général (hors presets), 0 dB par défaut
+        { "master",  "Master",    -24.f,   12.f,    0.f,  1.f,   "dB" },   // volume général (hors presets), 0 dB par défaut
         { "tune",    "Tune",        -24.f,   24.f,     0.f,  1.f,   "st" },
         { "glide",   "Glide",         0.f, 1000.f,   120.f,  0.45f, "ms" },
         { "punch",   "Punch",         0.f,    1.f,    0.5f,  1.f,   "" },
@@ -26,8 +28,9 @@ inline const std::vector<FloatDef>& floats()
         { "harm",    "Harmonics",     0.f,    1.f,     0.f,  1.f,   "" },
         { "tone",    "Tone",         40.f, 18000.f, 18000.f, 0.25f, "Hz" },
         { "reso",    "Resonance",     0.f,    1.f,     0.f,  1.f,   "" },
-        { "attack",  "Attack",        0.f,  200.f,     1.f,  0.4f,  "ms" },
-        { "release", "Release",       5.f, 2000.f,   120.f,  0.4f,  "ms" },
+        { "attack",  "Attack",        0.f, 5000.f,     1.f,  0.25f, "ms" },
+        { "release", "Release",       5.f,10000.f,   120.f,  0.3f,  "ms" },
+        { "sustain", "Sustain",       0.f,    1.f,     0.f,  1.f,   "" },     // 0 = comportement des presets existants
     };
     return f;
 }
@@ -35,9 +38,10 @@ inline const std::vector<FloatDef>& floats()
 inline const std::vector<ChoiceDef>& choices()
 {
     static const std::vector<ChoiceDef> c {
-        { "model",     "Model",      { "808", "Sub", "Moog-style", "Pluck" }, 0 },
+        { "model",     "Model",      { "808", "Sub", "Moog-style", "Pluck", "Sample" }, 0 },
         { "glideMode", "Glide Mode", { "Always", "Legato" }, 1 },
         { "driveType", "Drive Type", { "Soft", "Hard", "Fold" }, 0 },
+        { "sample",    "Sample",     sampleNames(), 0 },
     };
     return c;
 }
