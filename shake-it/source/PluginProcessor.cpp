@@ -106,7 +106,7 @@ void ShakeItProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     if (pos < n) engine.render (l + pos, r ? r + pos : nullptr, n - pos);
     midi.clear();
     // volume général (0 dB par défaut ; les presets sont calibrés au même niveau)
-    if (masterDb) { const float mg = juce::Decibels::decibelsToGain (masterDb->load() - 3.f);   // -3 dB internes (01/12/2026 : niveau aligné sur les instruments du commerce) buffer.applyGainRamp (0, buffer.getNumSamples(), lastMaster, mg); lastMaster = mg; }
+    if (masterDb) { const float mg = juce::Decibels::decibelsToGain (masterDb->load() - 3.f); /* -3 dB internes (01/12/2026) */ buffer.applyGainRamp (0, buffer.getNumSamples(), lastMaster, mg); lastMaster = mg; }
     // licence : sans licence valide (une fois Moonbase configuré), silence avec un fondu court
     if (! license.allowed()) { if (wasLicensed) buffer.applyGainRamp (0, buffer.getNumSamples(), 1.f, 0.f); else buffer.clear(); wasLicensed = false; }
     else wasLicensed = true;
