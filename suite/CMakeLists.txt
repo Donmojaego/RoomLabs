@@ -58,7 +58,7 @@ function(rl_add_plugin target)
     endif()
     juce_add_plugin(${target}
         COMPANY_NAME "Room Labs Audio"
-        COMPANY_WEBSITE "https://7throomacademy.fr"
+        COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
         COMPANY_COPYRIGHT "Copyright 2026 Room Labs Audio"
         BUNDLE_ID com.roomlabs.${A_CODE}
         PLUGIN_NAME "${A_NAME}"

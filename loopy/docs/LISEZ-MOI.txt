@@ -20,4 +20,4 @@ UTILISATION
 - Effets : Stutter (1/4 à 1/32), Reverse (boucle, 1 temps, 1/2 mesure), Chorus, Melody Design (variations). A/B : son original.
 - Sans DAW (ou DAW arrêté) : bouton ▶ en haut, tempo réglable.
 
-www.7throomlabsaudio.com — https://roomlabsaudio.com/plugins
+roomlabsaudio.com — https://roomlabsaudio.com/plugins

@@ -10,4 +10,4 @@ Contrat de licence utilisateur (version de test)
 4. Room Labs Audio ne peut être tenu responsable d'aucune perte de données ou dommage lié à l'utilisation du logiciel.
 
 En installant LOOPY, vous acceptez ces conditions.
-www.7throomlabsaudio.com — https://roomlabsaudio.com/plugins
+roomlabsaudio.com — https://roomlabsaudio.com/plugins

@@ -45,7 +45,7 @@ endif()
 # ---------------------------------------------------------------------------
 juce_add_plugin(WindupDogs
     COMPANY_NAME "Room Labs"
-    COMPANY_WEBSITE "https://7throomacademy.fr"
+    COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
     COMPANY_COPYRIGHT "Copyright 2026 Room Labs"
     BUNDLE_ID com.roomlabs.windupdogs
     PLUGIN_NAME "Windup Dogs"
