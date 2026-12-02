@@ -32,7 +32,21 @@ img{-webkit-user-drag:none}
 #kcanvas{position:absolute;inset:0;width:100%;height:100%}
 #chassis{position:absolute;left:0;top:0;width:1000px;height:1083px;z-index:2;pointer-events:none}
 #cadre{position:absolute;z-index:3;pointer-events:none}
-#roll{position:absolute;z-index:4;cursor:grab;overflow:hidden}
+#roll{position:relative;z-index:4;cursor:grab;overflow:hidden;flex:1 1 auto;height:52px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line)}
+.chs{position:absolute;left:0;top:0;width:1000px;height:1083px;z-index:2;pointer-events:none}
+#melBar{position:absolute;z-index:6;display:flex;align-items:center;gap:12px;padding:0 22px;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.05) 30%,rgba(0,0,0,.25)),var(--menu);border-top:2px solid var(--line);border-bottom:2px solid var(--line);
+  box-shadow:0 6px 16px rgba(0,0,0,.45),0 -4px 12px rgba(0,0,0,.35)}
+.mbInfo{display:flex;flex-direction:column;width:170px;flex:none;line-height:1.25;color:var(--menuInk)}
+.mbInfo b{font-size:13px;letter-spacing:3px;color:var(--acc)}
+.mbInfo span{font-size:12px;opacity:.85;white-space:normal}
+.mbBtns{display:flex;flex-direction:column;gap:6px;flex:none;width:150px}
+.mbBtns .tb{height:28px;flex:none;color:var(--menuInk)}
+.mbBtns .tb.on{background:var(--acc)!important;color:#111!important;opacity:1!important;filter:none!important}
+.panHint{position:absolute;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border-radius:18px;
+  background:rgba(0,0,0,.38);color:var(--inkD);font-weight:800;letter-spacing:2px;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.panHint small{font-weight:600;letter-spacing:.3px;font-size:12px;opacity:.8}
+.panHint:hover{background:rgba(0,0,0,.25)}
 #rollCv{position:absolute;inset:0;width:100%;height:100%}
 #lensInfo{position:absolute;z-index:4;text-align:center;font-size:12px;letter-spacing:1.2px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;white-space:nowrap}
 #refBadge{position:absolute;z-index:4;font-size:12px;font-weight:700;letter-spacing:1px;color:#111;background:#ffd36b;border-radius:9px;padding:2px 8px;opacity:0;transition:opacity .25s;pointer-events:none;transform:translateX(-50%)}
@@ -97,6 +111,7 @@ img{-webkit-user-drag:none}
 [data-layout=labo] .tg span{color:#33424c}
 
 #masterWrap{cursor:ew-resize;touch-action:none}
+#masterKnob .k-val{opacity:1}#masterKnob{flex-direction:row;gap:10px}#masterKnob .k-lbl{order:-1;font-size:13px;letter-spacing:2px}
 #masterWrap.dial{cursor:ns-resize}
 #masterWrap .thumb,#masterWrap .mcap{position:absolute;pointer-events:none;will-change:transform}
 #masterWrap .mval{position:absolute;font-size:12px;font-weight:700;color:var(--inkD);text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none;display:flex;align-items:center;justify-content:center}
@@ -186,7 +201,8 @@ img{-webkit-user-drag:none}
 <div id="stage" data-layout="retro">
  <div id="skin">
   <div id="kWrap"><canvas id="kcanvas"></canvas></div>
-  <img id="chassis" alt="">
+  <img id="chassis" alt=""><img id="chassisMid" class="chs" alt=""><img id="chassisBot" class="chs" alt="">
+  <div id="melBar"></div>
   <img id="cadre" alt="">
   <div id="roll" data-tip="La mélodie en cours — glissez-la vers une piste de votre logiciel"><canvas id="rollCv"></canvas></div>
   <div id="lensInfo"></div><div id="refBadge">RÉFÉRENCE</div>

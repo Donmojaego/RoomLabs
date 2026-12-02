@@ -74,6 +74,54 @@ int main (int argc, char** argv)
         Profile back; back.fromString (prof.toString());
         line (back.nPos == prof.nPos && std::abs (back.pos[0] - prof.pos[0]) < 1e-6, "Personal : le profil se sauvegarde et se relit à l'identique");
     }
+    // 0.3-a) même graine, mêmes réglages, 3 styles : le style change rythme, densité, silences, phrasé
+    {
+        const int sts[] = { 0, Generator::numStyles() / 3, 2 * Generator::numStyles() / 3 };
+        Features f[3]; Pattern ps[3]; std::string names;
+        for (int k = 0; k < 3; ++k)
+        {
+            Request r; r.style = sts[k]; r.mood = 4; r.root = 9; r.scale = 1; r.bars = 4; r.seed = 0x1234567ull;
+            ps[k] = g.generate (r); f[k] = Generator::measure (ps[k]); names += std::string (k ? ", " : "") + Generator::style (sts[k]).id;
+        }
+        double minDiff = 1e9; int sameScale = 0;
+        for (int a = 0; a < 3; ++a) for (int b = a + 1; b < 3; ++b)
+        {
+            double d = 0; for (int i = 0; i < Features::N; ++i) d += std::abs (f[a][i] - f[b][i]);
+            minDiff = std::min (minDiff, d); sameScale += 0;
+        }
+        for (auto& p : ps) { const auto& S = Generator::scaleDef (p.scale); for (auto& n : p.notes) sameScale += ! inScale (S, 9, n.pitch); }
+        std::snprintf (buf, sizeof buf, "même graine + La mineur + 4 mesures, 3 styles (%s) : densités %.2f / %.2f / %.2f, syncopes %.2f / %.2f / %.2f, silences %.2f / %.2f / %.2f, écart minimal des traits %.2f, %d notes hors gamme",
+                       names.c_str(), f[0].density, f[1].density, f[2].density, f[0].sync, f[1].sync, f[2].sync, f[0].rest, f[1].rest, f[2].rest, minDiff, sameScale);
+        line (minDiff > 0.15 && sameScale == 0 && ps[0].style == sts[0] && ps[2].style == sts[2], buf);
+    }
+    // 0.3-b) changements de gamme et de tonique enchaînés : chaque génération suit le DERNIER réglage
+    {
+        int bad = 0, wrongTag = 0, n = 0; Pattern prev;
+        for (int k = 0; k < 40; ++k)
+        {
+            Request r; r.style = (k * 7) % Generator::numStyles(); r.mood = k % Generator::numMoods(); r.root = (k * 5) % 12; r.scale = (k * 11) % Generator::numScales(); r.bars = 4;
+            Pattern p = (k % 3 == 2 && prev.valid() && Generator::matches (prev, r)) ? g.decline (prev, r) : g.generate (r);
+            g.remember (p); prev = p;
+            wrongTag += p.scale != r.scale || p.root != r.root || p.style != r.style;
+            const auto& S = Generator::scaleDef (r.scale); for (auto& nt : p.notes) { bad += ! inScale (S, r.root, nt.pitch); ++n; }
+        }
+        std::snprintf (buf, sizeof buf, "40 changements de gamme / tonique / style enchaînés (36 gammes) : %d notes vérifiées, %d hors de la dernière gamme, %d propositions mal étiquetées", n, bad, wrongTag);
+        line (bad == 0 && wrongTag == 0, buf);
+        // une déclinaison demandée après un changement de gamme ne doit plus être acceptée telle quelle
+        Request a; a.style = 3; a.root = 0; a.scale = 0; Pattern pa = g.generate (a);
+        Request b = a; b.scale = 1; b.root = 2;
+        line (Generator::matches (pa, a) && ! Generator::matches (pa, b), "déclinaison après changement de gamme ou de tonique : détectée, la mélodie est régénérée dans la nouvelle gamme");
+    }
+    // 0.3-c) les 36 gammes : notes toutes dans la gamme et la tonique demandées
+    {
+        int bad = 0;
+        for (int sc = 0; sc < Generator::numScales(); ++sc) for (int root : { 0, 7 })
+        { Request r; r.style = sc % Generator::numStyles(); r.root = root; r.scale = sc; Pattern p = g.generate (r); g.remember (p);
+          for (auto& nt : p.notes) bad += ! inScale (Generator::scaleDef (sc), root, nt.pitch) || p.scale != sc; }
+        std::snprintf (buf, sizeof buf, "%d gammes x 2 toniques : %d notes hors gamme", Generator::numScales(), bad); line (bad == 0, buf);
+    }
+
+
     rep += failures ? "\n**Résultat : " + std::to_string (failures) + " échec(s).**\n" : "\n**Résultat : tout est OK.**\n";
     std::fputs (rep.c_str(), stdout);
     if (argc > 1) if (auto* f = std::fopen (argv[1], "wb")) { std::fputs (rep.c_str(), f); std::fclose (f); }

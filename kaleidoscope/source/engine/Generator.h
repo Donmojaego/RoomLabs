@@ -94,6 +94,12 @@ public:
     void remember (const Pattern& p);              // historique anti-répétition
     void clearHistory() { history.clear(); }
     static double similarity (const Pattern& a, const Pattern& b);
+    // la proposition correspond-elle aux réglages demandés (style, humeur, rôle, tonique, gamme imposée, longueur) ?
+    static bool matches (const Pattern& p, const Request& r)
+    {
+        return p.style == r.style && p.mood == r.mood && p.mode == r.mode && p.root == ((r.root % 12) + 12) % 12
+            && (r.scale < 0 || p.scale == r.scale) && p.bars == (r.bars < 1 ? 1 : r.bars > 8 ? 8 : r.bars);
+    }
     static Features measure (const Pattern& p);
     int candidates = 24;
     double lastNovelty = 1, lastCoherence = 0;

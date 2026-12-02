@@ -11,7 +11,7 @@ const KScope = (() => {
 in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
   const FS = `#version 300 es
 precision highp float;
-uniform vec2 res; uniform float t, energy, seg, mode, seed, dens, spin, warm, flash, depth, quality;
+uniform vec2 res; uniform float t, energy, seg, mode, seed, dens, spin, warm, flash, depth, quality, crisp;
 uniform vec3 c0, c1, c2, c3;
 uniform vec4 waves[6];          // x: âge (s), y: teinte, z: force, w: angle
 out vec4 o;
@@ -30,8 +30,9 @@ vec3 shards(vec2 q, float k){
     float tri = step(f.x, f.y);
     float h = h21(id + tri * 17.3 + fi * 31.);
     float e = min(min(f.x, f.y), min(1. - f.x, 1. - f.y)); e = min(e, abs(f.x - f.y) * .7071);
-    float l = smoothstep(0.012, 0.045, e);
+    float l = smoothstep(0.012 * (1. - .65 * crisp), 0.045 * (1. - .7 * crisp), e);     // plomb plus fin et net quand c'est « croquant »
     float tw = .7 + .3 * sin(t * (0.5 + h * 1.4) + h * 40. + energy * 3.);
+    tw = mix(tw, step(.55, tw) * .45 + .62, crisp * .55);                          // scintillement plus franc
     vec3 c = pal(h + fi * .27 + k) * (0.75 + 0.55 * h) * tw;
     c += vec3(1.) * pow(smoothstep(0.5, 0.0, abs(e - .16)), 6.) * .12;          // reflet dans le verre
     float cover = i == 0 ? 1. : step(.42 + .1 * fi, h);                          // couches partielles : profondeur
@@ -74,16 +75,19 @@ void main(){
     float rad = w.x * (mode > .5 && mode < 2.5 ? .45 : .7);
     float d = abs(r - rad);
     float ang = .55 + .45 * cos(a * n - w.w);
-    col += hue(w.y) * w.z * exp(-d * 28.) * exp(-w.x * 1.6) * (0.6 + .6 * ang);
+    col += hue(w.y) * w.z * exp(-d * (28. + 40. * crisp)) * exp(-w.x * (1.6 + 2.2 * crisp)) * (0.6 + .6 * ang) * (1. + .5 * crisp);
   }
   col = mix(col, col * vec3(1.08, .96, .82), warm);
   col *= .85 + .5 * energy + .35 * flash;
   col = col / (1. + col * .55);                 // tonemap doux
-  col = pow(col, vec3(.92));
+  col = pow(col, vec3(.92 + .22 * crisp)) * (1. + .12 * crisp);   // contraste un peu plus sec
   o = vec4(col, 1.);
 }`;
 
   let gl, prog, U = {}, canvas, ctx2d, raf = 0, last = 0, start = performance.now(), running = true, scale = 1;
+  // mouvement : 0 classique, 1 = variante A « Vive », 2 = variante B « Croquante »
+  const MOTION = [{ speed: 1, crisp: 0, kick: 0, flashDecay: 5 }, { speed: 1.6, crisp: .55, kick: 0, flashDecay: 9 }, { speed: 1.25, crisp: 1, kick: 2.6, flashDecay: 11 }];
+  let motion = 0, tAnim = 0, kick = 0;
   const S = { energy: 0, eTarget: 0, flash: 0, seg: 8, segT: 8, seed: .3, dens: .4, spin: 0, warm: .2, depth: 1, mode: 0, modeT: 0,
               pal: [[.9, .4, .1], [.95, .75, .2], [.2, .5, .9], [.7, .2, .6]], palT: null, waves: [], fps: 60, frames: 0, slow: 0, quality: 1 };
 
@@ -105,7 +109,7 @@ void main(){
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const k of ["res", "t", "energy", "seg", "mode", "seed", "dens", "spin", "warm", "flash", "depth", "quality", "c0", "c1", "c2", "c3", "waves"])
+      for (const k of ["res", "t", "energy", "seg", "mode", "seed", "dens", "spin", "warm", "flash", "depth", "quality", "crisp", "c0", "c1", "c2", "c3", "waves"])
         U[k] = gl.getUniformLocation(prog, k);
     } catch (e) { gl = null; ctx2d = cv.getContext("2d"); console.warn("Kaleidoscope : repli Canvas 2D", e); }
     resize();
@@ -132,13 +136,16 @@ void main(){
     }
     const k = 1 - Math.exp(-dt * 8);
     S.energy = lerp(S.energy, S.eTarget, S.eTarget > S.energy ? 1 - Math.exp(-dt * 30) : k * .5);
-    S.flash *= Math.exp(-dt * 5);
-    S.seg = lerp(S.seg, S.segT, 1 - Math.exp(-dt * 2));
-    S.mode = lerp(S.mode, S.modeT, 1 - Math.exp(-dt * 3));
-    if (S.palT) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) S.pal[i][j] = lerp(S.pal[i][j], S.palT[i][j], 1 - Math.exp(-dt * 2));
+    const M = MOTION[motion];
+    S.flash *= Math.exp(-dt * M.flashDecay);
+    kick *= Math.exp(-dt * 7);
+    tAnim += dt * M.speed * (1 + M.kick * kick);           // B : à-coups nets à chaque note, puis le mouvement se pose
+    S.seg = lerp(S.seg, S.segT, 1 - Math.exp(-dt * (2 + 6 * M.crisp)));
+    S.mode = lerp(S.mode, S.modeT, 1 - Math.exp(-dt * (3 + 5 * M.crisp)));
+    if (S.palT) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) S.pal[i][j] = lerp(S.pal[i][j], S.palT[i][j], 1 - Math.exp(-dt * (2 + 5 * M.crisp)));
     for (const w of S.waves) w.age += dt;
     S.waves = S.waves.filter(w => w.age < 2.5);
-    const t = (now - start) / 1000;
+    const t = tAnim;
     if (gl) draw(t); else draw2d(t);
   }
   function draw(t) {
@@ -146,7 +153,7 @@ void main(){
     gl.uniform2f(U.res, canvas.width, canvas.height);
     gl.uniform1f(U.t, t); gl.uniform1f(U.energy, S.energy); gl.uniform1f(U.seg, Math.round(S.seg * 2) / 2);
     gl.uniform1f(U.mode, Math.round(S.mode)); gl.uniform1f(U.seed, S.seed); gl.uniform1f(U.dens, S.dens); gl.uniform1f(U.spin, S.spin);
-    gl.uniform1f(U.warm, S.warm); gl.uniform1f(U.flash, S.flash); gl.uniform1f(U.depth, S.depth); gl.uniform1f(U.quality, scale);
+    gl.uniform1f(U.warm, S.warm); gl.uniform1f(U.flash, S.flash); gl.uniform1f(U.depth, S.depth); gl.uniform1f(U.quality, scale); gl.uniform1f(U.crisp, MOTION[motion].crisp);
     gl.uniform3fv(U.c0, S.pal[0]); gl.uniform3fv(U.c1, S.pal[1]); gl.uniform3fv(U.c2, S.pal[2]); gl.uniform3fv(U.c3, S.pal[3]);
     const w = new Float32Array(24);
     S.waves.slice(-6).forEach((v, i) => { w[i * 4] = v.age; w[i * 4 + 1] = v.hue; w[i * 4 + 2] = v.amp; w[i * 4 + 3] = v.ang; });
@@ -175,6 +182,7 @@ void main(){
   return {
     init, resize,
     setRunning(v) { running = v; },
+    setMotion(m) { motion = Math.max(0, Math.min(2, m | 0)); },
     setMode(layout) { S.modeT = { retro: 0, telescope: 1, holo: 2, labo: 3 }[layout] ?? 0; S.depth = layout === "holo" ? 1.3 : 1; S.warm = layout === "retro" ? .35 : layout === "telescope" ? .15 : 0; },
     // palette : style (0..n), humeur, tonique — couleurs différentes à chaque univers musical
     setPalette(paletteIdx, mood, root) {
@@ -198,7 +206,8 @@ void main(){
     energy(e) { S.eTarget = Math.min(1, e * 1.6); },
     note(pitch, vel) {
       S.waves.push({ age: 0, hue: ((pitch % 12) / 12 + .03) % 1, amp: .35 + .65 * (vel || .7), ang: (pitch % 12) / 12 * 6.283 });
-      S.flash = Math.min(1, S.flash + .25 * (vel || .7));
+      S.flash = Math.min(1, S.flash + .25 * (vel || .7) * (1 + MOTION[motion].crisp));
+      kick = Math.min(1.5, kick + .6 * (vel || .7));
     },
     stats() { return { fps: S.fps, scale, webgl: !!gl }; },
   };

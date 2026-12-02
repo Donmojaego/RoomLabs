@@ -98,6 +98,11 @@ UPDATES = [
     ("0.2.0", "Leads", "Hublot Néon", {"tableB": T["Numérique"], "posA": 0.85, "reso": 0.42, "glideMs": 70, "lfoVib": 0.28, "delay": 0.3}),
     ("0.2.0", "Plucks", "Éclat de Laiton", {"tableA": T["Impulsion"], "posA": 0.55, "fD": 180, "aD": 520, "delay": 0.32, "delayDiv": 2}),
     ("0.2.0", "Bells", "Prisme de Verre", {"posA": 0.85, "posB": 0.6, "semiB": 19, "aD": 3200, "reverb": 0.52}),
+    ("0.3.0", "Keys", "Gamme Persane", {"tableB": T["Orgue"], "posA": 0.22, "mixB": 0.35, "cutoff": 0.58, "aD": 1600, "chorus": 0.2, "delay": 0.18}),
+    ("0.3.0", "Pads", "Vitrail Rapide", {"tableA": T["Spectral"], "posA": 0.55, "posB": 0.75, "cutoff": 0.52, "aA": 600, "wtLfo": 0.35, "reverb": 0.58}),
+    ("0.3.0", "Leads", "Croquant Néon", {"tableB": T["Impulsion"], "posA": 0.7, "reso": 0.35, "glideMs": 40, "lfoVib": 0.2, "delay": 0.22}),
+    ("0.3.0", "Plucks", "Mélodie Express", {"tableA": T["Verre"], "posA": 0.4, "fD": 140, "aD": 420, "delay": 0.28, "delayDiv": 3}),
+    ("0.3.0", "Bells", "Tizita Dorée", {"posA": 0.7, "posB": 0.45, "semiB": 12, "aD": 2600, "reverb": 0.48, "chorus": 0.15}),
 ]
 
 

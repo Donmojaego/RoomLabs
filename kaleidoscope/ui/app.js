@@ -8,11 +8,12 @@ const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySel
 const QS = new URLSearchParams(location.search);
 const W0 = 1000, H0 = 1083;
 const ROOTS = ["Do", "Do#", "Ré", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
-const SCALE_SHORT = ["auto", "majeur", "mineur", "min. harm.", "min. mél.", "dorien", "phrygien", "lydien", "mixolyd.", "locrien", "penta min.", "penta maj.", "blues", "phryg. dom.", "double harm.", "hirajoshi", "in sen", "bhairav", "kafi", "par tons", "hongroise"];
+const SCALE_SHORT = ["auto", "majeur", "mineur", "min. harm.", "min. mél.", "dorien", "phrygien", "lydien", "mixolyd.", "locrien", "penta min.", "penta maj.", "blues", "phryg. dom.", "double harm.", "hirajoshi", "in sen", "bhairav", "kafi", "par tons", "hongroise", "blues maj.", "maj. harm.", "napol. min.", "napol. maj.", "lyd. dom.", "altérée", "mixo b6", "persane", "énigmatique", "bebop", "pelog", "yo", "iwato", "égyptienne", "anchihoye", "ambassel"];
 const SCALES = ["Auto", "Majeur", "Mineur naturel", "Mineur harmonique", "Mineur mélodique", "Dorien", "Phrygien", "Lydien", "Mixolydien", "Locrien",
-  "Penta mineure", "Penta majeure", "Blues", "Phrygien dominant", "Double harmonique", "Hirajoshi", "In sen", "Bhairav", "Kafi", "Par tons", "Hongroise mineure"];
+  "Penta mineure", "Penta majeure", "Blues", "Phrygien dominant", "Double harmonique", "Hirajoshi", "In sen", "Bhairav", "Kafi", "Par tons", "Hongroise mineure",
+  "Blues majeur", "Majeur harmonique", "Napolitain mineur", "Napolitain majeur", "Lydien dominant", "Altérée (superlocrien)", "Mixolydien b6", "Persane", "Énigmatique", "Bebop dominant", "Pelog (Bali)", "Yo (Japon)", "Iwato", "Égyptienne", "Anchihoye (Éthiopie)", "Ambassel (Éthiopie)"];
 const SCALE_IV = [[0,2,4,5,7,9,11],[0,2,3,5,7,8,10],[0,2,3,5,7,8,11],[0,2,3,5,7,9,11],[0,2,3,5,7,9,10],[0,1,3,5,7,8,10],[0,2,4,6,7,9,11],[0,2,4,5,7,9,10],
-  [0,1,3,5,6,8,10],[0,3,5,7,10],[0,2,4,7,9],[0,3,5,6,7,10],[0,1,4,5,7,8,10],[0,1,4,5,7,8,11],[0,2,3,7,8],[0,1,5,7,10],[0,1,4,5,7,8,11],[0,2,3,5,7,9,10],[0,2,4,6,8,10],[0,2,3,6,7,8,11]];
+  [0,1,3,5,6,8,10],[0,3,5,7,10],[0,2,4,7,9],[0,3,5,6,7,10],[0,1,4,5,7,8,10],[0,1,4,5,7,8,11],[0,2,3,7,8],[0,1,5,7,10],[0,1,4,5,7,8,11],[0,2,3,5,7,9,10],[0,2,4,6,8,10],[0,2,3,6,7,8,11],[0,2,3,4,7,9],[0,2,4,5,7,8,11],[0,1,3,5,7,8,11],[0,1,3,5,7,9,11],[0,2,4,6,7,9,10],[0,1,3,4,6,8,10],[0,2,4,5,7,8,10],[0,1,4,5,6,8,11],[0,1,4,6,8,10,11],[0,2,4,5,7,9,10,11],[0,1,3,7,8],[0,2,5,7,9],[0,1,5,6,10],[0,2,5,7,10],[0,1,5,6,8],[0,1,5,7,8]];
 const TABLES = ["Analogique", "Impulsion", "Formants", "Verre", "Orgue", "Numérique", "Chœur", "Spectral"];
 const BARS = ["1 mesure", "2 mesures", "4 mesures", "8 mesures"];
 const EVOLVE = ["Infini : arrêt", "Infini : chaque boucle", "Infini : toutes les 2", "Infini : toutes les 4", "Infini : toutes les 8"];
@@ -39,6 +40,11 @@ const GEOM = {
     engA: [150, 814, 330, 112, true], engB: [482, 814, 322, 112, true], togs: [834, 572, 160, 124],
     foot: [8, 954, 84, 122], gen: [96, 950, 170, 126], rounds: [268, 960, 210, 110], ton: [482, 958, 152, 116], perso: [638, 958, 172, 116], misc: [814, 958, 180, 116] },
 };
+// vue compacte (0.3) : le châssis est coupé en 3 bandes — haut (hublot, commandes de mélodie), panneaux Wavetable /
+// Instrument (repliables), pied (Layout, Lecture, Retour…). La barre MÉLODIE s'insère sous le haut.
+const CUT = { retro: [742, 952], labo: [690, 990], holo: [688, 936], telescope: [796, 942] };
+const MB = 76;                                   // hauteur de la barre MÉLODIE
+const pan = { wt: false, ins: false };            // panneaux ouverts (gardés dans les préférences du projet)
 // fenêtres de texte et zones cliquables des sélecteurs peints (fractions de l'image)
 const SELG = {
   retro: { preset: { win: [.2, .3, .6, .4], arL: [.03, .26, .15, .48], arR: [.82, .26, .15, .48] }, menu: { win: [.11, .27, .63, .46] } },
@@ -81,11 +87,13 @@ const place = (e, r, W, H) => box(e, r[0] * W, r[1] * H, r[2] * W, r[3] * H);
 
 // ---------------------------------------------------------------------------
 // mise à l'échelle (fenêtre redimensionnable, proportions fixes)
+function stageH() { const c = CUT[st.layout] || CUT.retro; return c[0] + MB + (pan.wt || pan.ins ? c[1] - c[0] : 0) + (H0 - c[1]); }
 function fit() {
-  const s = Math.min(innerWidth / W0, innerHeight / H0);
+  const Hs = stageH(); $("#stage").style.height = Hs + "px";
+  const s = Math.min(innerWidth / W0, innerHeight / Hs);
   const stg = $("#stage");
   stg.style.transform = `scale(${s})`;
-  stg.style.left = Math.max(0, (innerWidth - W0 * s) / 2) + "px"; stg.style.top = Math.max(0, (innerHeight - H0 * s) / 2) + "px";
+  stg.style.left = Math.max(0, (innerWidth - W0 * s) / 2) + "px"; stg.style.top = Math.max(0, (innerHeight - Hs * s) / 2) + "px";
   KScope.resize(); drawRoll(); drawWave();
 }
 addEventListener("resize", fit);
@@ -135,8 +143,9 @@ function openMenu(anchor, groups, current, pick, opts = {}) {
   let x = (r.left - sr.left) / s + (r.width / s - w) / 2, yb = (r.bottom - sr.top) / s + 6, yt = (r.top - sr.top) / s - 6;
   x = Math.min(W0 - w - 8, Math.max(8, x));
   m.style.left = x + "px";
-  if (yb < H0 * .58) { m.style.top = yb + "px"; m.style.bottom = "auto"; m.style.maxHeight = (H0 - yb - 12) + "px"; }
-  else { m.style.top = "auto"; m.style.bottom = (H0 - yt) + "px"; m.style.maxHeight = (yt - 12) + "px"; }
+  const Hs = stageH();
+  if (yb < Hs * .58) { m.style.top = yb + "px"; m.style.bottom = "auto"; m.style.maxHeight = (Hs - yb - 12) + "px"; }
+  else { m.style.top = "auto"; m.style.bottom = (Hs - yt) + "px"; m.style.maxHeight = (yt - 12) + "px"; }
   $("#veil").classList.add("show"); requestAnimationFrame(() => m.classList.add("show"));
   const cur = m.querySelector(".it.on"); if (cur) cur.scrollIntoView({ block: "nearest" });
 }
@@ -249,6 +258,8 @@ function makeTog(id, label, tip) {
 }
 const tb = (html, tip, fn) => { const b = el("button", "tb", html); if (tip) b.dataset.tip = tip; b.addEventListener("click", fn); return b; };
 const ICON = {
+  wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0 2 3 2 3"/></svg>',
+  inst: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 6v8M12 6v8M16 6v8"/></svg>',
   heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M18 6 6 18M6 6l12 12"/></svg>',
@@ -286,7 +297,7 @@ function build() {
   $("#gKey").append(UI.keys.el, UI.drop.el);
   const tonMenu = a => openMenu(a, [
       { title: "Tonique", cols: 4, items: ROOTS.map((r, i) => ({ v: i, label: r })), current: Math.round(P("root")), pick: v => choose("root", v) },
-      { title: "Gamme", cols: 2, items: SCALES.map((r, i) => ({ v: i, label: r })), current: Math.round(P("scale")), pick: v => choose("scale", v) }], null, null, { width: 400 });
+      { title: "Gamme", cols: 3, items: SCALES.map((r, i) => ({ v: i, label: r })), current: Math.round(P("scale")), pick: v => choose("scale", v) }], null, null, { width: 620 });
   UI.ton = makeSel("menu", "Ton", () => ROOTS[Math.round(P("root"))] + " " + SCALE_SHORT[Math.round(P("scale"))], tonMenu,
     d => choose("root", (Math.round(P("root")) + d + 12) % 12), "Tonalité et gamme (Keys) — la mélodie reste dans la gamme");
   const lenMenu = a => openMenu(a, [
@@ -357,6 +368,7 @@ function build() {
   UI.help = tb("?", "Aide rapide", () => toast("GÉNÉRER (Espace) : nouvelle idée · DÉCLINAISON (D) : variante de la référence (clic droit : nouvelle référence) · Keys : tonalité + gamme · Drop : déposez un son · J'aime / Garder / À refaire : Personal apprend · LAYOUT : change l'habillage sans rien perdre · glissez le rouleau du hublot vers votre logiciel", 8000));
   const fs = el("div", "row"); fs.style.gap = "6px"; fs.append(UI.gear, UI.help);
   $("#gFoot").append(UI.layout.el, fs);
+  buildMelBar();
   buildMaster();
 }
 
@@ -373,6 +385,8 @@ function buildMaster() {
   };
   UI.master = { el: w, render, size(gw, gh) {
     const m = M(), dial = !!m.dial, a = ar("master"); let ww = gw, hh = gw / a; const hAvail = gh - (dial ? 0 : 18); if (hh > hAvail) { hh = hAvail; ww = hh * a; }
+    const mk = UI.masterKnob; w.style.display = dial ? "" : "none"; mk.el.style.display = dial ? "none" : "flex";
+    if (!dial) { mk.size(Math.min(gh - 30, 66)); $("#gMaster").style.alignItems = "flex-end"; } else $("#gMaster").style.alignItems = "";
     w.classList.toggle("dial", dial); box(w, 0, dial ? 0 : 18, ww, hh); w.style.position = "relative"; w.style.left = ""; bg.src = A("master");
     th.style.display = dial ? "none" : "block"; cap.style.display = dial ? "block" : "none"; lbl.style.display = dial ? "none" : "block";
     if (dial) { const d = m.dial, cd = 2 * d.r * ww; box(cap, d.cx * ww - cd / 2, d.cy * hh - cd / 2, cd, cd); cap.src = A("mcap");
@@ -383,6 +397,9 @@ function buildMaster() {
   } };
   watch("master", render);
   dragValue(w, "master", "x");
+  // 0.3 : MASTER en molette rotative sur tous les layouts (les layouts à glissière reçoivent une molette)
+  UI.masterKnob = makeKnob("master", "Master"); UI.masterKnob.el.id = "masterKnob"; UI.masterKnob.el.dataset.tip = "MASTER : volume général de sortie du plugin (glisser vers le haut ; double clic = -4 dB)";
+  $("#gMaster").appendChild(UI.masterKnob.el);
   w.addEventListener("pointerdown", () => { if (M().dial) {} });
 }
 
@@ -452,12 +469,60 @@ function layoutAll() {
   box($("#kWrap"), hx - hr - 6, hy - hr - 6, 2 * hr + 12, 2 * hr + 12);
   const cad = $("#cadre");
   if (m.cadre) { const cw = 2 * (hr + 3) / m.cadre.innerRatio; box(cad, hx - cw / 2, hy - cw / 2, cw, cw); cad.src = A("cadre"); cad.style.display = "block"; } else cad.style.display = "none";
-  const rw = hr * 1.5; box($("#roll"), hx - rw / 2, hy + hr * .5, rw, hr * .42); $("#roll").style.borderRadius = `0 0 ${rw / 2}px ${rw / 2}px`;
+  $("#roll").style.cssText = "";
   const li = $("#lensInfo"); box(li, hx - hr, hy - hr * .78, 2 * hr, 18);
   const rb = $("#refBadge"); rb.style.left = hx + "px"; rb.style.top = (hy - hr * .64) + "px";
   $("#chassis").src = A("chassis");
+  applyPanels(false);
   KScope.resize(); drawWave(); drawRoll(); UI.master.render();
   comps.forEach(c => c.update && c.update());
+}
+
+
+// ---------------------------------------------------------------------------
+// barre MÉLODIE + panneaux repliables (vue compacte)
+function applyPanels(resizeHost) {
+  const c = CUT[st.layout] || CUT.retro, open = pan.wt || pan.ins, band = c[1] - c[0];
+  const shift = y => y < c[0] ? 0 : y < c[1] ? MB : MB - (open ? 0 : band);
+  const src = A("chassis");
+  const top = $("#chassis"); top.style.clipPath = `inset(0 0 ${H0 - c[0]}px 0)`;
+  const mid = $("#chassisMid"), bot = $("#chassisBot");
+  mid.src = bot.src = src;
+  mid.style.clipPath = `inset(${c[0]}px 0 ${H0 - c[1]}px 0)`; mid.style.transform = `translateY(${MB}px)`; mid.style.display = open ? "block" : "none";
+  bot.style.clipPath = `inset(${c[1]}px 0 0 0)`; bot.style.transform = `translateY(${shift(c[1])}px)`;
+  // groupes : décalés selon la bande où ils se trouvent
+  const g = GEOM[st.layout];
+  const map = { "#gLogo": "logo", "#gPreset": "preset", "#gMaster": "master", "#gStyle": "style", "#gMode": "mode", "#gKey": "key", "#gTon": "ton", "#gGen": "gen", "#gRounds": "rounds",
+                "#gPerso": "perso", "#gEngA": "engA", "#gEngB": "engB", "#gMisc": "misc", "#gFoot": "foot", "#gTogs": "togs" };
+  for (const [sel, k] of Object.entries(map)) { const e = $(sel), r = g[k]; if (!e || !r) continue; e.style.transform = shift(r[1]) ? `translateY(${shift(r[1])}px)` : ""; }
+  // panneaux : chacun visible seulement s'il est ouvert ; l'autre moitié affiche un rappel cliquable
+  const vis = (sel, on) => { const e = $(sel); if (e) { e.style.visibility = on ? "visible" : "hidden"; } };
+  vis("#gEngA", pan.wt); vis("#gEngB", pan.ins);
+  for (const [k, sel, label] of [["wt", "#gEngA", "WAVETABLE"], ["ins", "#gEngB", "INSTRUMENT"]]) {
+    const ph = $("#ph_" + k), r = g[sel === "#gEngA" ? "engA" : "engB"];
+    box(ph, r[0], r[1] + MB, r[2], r[3]); ph.style.display = open && !pan[k] ? "flex" : "none"; ph.innerHTML = `<span>${label}</span><small>panneau fermé — cliquer pour l'ouvrir</small>`;
+  }
+  $("#gTogs").style.visibility = (pan.wt || pan.ins || !g.togs) ? "visible" : "visible";
+  // barre MÉLODIE
+  box($("#melBar"), 0, c[0], W0, MB);
+  UI.bWt.classList.toggle("on", pan.wt); UI.bIns.classList.toggle("on", pan.ins);
+  fit(); drawRoll();
+  if (resizeHost && NATIVE) call("setStageHeight", stageH());
+}
+function togglePanel(k) {
+  pan[k] = !pan[k];
+  api("setPref", "pan_" + k, pan[k] ? 1 : 0);
+  applyPanels(true);
+  toast((k === "wt" ? "Wavetable" : "Instrument") + (pan[k] ? " : panneau ouvert" : " : panneau fermé (réglages conservés)"), 1300);
+}
+function buildMelBar() {
+  const b = $("#melBar");
+  const info = el("div", "mbInfo", '<b>MÉLODIE</b><span id="mbTxt"></span>');
+  const roll = $("#roll"); b.append(info, roll);
+  UI.bWt = tb(ICON.wave + "Wavetable", "Afficher / masquer le panneau Wavetable (moteur, grains, filtre)", () => togglePanel("wt"));
+  UI.bIns = tb(ICON.inst + "Instrument", "Afficher / masquer le panneau Instrument (instrument enregistré, variation, densité, espace, écho)", () => togglePanel("ins"));
+  const btns = el("div", "mbBtns"); btns.append(UI.bWt, UI.bIns); b.append(btns);
+  for (const k of ["wt", "ins"]) { const ph = el("div", "panHint"); ph.id = "ph_" + k; ph.addEventListener("click", () => togglePanel(k)); $("#skin").appendChild(ph); }
 }
 
 // ---------------------------------------------------------------------------
@@ -471,6 +536,7 @@ function setLayout(id, save = true) {
     st.layout = id; stg.dataset.layout = id;
     KScope.setMode(id);
     layoutAll();
+    if (NATIVE) call("setStageHeight", stageH());
     if (st.pattern) showPattern(st.pattern);
     requestAnimationFrame(() => stg.classList.remove("switching"));
   }, first || QS.has("gabarit") ? 0 : 260);
@@ -568,6 +634,7 @@ function showPattern(p) {
   if (sty) KScope.setPalette(sty.palette, mood ? mood.id : "", p.root);
   const sc = p.scale >= 0 ? SCALES[p.scale + 1] : "";
   $("#lensInfo").textContent = `${sty ? sty.name : ""} · ${mood ? mood.name : ""} · ${ROOTS[p.root] || ""} ${sc.toLowerCase()}`;
+  const mt = $("#mbTxt"); if (mt) mt.textContent = `${sty ? sty.name : ""} · ${ROOTS[p.root] || ""} ${sc.toLowerCase()} · ${p.bars || Math.round((p.beats || 16) / 4)} mes. · ${p.notes.length} notes`;
   $("#refBadge").classList.toggle("show", !!p.isRef);
   drawRoll();
 }
@@ -579,18 +646,20 @@ function openGear() {
   openMenu(UI.gear, [
     { title: "Taille de la fenêtre", cols: 3, items: [60, 70, 80, 90, 100, 120].map(v => ({ v: "z" + v, label: v + " %" })) },
     { title: "Animation", items: [["anime", "Animée (fluide)"], ["reduit", "Réduite (ordinateur lent)"], ["statique", "Fixe"]].map(([v, l]) => ({ v: "v" + v, label: l })) },
+    { title: "Mouvement du kaléidoscope", items: [["0", "Classique (0.2)"], ["1", "A — Vif : plus rapide, plus net"], ["2", "B — Croquant : à-coups sur les notes"]].map(([v, l]) => ({ v: "m" + v, label: (String(st.prefs.motion ?? 1) === v ? "✓ " : "") + l })) },
     { title: "Lecture", items: [{ v: "follow", label: (P("follow") > .5 ? "✓ " : "") + "Suivre le transport de l'hôte" }, { v: "midiOut", label: (P("midiOut") > .5 ? "✓ " : "") + "Envoyer les notes en MIDI" }] },
     { title: "Dossiers", items: [{ v: "fmidi", label: "Mélodies exportées (.mid)" }, { v: "fbanks", label: "Instruments enregistrés" }] },
     { title: "Kaleidoscope " + VERSION, items: [{ v: "edit", label: "Éditer tout le son…" }] },
   ], "z" + z, v => {
     if (v[0] === "z") { st.prefs.zoom = +v.slice(1); api("setPref", "zoom", st.prefs.zoom); }
+    else if (v[0] === "m") { st.prefs.motion = +v.slice(1); api("setPref", "motion", st.prefs.motion); KScope.setMotion(st.prefs.motion); toast(["Mouvement classique", "Mouvement A : vif", "Mouvement B : croquant"][st.prefs.motion], 1400); }
     else if (v[0] === "v") { st.prefs.visual = v.slice(1); api("setPref", "visual", st.prefs.visual); applyVisual(); }
     else if (v === "follow" || v === "midiOut") setParam(v, P(v) > .5 ? 0 : 1);
     else if (v[0] === "f") api("openFolder", v.slice(1));
     else if (v === "edit") openEditor();
   }, { width: 300 });
 }
-function applyVisual() { const v = st.prefs.visual || "anime"; KScope.setRunning(v !== "statique"); KScope.setQuality && KScope.setQuality(v === "reduit" ? .6 : 1); }
+function applyVisual() { KScope.setMotion(st.prefs.motion ?? 1); const v = st.prefs.visual || "anime"; KScope.setRunning(v !== "statique"); KScope.setQuality && KScope.setQuality(v === "reduit" ? .6 : 1); }
 
 // ---------------------------------------------------------------------------
 // retour du moteur
@@ -616,7 +685,8 @@ async function boot() {
   st.ranges = s.ranges || {}; st.presets = s.presets || []; st.preset = s.preset || 0;
   st.styles = s.styles || await fetch("styles.json").then(r => r.json()).catch(() => null);
   st.banks = s.banks || { installed: [] };
-  st.prefs = Object.assign({ layout: "retro", zoom: 80, visual: "anime", favs: "" }, initPrefs);
+  st.prefs = Object.assign({ layout: "retro", zoom: 80, visual: "anime", favs: "", motion: 1, pan_wt: 0, pan_ins: 0 }, initPrefs);
+  pan.wt = +st.prefs.pan_wt > 0; pan.ins = +st.prefs.pan_ins > 0;
   st.favs = new Set(String(st.prefs.favs || "").split(",").filter(Boolean));
   build();
   for (const k in s.params) setParam(k, s.params[k], true);
@@ -752,25 +822,24 @@ function drawRoll() {
   const W = Math.max(10, Math.round(cv.clientWidth * dpr)), H = Math.max(10, Math.round(cv.clientHeight * dpr));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const c = cv.getContext("2d"); c.clearRect(0, 0, W, H);
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.45, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,.75)");
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = "rgba(0,0,0,.42)"; c.fillRect(0, 0, W, H);
   if (!p || !p.notes.length) return;
   const beats = p.beats || 16, pad = 14 * dpr, x = b => pad + (W - 2 * pad) * b / beats;
   let lo = 127, hi = 0; p.notes.forEach(n => { lo = Math.min(lo, n[2]); hi = Math.max(hi, n[2]); });
-  lo -= 2; hi += 2; const y = m => H - 6 * dpr - (H * .62) * (m - lo) / Math.max(1, hi - lo);
+  lo -= 1; hi += 1; const y = m => H - 7 * dpr - (H - 14 * dpr) * (m - lo) / Math.max(1, hi - lo);
   c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 1;
-  for (let b = 0; b <= beats; b += 4) { c.beginPath(); c.moveTo(x(b), H * .3); c.lineTo(x(b), H); c.stroke(); }
+  for (let b = 0; b <= beats; b++) { c.strokeStyle = b % 4 ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.16)"; c.beginPath(); c.moveTo(x(b), 0); c.lineTo(x(b), H); c.stroke(); }
   const acc = getComputedStyle($("#stage")).getPropertyValue("--acc2").trim() || "#ffb347";
   const beat = st.beat;
   for (const n of p.notes) {
     const live = st.playing && beat >= n[0] && beat < n[0] + Math.max(.12, n[1]);
     c.fillStyle = live ? "#fff" : acc; c.globalAlpha = .45 + .55 * n[3];
-    const hh = Math.max(2.5 * dpr, H * .045);
+    const hh = Math.max(3 * dpr, Math.min(H * .12, (H - 14 * dpr) / Math.max(4, hi - lo)));
     c.beginPath(); c.roundRect ? c.roundRect(x(n[0]), y(n[2]) - hh / 2, Math.max(3 * dpr, x(n[0] + n[1]) - x(n[0]) - 1.5 * dpr), hh, 2 * dpr) : c.rect(x(n[0]), y(n[2]) - hh / 2, x(n[0] + n[1]) - x(n[0]), hh);
     c.fill();
   }
   c.globalAlpha = 1;
-  if (st.playing) { c.fillStyle = "rgba(255,255,255,.85)"; c.fillRect(x(beat % beats) - dpr, H * .28, 2 * dpr, H * .72); }
+  if (st.playing) { c.fillStyle = "rgba(255,255,255,.85)"; c.fillRect(x(beat % beats) - dpr, 0, 2 * dpr, H); }
 }
 
 // ---------------------------------------------------------------------------

@@ -2,3 +2,11 @@ KALEIDOSCOPE - Room Labs Audio
 Générateur de mélodies infinies. GÉNÉRER (Espace), DÉCLINAISON (D), J'aime / Garder / À refaire pour Personal,
 Keys ou Drop pour la tonalité, LAYOUT pour l'habillage. Notes en MIDI vers l'hôte, export .mid, glisser-déposer.
 Tout est dans la même installation : 155 presets, 125 instruments enregistrés, gabarits. Aide : bouton ? dans le plugin.
+
+NOUVEAUTÉS 0.3.0
+- Style, gamme et tonique : chaque génération (GÉNÉRER, Déclinaison, Infini) suit toujours les réglages affichés.
+- 36 gammes (16 nouvelles : blues majeur, napolitaines, persane, altérée, bebop, pelog, yo, iwato, anchihoye, ambassel…).
+- Barre MÉLODIE sous le hublot : la mélodie générée s'affiche à chaque clic ; glisser-la vers ton logiciel.
+- Vue compacte : boutons Wavetable et Instrument pour ouvrir / fermer chaque panneau (la fenêtre se réduit, les réglages sont gardés).
+- Mouvement du kaléidoscope : A Vif ou B Croquant (Réglages ⚙ > Mouvement).
+- MASTER en molette ; sortie interne abaissée de 2 dB ; 5 nouveaux presets.

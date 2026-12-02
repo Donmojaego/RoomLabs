@@ -783,6 +783,70 @@
   {
    "id": "hungarian",
    "name": "Mineur hongrois"
+  },
+  {
+   "id": "majblues",
+   "name": "Blues majeur"
+  },
+  {
+   "id": "harmmaj",
+   "name": "Majeur harmonique"
+  },
+  {
+   "id": "neapmin",
+   "name": "Napolitain mineur"
+  },
+  {
+   "id": "neapmaj",
+   "name": "Napolitain majeur"
+  },
+  {
+   "id": "lyddom",
+   "name": "Lydien dominant"
+  },
+  {
+   "id": "altered",
+   "name": "Altérée (superlocrien)"
+  },
+  {
+   "id": "mixob6",
+   "name": "Mixolydien b6"
+  },
+  {
+   "id": "persian",
+   "name": "Persane"
+  },
+  {
+   "id": "enigmatic",
+   "name": "Énigmatique"
+  },
+  {
+   "id": "bebopdom",
+   "name": "Bebop dominant"
+  },
+  {
+   "id": "pelog",
+   "name": "Pelog (Bali)"
+  },
+  {
+   "id": "yo",
+   "name": "Yo (Japon)"
+  },
+  {
+   "id": "iwato",
+   "name": "Iwato"
+  },
+  {
+   "id": "egyptian",
+   "name": "Égyptienne"
+  },
+  {
+   "id": "anchihoye",
+   "name": "Anchihoye (Éthiopie)"
+  },
+  {
+   "id": "ambassel",
+   "name": "Ambassel (Éthiopie)"
   }
  ]
 }

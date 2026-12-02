@@ -16,6 +16,23 @@ SCALES = [  # id, nom, intervalles
     ("hirajoshi", "Hirajoshi", [0, 2, 3, 7, 8]), ("insen", "In-sen", [0, 1, 5, 7, 10]),
     ("bhairav", "Raga Bhairav", [0, 1, 4, 5, 7, 8, 11]), ("kafi", "Raga Kafi", [0, 2, 3, 5, 7, 9, 10]),
     ("wholetone", "Par tons", [0, 2, 4, 6, 8, 10]), ("hungarian", "Mineur hongrois", [0, 2, 3, 6, 7, 8, 11]),
+    # 0.3 : catalogue élargi (ajout en fin, les sessions gardent leur gamme)
+    ("majblues", "Blues majeur", [0, 2, 3, 4, 7, 9]),
+    ("harmmaj", "Majeur harmonique", [0, 2, 4, 5, 7, 8, 11]),
+    ("neapmin", "Napolitain mineur", [0, 1, 3, 5, 7, 8, 11]),
+    ("neapmaj", "Napolitain majeur", [0, 1, 3, 5, 7, 9, 11]),
+    ("lyddom", "Lydien dominant", [0, 2, 4, 6, 7, 9, 10]),
+    ("altered", "Altérée (superlocrien)", [0, 1, 3, 4, 6, 8, 10]),
+    ("mixob6", "Mixolydien b6", [0, 2, 4, 5, 7, 8, 10]),
+    ("persian", "Persane", [0, 1, 4, 5, 6, 8, 11]),
+    ("enigmatic", "Énigmatique", [0, 1, 4, 6, 8, 10, 11]),
+    ("bebopdom", "Bebop dominant", [0, 2, 4, 5, 7, 9, 10, 11]),
+    ("pelog", "Pelog (Bali)", [0, 1, 3, 7, 8]),
+    ("yo", "Yo (Japon)", [0, 2, 5, 7, 9]),
+    ("iwato", "Iwato", [0, 1, 5, 6, 10]),
+    ("egyptian", "Égyptienne", [0, 2, 5, 7, 10]),
+    ("anchihoye", "Anchihoye (Éthiopie)", [0, 1, 5, 6, 8]),
+    ("ambassel", "Ambassel (Éthiopie)", [0, 1, 5, 7, 8]),
 ]
 MOODS = [  # id, nom, gammes favorisées (+), densité, registre, tension, legato, énergie, tempo
     ("triste", "Triste", ["minor", "harmonic", "dorian", "minpenta"], 0.75, -3, 0.55, 0.75, 0.3, 0.9),

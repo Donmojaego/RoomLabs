@@ -15,11 +15,11 @@ int main()
     {
         kal::SynthParams sp; kPresets[i].apply (sp);
         auto m = renderPhrase (kPresets[i], kPresets[i].levelDb);
-        const double target = sp.aS < 0.1f ? -22.0 : -18.0;
+        const double target = (sp.aS < 0.1f ? -22.0 : -18.0) + kal::SynthParams::kInternalTrimDb;   // 0.3 : -2 dB interne
         CHECK (m.finite, "%s non fini", kPresets[i].id);
         CHECK (m.peak < 0.9, "%s crête %.2f", kPresets[i].id, m.peak);
         const double err = std::abs (m.rmsDb - target);
-        if (m.peak < 0.62) { CHECK (err < 1.5, "%s niveau %.1f dB (cible %.0f)", kPresets[i].id, m.rmsDb, target); worst = std::max (worst, err); }
+        if (m.peak < 0.62 * std::pow (10.0, kal::SynthParams::kInternalTrimDb / 20.0)) { CHECK (err < 1.5, "%s niveau %.1f dB (cible %.0f)", kPresets[i].id, m.rmsDb, target); worst = std::max (worst, err); }
     }
     std::printf ("niveaux : écart max %.2f dB\n", worst);
     // 2. échantillons : région synthétique (sinus 440 Hz, racine 69) jouée à 220 Hz

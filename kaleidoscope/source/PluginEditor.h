@@ -24,6 +24,7 @@ public:
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff07060c)); }
     void visibilityChanged() override;
     static constexpr int baseW = 1000, baseH = 1083;
+    int stageH = baseH, zoomPct = 80;      // hauteur réelle de la scène (vue compacte : panneaux repliés)
 
 private:
     void timerCallback() override;

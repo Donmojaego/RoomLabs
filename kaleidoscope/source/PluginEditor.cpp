@@ -19,6 +19,9 @@ juce::var UiPrefs::toVar() const
     o->setProperty ("zoom", props->getIntValue ("zoom", 80));
     o->setProperty ("favs", props->getValue ("favs", ""));
     o->setProperty ("visual", props->getValue ("visual", "anime"));      // anime | reduit | statique
+    o->setProperty ("motion", props->getIntValue ("motion", 1));          // 0 classique, 1 A vif, 2 B croquant
+    o->setProperty ("pan_wt", props->getIntValue ("pan_wt", 0));          // panneaux ouverts (vue compacte)
+    o->setProperty ("pan_ins", props->getIntValue ("pan_ins", 0));
     return juce::var (o);
 }
 
@@ -136,12 +139,18 @@ KaleidoEditor::KaleidoEditor (KaleidoProcessor& p)
             done ({});
         })
         .withNativeFunction ("bankInfo", [this] (Args, Done done) { done (proc.bankInfo()); })
+        .withNativeFunction ("setStageHeight", [this] (Args a, Done done)
+        {
+            stageH = juce::jlimit (400, 1300, (int) a[0]);
+            applyZoom (zoomPct);
+            done ({});
+        })
         .withNativeFunction ("setPref", [this] (Args a, Done done)
         {
             const auto key = a[0].toString();
             prefs->file().setValue (key, a[1]);
             prefs->file().saveIfNeeded();
-            static const juce::StringArray perProject { "layout", "zoom", "visual" };
+            static const juce::StringArray perProject { "layout", "zoom", "visual", "motion", "pan_wt", "pan_ins" };
             if (perProject.contains (key)) proc.setProjectUi (key, a[1]);
             if (key == "zoom") applyZoom ((int) a[1]);
             done ({});
@@ -150,8 +159,13 @@ KaleidoEditor::KaleidoEditor (KaleidoProcessor& p)
     web = std::make_unique<WBC> (opts);
     addAndMakeVisible (*web);
     setResizable (true, true);
-    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / baseH);
-    setResizeLimits (baseW / 2, baseH / 2, baseW * 2, baseH * 2);
+    {   // hauteur de départ = celle que l'interface calculera (vue compacte), pour éviter un saut à l'ouverture
+        const auto pr = mergedPrefs(); const auto lay = pr.getProperty ("layout", "retro").toString();
+        const int top = lay == "labo" ? 690 : lay == "holo" ? 688 : lay == "telescope" ? 796 : 742;
+        const int bot = lay == "labo" ? 990 : lay == "holo" ? 936 : lay == "telescope" ? 942 : 952;
+        const bool open = (int) pr.getProperty ("pan_wt", 0) != 0 || (int) pr.getProperty ("pan_ins", 0) != 0;
+        stageH = top + 76 + (open ? bot - top : 0) + (baseH - bot);
+    }
     applyZoom ((int) mergedPrefs().getProperty ("zoom", 80));
     web->goToURL (WBC::getResourceProviderRoot());
     lastPattern = proc.patternSerial.load();
@@ -173,8 +187,10 @@ void KaleidoEditor::visibilityChanged()
 
 void KaleidoEditor::applyZoom (int percent)
 {
-    percent = juce::jlimit (50, 160, percent);
-    setSize (baseW * percent / 100, baseH * percent / 100);
+    zoomPct = percent = juce::jlimit (50, 160, percent);
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / stageH);
+    setResizeLimits (baseW / 2, stageH / 2, baseW * 2, stageH * 2);
+    setSize (baseW * percent / 100, stageH * percent / 100);
 }
 
 void KaleidoEditor::resized() { if (web) web->setBounds (getLocalBounds()); }

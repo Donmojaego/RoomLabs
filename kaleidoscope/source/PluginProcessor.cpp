@@ -323,6 +323,9 @@ juce::var KaleidoProcessor::decline (bool fromCurrent)
     if (! hasPattern) return generate();
     auto r = makeRequest();
     const auto& src = (fromCurrent || ! hasRef) ? current : reference;
+    // 0.3 : une déclinaison garde le style, la gamme et la tonique de sa source. Si l'utilisateur a changé l'un d'eux
+    // depuis (ou la longueur, le rôle, l'humeur), on génère : la mélodie suit toujours les réglages affichés.
+    if (! kal::Generator::matches (src, r)) return generate();
     install (gen.decline (src, r, value ("personal") > 0.01f ? &profile : nullptr), true);
     return patternInfo();
 }
@@ -372,7 +375,7 @@ juce::var KaleidoProcessor::setDrop (const juce::var& a)
         { p->beginChangeGesture(); p->setValueNotifyingHost (p->convertTo0to1 (v)); p->endChangeGesture(); } };
     set ("keyMode", 1);
     if (a.hasProperty ("root")) set ("root", (float) juce::jlimit (0, 11, (int) a["root"]));
-    if (a.hasProperty ("scale")) set ("scale", (float) juce::jlimit (0, 20, (int) a["scale"] + 1));
+    if (a.hasProperty ("scale")) set ("scale", (float) juce::jlimit (0, kal::data::kNumScales, (int) a["scale"] + 1));
     if (a.hasProperty ("bpm") && (double) a["bpm"] > 40) set ("tempo", (float) juce::jlimit (50.0, 200.0, (double) a["bpm"]));
     return generate();
 }
