@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>LOOPY — Room Labs Audio</title>
+<style>
+:root{--W:1280px;--H:600px}
+body{margin:0;background:#0b0f16;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#app{position:relative;width:var(--W);height:var(--H);transform-origin:0 0;color:var(--txt);background:var(--bgimg) 0 0/100% 100% no-repeat}
+.colore{--bgimg:url(assets/bg_colore.webp);--panel:rgba(18,30,48,.92);--panel2:rgba(10,19,32,.9);--line:rgba(120,150,190,.22);--txt:#e9eef6;--mut:#93a3ba;--acc:#eba83a;--acc2:#20d6c7;--btn:rgba(255,255,255,.06);--btnh:rgba(255,255,255,.12);--wave:#20d6c7;--wave2:rgba(32,214,199,.35);--shadow:0 6px 18px rgba(0,0,0,.35)}
+.clair{--bgimg:url(assets/bg_clair.webp);--panel:rgba(255,253,248,.95);--panel2:rgba(241,237,228,.95);--line:rgba(60,64,70,.16);--txt:#23262b;--mut:#6b6f76;--acc:#0fb9a8;--acc2:#0b8f83;--btn:rgba(0,0,0,.05);--btnh:rgba(0,0,0,.1);--wave:#0fb9a8;--wave2:rgba(15,185,168,.3);--shadow:0 6px 16px rgba(40,40,30,.12)}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--btn);border-radius:8px;height:30px;padding:0 12px;font-size:12px;font-weight:700;letter-spacing:.06em}
+button:hover{background:var(--btnh)}button.on{background:var(--acc);border-color:var(--acc);color:#10141b}
+.clair button.on{color:#fff}
+select,input{font:inherit;font-size:13px;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;height:30px;padding:0 8px;outline:none}
+select option{background:#fff;color:#222}
+input:focus,select:focus{border-color:var(--acc)}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+/* ---- barre haute */
+#top{position:absolute;left:40px;right:40px;top:12px;height:50px;display:flex;align-items:center;gap:12px}
+#logo{height:34px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+#brand{display:flex;flex-direction:column;line-height:1.1;margin-right:auto}
+#brand b{font-size:12px;letter-spacing:.22em}#brand span{font-size:12px;color:var(--mut)}
+#transport{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+#play{width:40px;height:34px;border-radius:17px;padding:0;font-size:15px}
+.pill{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:15px;border:1px solid var(--line);background:var(--panel2);font-size:13px;font-weight:700}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--mut)}.pill.live i{background:#3fd27a;box-shadow:0 0 6px #3fd27a}
+#bpmIn{width:58px;height:24px;text-align:center;font-weight:700;border-radius:12px}
+#theme{display:flex;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#theme button{border:0;border-radius:0;height:30px}
+/* ---- navigateur */
+#browser{position:absolute;left:40px;top:76px;width:322px;height:474px;display:flex;flex-direction:column;gap:8px}
+#search{width:100%;box-sizing:border-box}
+#filters{display:flex;gap:6px}#filters select{flex:1;min-width:0}
+#roles{display:flex;gap:3px}#roles button{flex:1;height:26px;padding:0;font-size:11px;letter-spacing:.04em}
+#list{flex:1;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px;box-sizing:border-box}
+#list::-webkit-scrollbar{width:8px}#list::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.card{display:grid;grid-template-columns:34px 1fr 86px;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1px solid transparent;cursor:pointer;margin-bottom:4px;background:var(--panel)}
+.card:hover{border-color:var(--line)}.card.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.card .pv{width:30px;height:30px;border-radius:15px;padding:0;font-size:12px}
+.card .pv.on{background:var(--acc2);border-color:var(--acc2);color:#0b1118}
+.card .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mt{font-size:12px;color:var(--mut);white-space:nowrap}
+.card canvas{width:86px;height:30px}
+.card .ld{grid-column:2/4;display:flex;gap:6px;margin-top:2px}
+#empty{padding:20px 14px;font-size:14px;line-height:1.5;color:var(--mut)}
+/* ---- pistes */
+#tracks{position:absolute;left:376px;right:40px;top:76px;height:288px;display:flex;flex-direction:column;gap:5px}
+.lane{flex:1;display:grid;grid-template-columns:6px 150px 1fr 330px;align-items:center;gap:10px;padding:0 10px 0 0;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+.lane .bar{align-self:stretch}
+.lane .ti b{display:block;font-size:13px;letter-spacing:.16em}
+.lane .ti span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane canvas{width:100%;height:40px;cursor:pointer}
+.lane .ct{display:flex;align-items:center;gap:5px;justify-content:flex-end}
+.lane .ct button{height:26px;min-width:26px;padding:0 6px;font-size:12px}
+.lane .tr{display:flex;align-items:center;gap:2px;font-size:12px;font-weight:700}
+.lane .tr span{width:26px;text-align:center}
+.vol{-webkit-appearance:none;appearance:none;width:74px;height:4px;border-radius:2px;background:var(--line);padding:0;border:0}
+.vol::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:7px;background:var(--acc);border:2px solid var(--panel)}
+.m.on{background:#e3584b;border-color:#e3584b;color:#fff}.s.on{background:#e9c23a;border-color:#e9c23a;color:#151515}
+.fxb.on{background:var(--acc2);border-color:var(--acc2);color:#0b1118}
+.lane.off{opacity:.55}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--acc);border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;margin-left:6px;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* ---- effets */
+#fx{position:absolute;left:376px;right:40px;top:372px;height:178px;display:grid;grid-template-columns:168px 132px 204px 1fr 104px;gap:8px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 10px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;position:relative}
+.mod.act{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset,var(--shadow)}
+.mod h3{margin:0;display:flex;align-items:center;justify-content:space-between;font-size:13px;letter-spacing:.16em}
+.tg{width:42px;height:22px;border-radius:11px;padding:0;position:relative;background:var(--line)}
+.tg::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:7px;background:var(--panel);transition:left .12s}
+.tg.on::after{left:23px}
+.seg{display:flex;gap:4px}.seg button{flex:1;padding:0;height:28px}
+.knobs{display:flex;gap:10px;justify-content:space-around}
+.knob{display:flex;flex-direction:column;align-items:center;cursor:ns-resize}
+.knob svg{width:46px;height:46px}.knob .kl{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mut)}.knob .kv{font-size:12px;font-weight:700}
+.note{font-size:12px;color:var(--mut);line-height:1.35}
+#meter{display:flex;gap:3px;height:84px;align-items:flex-end;justify-content:center}
+#meter div{width:10px;height:100%;background:var(--panel2);border-radius:3px;position:relative;overflow:hidden;border:1px solid var(--line)}
+#meter div i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(var(--acc),var(--acc2))}
+/* ---- bas */
+#status{position:absolute;left:44px;right:44px;bottom:14px;height:28px;display:flex;align-items:center;gap:16px;font-size:12px;color:var(--mut)}
+#status b{color:var(--txt)}
+/* ---- fenêtres */
+.modal{position:absolute;inset:0;background:rgba(5,8,12,.55);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.box{width:620px;max-height:470px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 24px;box-shadow:0 20px 60px rgba(0,0,0,.45);color:var(--txt)}
+.box h2{margin:0 0 12px;font-size:18px;letter-spacing:.12em}
+.box p{font-size:14px;line-height:1.5;margin:8px 0}
+.pk{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;font-size:14px}
+.pk span{color:var(--mut);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.x{float:right;height:28px}
+#toast{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--acc);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:60;box-shadow:var(--shadow)}
+</style></head>
+<body>
+<div id="app" class="colore">
+  <div id="top">
+    <img id="logo" alt="LOOPY">
+    <div id="brand"><b>ROOM LABS AUDIO</b><span>Moteur de boucles et stems</span></div>
+    <div id="transport">
+      <button id="play" title="Lecture dans le plugin (quand l'hôte est arrêté)">▶</button>
+      <div class="pill" id="sync" title="Synchronisation au tempo"><i></i><span id="syncTx">Interne</span></div>
+      <div class="pill" title="Tempo"><span id="bpmTx">120.0</span><input id="bpmIn" type="number" min="60" max="180" step="0.1" title="Tempo sans hôte" style="display:none"> BPM</div>
+    </div>
+    <select id="key" title="Tonalité cible : BASS et INSTRU sont transposés au plus proche"></select>
+    <div id="theme"><button data-th="clair">CLAIR</button><button data-th="colore">COLORÉ</button></div>
+    <button id="packsBtn" title="Packs installés, import, mises à jour">PACKS</button>
+    <button id="infoBtn" title="Licence, aide et liens">ⓘ</button>
+  </div>
+
+  <div id="browser">
+    <input id="search" placeholder="Rechercher : style, tonalité, BPM, famille…">
+    <div id="filters"><select id="fStyle"></select><select id="fKey"></select><select id="fBpm"></select></div>
+    <div id="roles"></div>
+    <div id="list"></div>
+  </div>
+
+  <div id="tracks"></div>
+
+  <div id="fx">
+    <div class="mod" id="mStutter"><h3>STUTTER<button class="tg" data-p="stOn" title="Répète la tranche en cours, calée sur la grille"></button></h3>
+      <div class="seg" data-choice="stDiv"><button data-v="0">1/4</button><button data-v="1">1/8</button><button data-v="2">1/16</button><button data-v="3">1/32</button></div>
+      <div class="note">S'applique aux pistes FX. Démarre sur la prochaine division.</div></div>
+    <div class="mod" id="mReverse"><h3>REVERSE<button class="tg" data-p="rvOn" title="Lecture à l'envers"></button></h3>
+      <div class="seg" data-choice="rvMode" style="flex-direction:column"><button data-v="0">BOUCLE</button><button data-v="1">1 TEMPS</button><button data-v="2">1/2 MESURE</button></div></div>
+    <div class="mod" id="mChorus"><h3>CHORUS<button class="tg" data-p="chOn"></button></h3><div class="knobs" id="chKnobs"></div></div>
+    <div class="mod" id="mMelody"><h3>MELODY DESIGN<button class="tg" data-p="mdOn" title="Variations rythmiques et mélodiques"></button></h3>
+      <div style="display:flex;gap:10px;align-items:center"><div id="mdKnob"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;flex:1"><button id="variation" title="Nouvelle variation">VARIATION <span id="seedTx"></span></button>
+        <div class="note">Réagence les croches des pistes FX : reste dans la gamme. Note à note : MIDI requis.</div></div></div></div>
+    <div class="mod" id="mOut" style="align-items:center"><div style="display:flex;gap:6px;align-items:flex-start"><div id="masterKnob"></div><div id="meter"><div><i id="mL"></i></div><div><i id="mR"></i></div></div></div>
+      <button id="ab" title="A/B : écouter sans aucun effet" style="width:100%;padding:0">A/B</button></div>
+  </div>
+
+  <div id="status"><span id="stTx">—</span><span style="margin-left:auto" id="verTx"></span></div>
+
+  <div class="modal" id="packs"><div class="box"><button class="x" data-close>FERMER</button><h2>PACKS</h2>
+    <div id="pkList"></div>
+    <div class="row"><button id="impDir">IMPORTER UN DOSSIER</button><button id="impZip">IMPORTER UN .ZIP</button><button id="openDir">OUVRIR LE DOSSIER</button><button id="rescan">ACTUALISER</button></div>
+    <p class="note" style="margin-top:14px"><b>Mises à jour en ligne</b> : le serveur de packs n'est pas encore branché. Quand il le sera, le téléchargement ne démarrera qu'après ton clic, avec progression, pause / reprise et vérification des fichiers. En attendant : télécharge le pack depuis le site, puis « Importer ».</p>
+    <p class="note" id="libPath"></p></div></div>
+  <div class="modal" id="info"><div class="box"><button class="x" data-close>FERMER</button><h2>LOOPY</h2>
+    <p>Choisis une famille (5 stems alignés) ou une boucle par piste. Les boucles suivent le tempo de ton projet ; la tonalité choisie en haut transpose BASS et INSTRU au plus proche (les percussions restent telles quelles). TRANSPO règle chaque piste à la main.</p>
+    <p>FX sur une piste = elle passe dans Stutter / Reverse / Chorus / Melody Design. A/B ORIGINAL : écoute sans effet. ▶ dans la liste : écoute seule, calée sur le tempo.</p>
+    <div id="licBox"></div></div></div>
+  <div id="toast"></div>
+</div>
+<script src="rl_license_ui.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
+const call = NATIVE ? (() => { let n = 0; const pend = new Map();
+  window.__JUCE__.backend.addEventListener("__juce__complete", ({promiseId, result}) => { const f = pend.get(promiseId); if (f) { pend.delete(promiseId); f(result); } });
+  return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : null;
+const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
+const prefs = Object.assign({theme: "colore", zoom: 100}, init("prefs") || {});
+const ROLES = [["drums", "DRUMS", "#f08a3c"], ["top", "TOP", "#e9c23a"], ["bass", "BASS", "#a77cf2"], ["perc", "PERC", "#5cc97b"], ["instru", "INSTRU", "#20d6c7"]];
+const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+let LIB = {packs: [], families: [], loops: []}, FAM = {}, LOOP = {}, tracks = ["", "", "", "", ""], P = {}, fb = {lvl: [0,0,0,0,0], loading: [], beat: 0, running: false, bpm: 120};
+let role = "fam", preview = "", seedLocal = 1;
+
+// ---------------------------------------------------------------- paramètres
+const RANGES = {master: [-24, 12], chRate: [.05, 5], chDepth: [0, 1], chMix: [0, 1], mdAmt: [0, 1], bpm: [60, 180]};
+for (let t = 0; t < 5; t++) RANGES["v" + t] = [-60, 6];
+function setParam(id, v, fromHost) {
+  P[id] = v; if (!fromHost && NATIVE) call("setParam", id, v);
+  if (!fromHost && !NATIVE) mock.param(id, v);
+  refresh(id);
+}
+const gesture = (id, on) => NATIVE && call("gesture", id, on);
+const famName = f => "Famille " + (f.name || "").replace(/^G/, "");
+const fmtKey = f => f.keyName && f.keyName !== "—" ? f.keyName : "?";
+// ---------------------------------------------------------------- molettes
+function knob(host, id, label, fmt, size = 46) {
+  const [mn, mx] = RANGES[id]; const el = document.createElement("div"); el.className = "knob";
+  el.innerHTML = `<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="17" fill="var(--panel2)" stroke="var(--line)" stroke-width="2"/>
+    <path class="tr" fill="none" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/><path class="vl" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>
+    <line class="nd" x1="23" y1="23" x2="23" y2="10" stroke="var(--txt)" stroke-width="3" stroke-linecap="round"/></svg><div class="kl">${label}</div><div class="kv"></div>`;
+  el.querySelector("svg").style.width = el.querySelector("svg").style.height = size + "px";
+  host.appendChild(el);
+  const arc = (a0, a1) => { const p = a => [23 + 20 * Math.sin(a), 23 - 20 * Math.cos(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0} ${y0} A20 20 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`; };
+  el.querySelector(".tr").setAttribute("d", arc(-2.4, 2.4));
+  const render = () => { const v = P[id] ?? mn, n = (v - mn) / (mx - mn), a = -2.4 + 4.8 * n;
+    el.querySelector(".vl").setAttribute("d", n > .002 ? arc(-2.4, a) : ""); el.querySelector(".nd").setAttribute("transform", `rotate(${a * 180 / Math.PI} 23 23)`); el.querySelector(".kv").textContent = fmt(v); };
+  let y0 = 0, v0 = 0;
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = P[id] ?? mn; gesture(id, true); };
+  el.onpointermove = e => { if (!el.hasPointerCapture(e.pointerId)) return; const k = e.shiftKey ? .1 : 1; setParam(id, Math.min(mx, Math.max(mn, v0 + (y0 - e.clientY) / 160 * (mx - mn) * k))); };
+  el.onpointerup = e => { el.releasePointerCapture(e.pointerId); gesture(id, false); };
+  el.ondblclick = () => setParam(id, DEF[id] ?? mn);
+  KNOBS[id] = render; render(); return el;
+}
+const KNOBS = {}, DEF = {master: 0, chRate: .8, chDepth: .5, chMix: .35, mdAmt: .4};
+// ---------------------------------------------------------------- pistes
+function buildTracks() {
+  const host = $("#tracks");
+  ROLES.forEach(([r, name, col], t) => {
+    const el = document.createElement("div"); el.className = "lane"; el.id = "lane" + t;
+    el.innerHTML = `<div class="bar" style="background:${col}"></div><div class="ti"><b>${name}</b><span class="nm">—</span><span class="mt"></span></div>
+      <canvas></canvas>
+      <div class="ct"><button class="pv" title="Boucle précédente (même rôle)">◀</button><button class="nx" title="Boucle suivante (même rôle)">▶</button>
+      <div class="tr" title="Transposition de la piste (demi-tons)"><button class="km">−</button><span class="kv">0</span><button class="kp">+</button></div>
+      <input class="vol" type="range" min="-60" max="6" step="0.1" title="Volume (double-clic : 0 dB)">
+      <button class="m" title="Muet">M</button><button class="s" title="Solo">S</button><button class="fxb" title="Envoyer dans les effets">FX</button></div>`;
+    host.appendChild(el);
+    el.querySelector(".pv").onclick = () => stepLoop(t, -1); el.querySelector(".nx").onclick = () => stepLoop(t, 1);
+    el.querySelector(".km").onclick = () => setParam("k" + t, Math.max(-12, (P["k" + t] || 0) - 1));
+    el.querySelector(".kp").onclick = () => setParam("k" + t, Math.min(12, (P["k" + t] || 0) + 1));
+    const vol = el.querySelector(".vol");
+    vol.oninput = () => setParam("v" + t, +vol.value); vol.onpointerdown = () => gesture("v" + t, true); vol.onpointerup = () => gesture("v" + t, false);
+    vol.ondblclick = () => setParam("v" + t, 0);
+    el.querySelector(".m").onclick = () => setParam("m" + t, P["m" + t] ? 0 : 1);
+    el.querySelector(".s").onclick = () => setParam("s" + t, P["s" + t] ? 0 : 1);
+    el.querySelector(".fxb").onclick = () => setParam("f" + t, P["f" + t] ? 0 : 1);
+    el.querySelector("canvas").onclick = () => { if (tracks[t]) { role = r; renderRoles(); renderList(); } };
+  });
+}
+function laneInfo(t) {
+  const el = $("#lane" + t), id = tracks[t], L = LOOP[id], F = L && FAM[L.family];
+  el.querySelector(".nm").innerHTML = L ? `${famName(F)}${fb.loading[t] ? '<i class="spin"></i>' : ""}` : "Vide — choisis une boucle";
+  el.querySelector(".mt").textContent = L ? `${L.bpm} BPM · ${fmtKey(F)} · ${L.bars} mes.` : "";
+}
+function drawWave(cv, wave, color, beatFrac, small) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  if (!wave) { c.fillStyle = getComputedStyle(cv).getPropertyValue("--line"); c.fillRect(0, h / 2 - 1, w, 2); return; }
+  const n = wave.length, bw = w / n, played = beatFrac >= 0 ? beatFrac * w : -1;
+  for (let i = 0; i < n; i++) { const a = Math.max(1, Math.min(1, wave[i] * 1.15) * (h / 2 - 2)); const x = i * bw;
+    c.fillStyle = played >= 0 && x > played ? color[1] : color[0]; c.fillRect(x + .5, h / 2 - a, Math.max(1, bw - (small ? .5 : 1)), a * 2); }
+  if (played >= 0) { c.fillStyle = color[2]; c.fillRect(played - 1, 0, 2, h); }
+}
+// ---------------------------------------------------------------- navigateur
+function buildBrowser() {
+  const r = $("#roles"); [["fam", "FAMILLES"], ...ROLES.map(x => [x[0], x[1]])].forEach(([k, n]) => { const b = document.createElement("button"); b.dataset.r = k; b.textContent = n; b.onclick = () => { role = k; renderRoles(); renderList(); }; r.appendChild(b); });
+  ["#search", "#fStyle", "#fKey", "#fBpm"].forEach(s => $(s).oninput = renderList);
+}
+function renderRoles() { document.querySelectorAll("#roles button").forEach(b => b.classList.toggle("on", b.dataset.r === role)); }
+function fillFilters() {
+  const styles = [...new Set(LIB.families.map(f => f.style))].sort(), keys = [...new Set(LIB.families.map(f => f.keyName).filter(k => k && k !== "—"))].sort();
+  $("#fStyle").innerHTML = `<option value="">Style</option>` + styles.map(s => `<option>${s}</option>`).join("");
+  $("#fKey").innerHTML = `<option value="">Tonalité</option>` + keys.map(s => `<option>${s}</option>`).join("");
+  $("#fBpm").innerHTML = `<option value="">BPM</option><option value="0-90">moins de 90</option><option value="90-110">90 – 110</option><option value="110-130">110 – 130</option><option value="130-999">130 et plus</option>`;
+}
+function famMatches(f) {
+  const q = $("#search").value.trim().toLowerCase(), st = $("#fStyle").value, k = $("#fKey").value, b = $("#fBpm").value;
+  if (st && f.style !== st) return false; if (k && f.keyName !== k) return false;
+  if (b) { const [lo, hi] = b.split("-").map(Number); if (f.bpm < lo || f.bpm >= hi) return false; }
+  if (q) { const hay = `${famName(f)} ${f.name} ${f.style} ${f.keyName} ${f.bpm} ${f.pack}`.toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
+  return true;
+}
+function curFamily() { const fs = tracks.filter(Boolean).map(id => LOOP[id] && LOOP[id].family); return fs.length && fs.every(f => f === fs[0]) ? fs[0] : null; }
+function renderList() {
+  const list = $("#list"); list.innerHTML = "";
+  if (!LIB.loops.length) { list.innerHTML = `<div id="empty"><b>Aucune boucle installée.</b><br>Ouvre PACKS puis « Importer » pour ajouter le pack LOOPY Starter (dossier ou .zip).</div>`; return; }
+  const fams = LIB.families.filter(famMatches), cf = curFamily();
+  const items = role === "fam" ? fams.map(f => ({f, loops: LIB.loops.filter(l => l.family === f.id)}))
+                                : fams.flatMap(f => LIB.loops.filter(l => l.family === f.id && l.role === role).map(l => ({f, l})));
+  if (!items.length) { list.innerHTML = `<div id="empty">Aucun résultat avec ces filtres.</div>`; return; }
+  for (const it of items) {
+    const el = document.createElement("div"); el.className = "card";
+    const L = it.l || it.loops.find(l => l.role === "instru") || it.loops[0];
+    const isCur = it.l ? tracks.includes(it.l.id) : it.f.id === cf;
+    if (isCur) el.classList.add("cur");
+    el.innerHTML = `<button class="pv${preview === L.id ? " on" : ""}" title="Écouter (seul, calé sur le tempo)">${preview === L.id ? "■" : "▶"}</button>
+      <div><div class="nm">${famName(it.f)}${it.l ? " · " + ROLES.find(x => x[0] === it.l.role)[1] : ""}</div><div class="mt">${it.f.style} · ${it.f.bpm} BPM · ${fmtKey(it.f)}${it.l ? "" : " · " + it.loops.length + " stems"}</div></div><canvas></canvas>`;
+    el.querySelector(".pv").onclick = e => { e.stopPropagation(); doPreview(preview === L.id ? "" : L.id); };
+    el.onclick = () => it.l ? loadLoop(ROLES.findIndex(x => x[0] === it.l.role), it.l.id) : loadFamily(it.f.id);
+    el.title = it.l ? "Clic : charger dans la piste " + ROLES.find(x => x[0] === it.l.role)[1] : "Clic : charger les 5 stems de la famille";
+    list.appendChild(el);
+    requestAnimationFrame(() => drawWave(el.querySelector("canvas"), L.wave, [css("--wave"), css("--wave"), css("--acc")], -1, true));
+  }
+}
+const css = v => getComputedStyle($("#app")).getPropertyValue(v).trim();
+function doPreview(id) { preview = id; if (NATIVE) call("preview", id); else mock.preview(id); renderList(); }
+async function loadFamily(fid) { setTracks(NATIVE ? await call("loadFamily", fid) : mock.loadFamily(fid)); }
+async function loadLoop(t, id) { setTracks(NATIVE ? await call("loadLoop", t, id) : (tracks[t] = id, tracks.slice())); }
+async function stepLoop(t, d) { if (NATIVE) setTracks(await call("stepLoop", t, d)); else { const same = LIB.loops.filter(l => l.role === ROLES[t][0]); const i = same.findIndex(l => l.id === tracks[t]); tracks[t] = same[((i + d) % same.length + same.length) % same.length].id; setTracks(tracks.slice()); } }
+function setTracks(a) { if (!a) return; tracks = a; for (let t = 0; t < 5; t++) laneInfo(t); renderList(); }
+// ---------------------------------------------------------------- rafraîchissement
+function refresh(id) {
+  if (KNOBS[id]) KNOBS[id]();
+  const m = /^([vpmsfk])(\d)$/.exec(id || "");
+  if (m) { const t = +m[2], el = $("#lane" + t);
+    if (m[1] === "v") el.querySelector(".vol").value = P[id]; if (m[1] === "k") el.querySelector(".kv").textContent = (P[id] > 0 ? "+" : "") + Math.round(P[id]);
+    if (m[1] === "m") el.querySelector(".m").classList.toggle("on", P[id] > .5); if (m[1] === "s") el.querySelector(".s").classList.toggle("on", P[id] > .5);
+    if (m[1] === "f") el.querySelector(".fxb").classList.toggle("on", P[id] > .5);
+    const anySolo = [0,1,2,3,4].some(i => P["s" + i] > .5); for (let i = 0; i < 5; i++) $("#lane" + i).classList.toggle("off", P["m" + i] > .5 || (anySolo && !(P["s" + i] > .5)));
+  }
+  document.querySelectorAll(`.tg[data-p="${id}"]`).forEach(b => { b.classList.toggle("on", P[id] > .5); b.closest(".mod").classList.toggle("act", P[id] > .5); });
+  document.querySelectorAll(`.seg[data-choice="${id}"] button`).forEach(b => b.classList.toggle("on", +b.dataset.v === Math.round(P[id])));
+  if (id === "original") $("#ab").classList.toggle("on", P.original > .5);
+  if (id === "key") $("#key").value = Math.round(P.key);
+  if (id === "mdSeed") $("#seedTx").textContent = "#" + Math.round(P.mdSeed);
+  if (id === "bpm") $("#bpmIn").value = (+P.bpm).toFixed(1);
+}
+function frame() {
+  for (let t = 0; t < 5; t++) {
+    const L = LOOP[tracks[t]], cv = $("#lane" + t + " canvas"), beats = L ? L.bars * 4 : 4;
+    const fr = fb.running && L ? ((fb.beat % beats) + beats) % beats / beats : -1;
+    drawWave(cv, L && L.wave, [ROLES[t][2], ROLES[t][2] + "66", css("--txt")], fr);
+  }
+  const lv = v => Math.min(1, Math.max(0, (20 * Math.log10(v + 1e-6) + 48) / 48)) * 100 + "%";
+  $("#mL").style.height = lv(fb.outL || 0); $("#mR").style.height = lv(fb.outR || 0);
+  $("#bpmTx").textContent = (+fb.bpm || 120).toFixed(1);
+  $("#sync").classList.toggle("live", !!fb.host); $("#syncTx").textContent = fb.host ? "Synchro hôte" : "Interne";
+  $("#bpmIn").style.display = fb.host ? "none" : ""; $("#bpmTx").style.display = fb.host ? "" : "none";
+  $("#play").textContent = fb.play ? "■" : "▶"; $("#play").classList.toggle("on", !!fb.play);
+  const ld = (fb.loading || []).filter(Boolean).length;
+  $("#stTx").innerHTML = (fb.host ? `Lecture de l'hôte · <b>${(+fb.bpm).toFixed(1)} BPM</b>` : fb.play ? `Lecture interne · <b>${(+fb.bpm).toFixed(1)} BPM</b>` : `Arrêté · lance la lecture du projet ou ▶`) +
+    (ld ? ` · calage de ${ld} piste${ld > 1 ? "s" : ""} au tempo…` : "") + (P.original > .5 ? " · <b>A/B : original sans effets</b>" : "");
+  requestAnimationFrame(frame);
+}
+// ---------------------------------------------------------------- barre haute, effets, fenêtres
+function applyTheme() {
+  $("#app").className = prefs.theme; $("#logo").src = prefs.theme === "clair" ? "assets/logo_graphite.webp" : "assets/logo_or.webp";
+  document.querySelectorAll("#theme button").forEach(b => b.classList.toggle("on", b.dataset.th === prefs.theme));
+  renderList();
+}
+function setPref(k, v) { prefs[k] = v; if (NATIVE) call("setPref", k, v); if (k === "theme") applyTheme(); }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = "none", 3500); }
+function renderPacks() {
+  $("#pkList").innerHTML = LIB.packs.length ? LIB.packs.map(p => `<div class="pk"><div><b>${p.name}</b><br><span>${p.loops} boucles · installé</span></div><span>${p.folder}</span></div>`).join("") : `<p>Aucun pack installé.</p>`;
+  $("#libPath").textContent = LIB.root ? "Dossier de la bibliothèque : " + LIB.root : "";
+}
+function setLib(lib) {
+  LIB = lib || LIB; FAM = {}; LOOP = {}; LIB.families.forEach(f => FAM[f.id] = f); LIB.loops.forEach(l => LOOP[l.id] = l);
+  fillFilters(); renderList(); renderPacks(); for (let t = 0; t < 5; t++) laneInfo(t);
+}
+function wire() {
+  $("#key").innerHTML = `<option value="0">Tonalité : originale</option>` + KEYS.map((k, i) => `<option value="${i + 1}">${k} / ${k}m</option>`).join("");
+  $("#key").onchange = () => setParam("key", +$("#key").value);
+  document.querySelectorAll("#theme button").forEach(b => b.onclick = () => setPref("theme", b.dataset.th));
+  document.querySelectorAll(".tg").forEach(b => b.onclick = () => setParam(b.dataset.p, P[b.dataset.p] > .5 ? 0 : 1));
+  document.querySelectorAll(".seg").forEach(s => s.querySelectorAll("button").forEach(b => b.onclick = () => setParam(s.dataset.choice, +b.dataset.v)));
+  $("#ab").onclick = () => setParam("original", P.original > .5 ? 0 : 1);
+  $("#variation").onclick = () => { setParam("mdSeed", (Math.round(P.mdSeed || 1) % 999) + 1); if (!(P.mdOn > .5)) setParam("mdOn", 1); };
+  $("#play").onclick = () => { const on = !fb.play; if (NATIVE) call("play", on); else mock.play(on); };
+  $("#bpmIn").onchange = () => setParam("bpm", Math.min(180, Math.max(60, +$("#bpmIn").value || 120)));
+  $("#packsBtn").onclick = () => $("#packs").classList.add("show"); $("#infoBtn").onclick = () => $("#info").classList.add("show");
+  document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".modal").classList.remove("show"));
+  document.querySelectorAll(".modal").forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove("show"); });
+  $("#impDir").onclick = () => NATIVE ? call("importPack", false) : toast("Import disponible dans le plugin");
+  $("#impZip").onclick = () => NATIVE ? call("importPack", true) : toast("Import disponible dans le plugin");
+  $("#openDir").onclick = () => NATIVE && call("openFolder");
+  $("#rescan").onclick = async () => { if (NATIVE) setLib(await call("rescan")); toast("Bibliothèque actualisée"); };
+  knob($("#chKnobs"), "chRate", "VITESSE", v => v.toFixed(2) + " Hz", 42); knob($("#chKnobs"), "chDepth", "PROF.", v => Math.round(v * 100) + " %", 42); knob($("#chKnobs"), "chMix", "MIX", v => Math.round(v * 100) + " %", 42);
+  knob($("#mdKnob"), "mdAmt", "QUANTITÉ", v => Math.round(v * 100) + " %", 44);
+  knob($("#masterKnob"), "master", "MASTER", v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB", 46);
+  window.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.code === "Space") { e.preventDefault(); $("#play").click(); } if (e.key === "Escape") { document.querySelectorAll(".modal").forEach(m => m.classList.remove("show")); doPreview(""); } });
+  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call ? call(...a) : Promise.resolve(null), native: NATIVE, product: "LOOPY", version: init("version") || ""});
+}
+function fit() { const s = Math.min(innerWidth / 1280, innerHeight / 600); $("#app").style.transform = `scale(${s})`; }
+// ---------------------------------------------------------------- aperçu sans plugin (navigateur)
+const mock = {
+  t0: 0, playing: false, pv: "",
+  param() {}, preview(id) { this.pv = id; }, play(on) { this.playing = on; this.t0 = performance.now(); },
+  loadFamily(fid) { return ROLES.map(([r]) => (LIB.loops.find(l => l.family === fid && l.role === r) || {}).id || ""); },
+  tick() { const run = this.playing || !!this.pv; fb = {lvl: [], loading: [], running: run, beat: run ? (performance.now() - this.t0) / 500 : 0, bpm: P.bpm || 120, host: false, play: this.playing, outL: run ? .2 : 0, outR: run ? .19 : 0}; }
+};
+// ---------------------------------------------------------------- démarrage
+async function start() {
+  buildTracks(); buildBrowser(); wire(); fit(); addEventListener("resize", fit);
+  let st;
+  if (NATIVE) {
+    st = await call("getState");
+    window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) setParam(k, o[k], true); });
+    window.__JUCE__.backend.addEventListener("tracks", a => setTracks(a));
+    window.__JUCE__.backend.addEventListener("fb", f => { const prevLd = (fb.loading || []).join(); fb = f; if ((f.loading || []).join() !== prevLd) for (let t = 0; t < 5; t++) laneInfo(t); if (preview && !f.preview) { preview = ""; renderList(); } });
+    window.__JUCE__.backend.addEventListener("imported", o => { setLib(o.library); toast(o.error ? (o.name ? `Pack « ${o.name} » installé — ${o.error}` : o.error) : `Pack « ${o.name} » installé`); });
+    $("#verTx").textContent = "LOOPY v" + (st.version || "");
+  } else {
+    const lib = window.LOOPY_PREVIEW_LIB || {packs: [], families: [], loops: []};
+    st = {params: {key: 0, master: 0, original: 0, stOn: 0, stDiv: 2, rvOn: 0, rvMode: 0, chOn: 0, chRate: .8, chDepth: .5, chMix: .35, mdOn: 0, mdAmt: .4, mdSeed: 1, bpm: 120}, library: lib, tracks: ["", "", "", "", ""]};
+    for (let t = 0; t < 5; t++) Object.assign(st.params, {["v" + t]: 0, ["p" + t]: 0, ["m" + t]: 0, ["s" + t]: 0, ["f" + t]: t === 4 ? 1 : 0, ["k" + t]: 0});
+    if (lib.families.length) st.tracks = mock.loadFamily(lib.families[0].id);
+    setInterval(() => mock.tick(), 33); $("#verTx").textContent = "Aperçu de l'interface (sans son)";
+  }
+  for (const k in st.params) setParam(k, st.params[k], true);
+  setLib(st.library); if (!NATIVE && LIB.families.length) st.tracks = mock.loadFamily(LIB.families[0].id); setTracks(st.tracks); renderRoles(); applyTheme(); requestAnimationFrame(frame);
+}
+start();
+</script></body></html>

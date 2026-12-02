@@ -1,0 +1,3 @@
+loop_id,family_id,file_name,stem_role,style,bpm,key,scale,bars,time_signature,format,sample_rate_hz,license_pack,tags
+EXEMPLE_001,FAM_001,EXEMPLE_001_DRUMS.ogg,drums,Afro,100,A,minor,8,4/4,ogg_vorbis,44100,Starter,"warm;groove"
+EXEMPLE_002,FAM_001,EXEMPLE_002_BASS.ogg,bass,Afro,100,A,minor,8,4/4,ogg_vorbis,44100,Starter,"warm;groove"

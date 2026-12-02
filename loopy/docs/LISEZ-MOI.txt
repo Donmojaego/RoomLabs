@@ -1,0 +1,23 @@
+LOOPY — Room Labs Audio © 2026 ℗ 2026
+
+INSTALLATION
+Windows : lancer LOOPY-Setup-x.y.z.exe. Le VST3 va dans C:\Program Files\Common Files\VST3.
+Mac : ouvrir le .dmg, clic droit sur « Installer LOOPY.pkg » > Ouvrir > Ouvrir
+(l'installeur n'est pas encore signé par Apple ; sinon Réglages Système > Confidentialité et sécurité > Ouvrir quand même).
+Dans le DAW : LOOPY est un instrument (VST3 / AU). FL Studio : ajouter LOOPY comme générateur.
+
+BIBLIOTHÈQUE
+Au premier lancement, ouvrir PACKS > IMPORTER UN .ZIP et choisir LOOPY_Starter.zip (ou IMPORTER UN DOSSIER).
+Les packs sont copiés dans :
+  Windows : C:\ProgramData\Room Labs Audio\LOOPY\Library
+  Mac : ~/Library/Application Support/Room Labs Audio/LOOPY/Library
+
+UTILISATION
+- Clic sur une famille : charge ses 5 stems (DRUMS, TOP, BASS, PERC, INSTRU), calés sur le tempo du projet.
+- ▶ dans la liste : écoute seule, calée sur le tempo.
+- Tonalité (en haut) : transpose BASS et INSTRU vers la tonalité choisie, au plus proche.
+- Piste : ◀ ▶ boucle précédente / suivante, − + transposition, volume, M (muet), S (solo), FX (envoi dans les effets).
+- Effets : Stutter (1/4 à 1/32), Reverse (boucle, 1 temps, 1/2 mesure), Chorus, Melody Design (variations). A/B : son original.
+- Sans DAW (ou DAW arrêté) : bouton ▶ en haut, tempo réglable.
+
+www.7throomlabsaudio.com — https://roomlabsaudio.com/plugins
