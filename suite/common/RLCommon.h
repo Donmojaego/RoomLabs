@@ -107,6 +107,7 @@ private:
     juce::var stateForUi() const;
     std::optional<juce::WebBrowserComponent::Resource> serve (const juce::String& url);
     void applyZoom (int pct);
+    void applyFace();
 
     Processor& proc;
     juce::SharedResourcePointer<Prefs> prefs;

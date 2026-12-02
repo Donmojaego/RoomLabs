@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.4.0 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.4.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -49,7 +49,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/RoomLabsLicensing.cmake)
 # Interface : ui/ commun + ui/ du plugin + face/cadres du produit + sprites partagés + meta.json
 # ---------------------------------------------------------------------------
 function(rl_add_plugin target)
-    cmake_parse_arguments(A "SYNTH;MIDIOUT" "NAME;CODE;PRODUCT;DIR" "FACE;SOURCES;CATEGORIES" ${ARGN})
+    cmake_parse_arguments(A "SYNTH;MIDIOUT" "NAME;CODE;PRODUCT;DIR" "FACE;SOURCES;CATEGORIES;KIT2" ${ARGN})
     set(au_type kAudioUnitType_Effect)
     if(A_MIDIOUT)
         set(au_type kAudioUnitType_MusicEffect)
@@ -85,6 +85,11 @@ function(rl_add_plugin target)
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/_commandes/*.webp
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/meta.json
         ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
+    # kit édition 2 (façades Signature / Studio noir / Pocket blanc) : seulement les finitions demandées par le plugin
+    foreach(fin ${A_KIT2})
+        file(GLOB k2 ${CMAKE_CURRENT_SOURCE_DIR}/assets/_kit2/k2_${fin}_*.webp)
+        list(APPEND ui ${k2})
+    endforeach()
     juce_add_binary_data(${target}Data SOURCES ${ui})
     target_sources(${target} PRIVATE common/RLCommon.cpp ${A_SOURCES})
     rl_add_licensing(${target} ${CMAKE_CURRENT_SOURCE_DIR}/plugins/${A_DIR}/licensing.json)
@@ -106,7 +111,7 @@ rl_add_plugin(NoiseTools NAME "Noise Tools" CODE NsTl PRODUCT vst/noise_tools DI
     SOURCES plugins/noise_tools/NoiseToolsProcessor.cpp plugins/noise_tools/NoiseToolsDSP.cpp
     CATEGORIES Fx Restoration)
 
-rl_add_plugin(Noise NAME "Noise" CODE Nois PRODUCT vst/noise DIR noise FACE 660 515
+rl_add_plugin(Noise NAME "Noise" CODE Nois PRODUCT vst/noise DIR noise FACE 960 540 KIT2 vert studio_noir pocket_blanc
     SOURCES plugins/noise/NoiseProcessor.cpp plugins/noise/NoiseDSP.cpp
     CATEGORIES Fx Generator)
 

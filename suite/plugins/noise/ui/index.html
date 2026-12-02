@@ -1,44 +1,61 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Noise — Room Labs Audio</title><link rel="stylesheet" href="rl.css"></head>
+<html lang="fr"><head><meta charset="utf-8"><title>Noise — Room Labs Audio</title></head>
 <body>
 <script src="rl_license_ui.js"></script>
-<script src="rl.js"></script>
+<script src="rl2.js"></script>
 <script>
 "use strict";
-const F = [48, 113, 564, 253];
+// Noise — pilote de l'édition 2 : Signature (vert anodisé) / Studio noir / Pocket blanc.
+// Mêmes paramètres et mêmes identifiants que la 0.4 : on, type, level, color, width, thru.
 const db = v => v.toFixed(1) + " dB";
+const TYPES = ["BLANC", "ROSE", "BRUN"];
+const hist = [];
+function scope(c, w, h, f) {
+  const R = RL2; c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, w, h);
+  const ink = getComputedStyle(document.querySelector("#stage")).getPropertyValue("--scrInk").trim(), grid = getComputedStyle(document.querySelector("#stage")).getPropertyValue("--grid").trim();
+  c.strokeStyle = grid; c.lineWidth = 1;
+  for (let x = 0; x <= w; x += w / 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+  for (let y = 0; y <= h; y += h / 6) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+  const on = R.P("on") > .5;
+  if (f && f.sc) { hist.push(...f.sc.slice(0, 6)); while (hist.length > 220) hist.shift(); }
+  const mid = h / 2, bw = w / 220;
+  c.fillStyle = ink; c.shadowColor = ink; c.shadowBlur = 6;
+  hist.forEach((v, i) => { const a = Math.min(1, v * 3) * (h * .44) * (on ? 1 : .06) * (.55 + .45 * Math.sin(i * 1.7) ** 2); c.globalAlpha = .3 + .7 * i / hist.length; c.fillRect(i * bw, mid - a, Math.max(1, bw - .8), a * 2); });
+  c.globalAlpha = 1; c.shadowBlur = 0; c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top";
+  c.fillText(["BRUIT BLANC", "BRUIT ROSE", "BRUIT BRUN"][Math.round(R.P("type"))] + (on ? "" : " · MUET"), 10, 8);
+  if (f && f.l !== undefined) { c.textAlign = "right"; c.fillText(`L ${Math.max(-60, f.l).toFixed(1)}  R ${Math.max(-60, f.r).toFixed(1)} dB RMS`, w - 10, 8); c.textAlign = "left"; }
+}
 const layout = {
-  product: "vst/noise", title: "NOISE",
-  header: { x: 34, y: 20, bx: 454 },
-  help: "Générateur de bruit ajouté à la piste. Il démarre muet : touche ON. BLANC / ROSE / BRUN choisit la couleur de base, COULEUR l'assombrit ou l'éclaircit (le niveau reste le même), LARGEUR va du mono à la stéréo large. ENTRÉE laisse passer le son de la piste.",
+  title: "Noise", signature: "vert",
+  help: "Générateur de bruit ajouté à la piste. Il démarre muet : touche ON. BLANC / ROSE / BRUN choisit la couleur de base, COULEUR l'assombrit ou l'éclaircit (le niveau reste le même), LARGEUR va du mono à la stéréo large. ENTRÉE laisse passer le son de la piste. Vue : Signature → Studio noir → Pocket blanc, sans toucher au son.",
   formats: { level: db, color: v => (v > 0 ? "+" : "") + Math.round(v * 100) + " %", width: v => Math.round(v * 100) + " %" },
-  build(RL) {
-    RL.key({ id: "on", label: "ON", x: 34, y: 66, w: 84, h: 38, tip: "Active le bruit (fondu sans clic)" });
-    const types = ["BLANC", "ROSE", "BRUN"];
-    types.forEach((t, i) => RL.key({ id: "type", label: t, x: 150 + i * 92, y: 66, w: 86, h: 38, value: i, tip: "Couleur du bruit : " + t.toLowerCase() }));
-    RL.key({ id: "thru", label: "ENTRÉE", x: 532, y: 66, w: 96, h: 38, tip: "Laisse passer le son de la piste sous le bruit" });
-    RL.screen({ frame: 0, draw: scope });
-    RL.knob({ id: "level", label: "NIVEAU", x: 160, y: 424, d: 78, size: 2, tip: "Niveau RMS du bruit" });
-    RL.knob({ id: "color", label: "COULEUR", x: 330, y: 424, d: 78, size: 2, tip: "Plus sombre (gauche) ou plus brillant (droite)" });
-    RL.knob({ id: "width", label: "LARGEUR", x: 500, y: 424, d: 78, size: 2, tip: "Mono à stéréo large" });
-  },
+  // Full 960 x 540 (géométrie du kit : écran 110,127 · vumètre 801,127 · molettes y 387)
+  full: { brand: [92, 46], title: [90, 60], tools: [640, 28],
+    build(R) {
+      R.button({ id: "on", label: "ON", x: 372, y: 74, w: 84, h: 34, tip: "Active le bruit (fondu sans clic)" });
+      TYPES.forEach((t, i) => R.button({ id: "type", value: i, label: t, x: 462 + i * 88, y: 74, w: 84, h: 34, tip: "Couleur du bruit : " + t.toLowerCase() }));
+      R.button({ id: "thru", label: "ENTRÉE", x: 732, y: 74, w: 128, h: 34, tip: "Laisse passer le son de la piste sous le bruit" });
+      R.screen({ x: 110, y: 127, w: 670, h: 174, draw: scope });
+      R.vu({ x: 801, y: 127, w: 58, h: 174, get: f => [f.l ?? -60, f.r ?? -60] });
+      R.knob({ id: "level", label: "Niveau", cx: 217, cy: 387, d: 140, tip: "Niveau RMS du bruit" });
+      R.knob({ id: "color", label: "Couleur", cx: 480, cy: 387, d: 140, tip: "Plus sombre (gauche) ou plus brillant (droite)" });
+      R.knob({ id: "width", label: "Largeur", cx: 742, cy: 387, d: 140, tip: "Mono à stéréo large" });
+    } },
+  // Pocket 680 x 383 : l'essentiel (ON, couleur du bruit, 3 molettes) ; ENTRÉE reste active telle quelle
+  pocket: { title: [46, 26], titleSize: 22, tools: [430, 24],
+    build(R) {
+      R.button({ id: "on", label: "ON", x: 196, y: 26, w: 70, h: 28, tip: "Active le bruit" });
+      R.button({ id: "type", choice: true, names: () => TYPES, label: "", x: 272, y: 26, w: 110, h: 28, tip: "Couleur du bruit", menuTitle: "BRUIT" });
+      R.screen({ x: 110, y: 93, w: 428, h: 110, compact: true, draw: scope });
+      R.vu({ x: 549, y: 93, w: 31, h: 110, compact: true, get: f => [f.l ?? -60, f.r ?? -60] });
+      R.knob({ id: "level", label: "Niveau", cx: 177, cy: 268, d: 92, tip: "Niveau RMS du bruit" });
+      R.knob({ id: "color", label: "Couleur", cx: 340, cy: 268, d: 92, tip: "Plus sombre ou plus brillant" });
+      R.knob({ id: "width", label: "Largeur", cx: 503, cy: 268, d: 92, tip: "Mono à stéréo large" });
+    } },
   async mockState() { const r = { on: [0,1,0,1], type: [0,2,1,1,["White","Pink","Brown"]], level: [-60,0,-18,1], color: [-1,1,0,1], width: [0,1,1,1], thru: [0,1,1,1] };
     const params = {}; for (const k in r) params[k] = r[k][2]; params.on = 1; return { params, ranges: r }; },
   mock: () => Promise.resolve(null),
-  mockFb() { const sc = []; for (let i = 0; i < 64; i++) sc.push(.1 + Math.random() * .12); return { l: -18 + Math.random(), r: -18.5 + Math.random(), sc }; }
+  mockFb() { const sc = []; for (let i = 0; i < 64; i++) sc.push(.1 + Math.random() * .12); return { l: -18 + Math.random() * 3, r: -18.5 + Math.random() * 3, sc }; }
 };
-const hist = [];
-function scope(c, w, h, f) {
-  c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
-  const ink = RL.css("--scrInk"), on = RL.P("on") > .5;
-  // grain du bruit : barres qui défilent (enveloppe réelle reçue du moteur)
-  if (f && f.sc) { hist.push(...f.sc.slice(0, 6)); while (hist.length > 140) hist.shift(); }
-  const mid = h / 2, bw = w / 140;
-  c.fillStyle = ink;
-  hist.forEach((v, i) => { const a = Math.min(1, v * 3) * (h * .42) * (on ? 1 : .08); c.globalAlpha = .25 + .75 * i / hist.length; c.fillRect(i * bw, mid - a, Math.max(1, bw - .6), a * 2); });
-  c.globalAlpha = 1; c.font = "700 13px " + RL.css("--ui"); c.textBaseline = "top";
-  c.fillText(["BRUIT BLANC", "BRUIT ROSE", "BRUIT BRUN"][Math.round(RL.P("type"))] + (on ? "" : " · MUET"), 14, 12);
-  if (f && f.l !== undefined) { c.textAlign = "right"; c.fillText(`L ${Math.max(-60, f.l).toFixed(1)}  R ${Math.max(-60, f.r).toFixed(1)} dB RMS`, w - 14, 12); c.textAlign = "left"; }
-}
-RL.start(layout);
+RL2.start(layout);
 </script></body></html>

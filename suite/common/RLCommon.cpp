@@ -50,6 +50,8 @@ Editor::Editor (Processor& p, int w, int h) : AudioProcessorEditor (p), proc (p)
         auto ui = proc.getUi();
         o->setProperty ("theme", ui.hasProperty ("theme") ? ui["theme"] : juce::var (prefs->file().getValue ("theme", "vert")));
         o->setProperty ("zoom", prefs->file().getIntValue ("zoom_" + proc.product.replace ("/", "_"), 120));
+        // édition 2 : vue Signature / Studio noir / Pocket blanc — état d'interface du projet ; nouvelle instance = Signature
+        o->setProperty ("view", ui.hasProperty ("view") ? ui["view"] : juce::var ("signature"));
         return juce::var (o);
     };
     auto opts = WBC::Options{}
@@ -104,6 +106,12 @@ Editor::Editor (Processor& p, int w, int h) : AudioProcessorEditor (p), proc (p)
             prefs->file().saveIfNeeded();
             done ({});
         })
+        .withNativeFunction ("setFace", [this] (Args a, Done done)
+        {   // changement de vue : nouvelle taille logique (960 x 540 ou 680 x 383), même zoom ; si l'hôte refuse,
+            // l'interface couvre quand même toute la surface accordée
+            if (a.size() >= 2) { faceW = juce::jlimit (300, 2000, (int) a[0]); faceH = juce::jlimit (200, 1400, (int) a[1]); applyFace(); }
+            done ({});
+        })
         .withNativeFunction ("call", [this] (Args a, Done done)
         {
             juce::Array<juce::var> rest; for (int i = 1; i < a.size(); ++i) rest.add (a[i]);
@@ -112,9 +120,8 @@ Editor::Editor (Processor& p, int w, int h) : AudioProcessorEditor (p), proc (p)
     web = std::make_unique<WBC> (opts);
     addAndMakeVisible (*web);
     setResizable (true, true);
-    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) faceW / faceH);
-    setResizeLimits (faceW * 6 / 10, faceH * 6 / 10, faceW * 2, faceH * 2);
-    applyZoom (prefs->file().getIntValue ("zoom_" + proc.product.replace ("/", "_"), 120));
+    if (faceW == 960 && faceH == 540 && proc.getUi()["view"].toString() == "pocket") { faceW = 680; faceH = 383; }   // session rouverte en Pocket
+    applyFace();
     web->goToURL (WBC::getResourceProviderRoot());
     startTimerHz (30);
 }
@@ -126,6 +133,12 @@ Editor::~Editor()
 }
 
 void Editor::applyZoom (int pct) { pct = juce::jlimit (60, 200, pct); setSize (faceW * pct / 100, faceH * pct / 100); }
+void Editor::applyFace()
+{
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) faceW / faceH);
+    setResizeLimits (faceW * 6 / 10, faceH * 6 / 10, faceW * 2, faceH * 2);
+    applyZoom (prefs->file().getIntValue ("zoom_" + proc.product.replace ("/", "_"), faceW >= 900 ? 100 : 120));
+}
 
 juce::var Editor::stateForUi() const
 {
