@@ -58,5 +58,6 @@ TXT
 
 OUT="$ROOT/AfricanRiddim-macOS-${VERSION}.dmg"
 rm -f "$OUT"
-hdiutil create -volname "African Riddim ${VERSION}" -srcfolder "$WORK/dmg" -ov -format UDZO "$OUT"
+SZ=$(( $(du -sm "$WORK/dmg" | cut -f1) * 2 + 40 ))
+hdiutil create -volname "African Riddim ${VERSION}" -srcfolder "$WORK/dmg" -size ${SZ}m -fs HFS+ -ov -format UDZO "$OUT"
 echo "DMG : $OUT"
