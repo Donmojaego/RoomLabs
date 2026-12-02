@@ -15,12 +15,25 @@ juce::File Library::root()
     return d;
 }
 
+juce::Array<juce::File> Library::roots()
+{
+    juce::Array<juce::File> r { root() };
+   #if JUCE_MAC
+    auto sys = juce::File ("/Library/Application Support/Room Labs Audio/LOOPY/Library");
+    if (sys.isDirectory()) r.add (sys);
+   #endif
+    return r;
+}
+
 void Library::scan()
 {
     std::map<juce::String, LoopInfo> L; std::map<juce::String, juce::StringArray> F;
     juce::Array<juce::var> packs, fams, lps;
-    for (auto& dir : root().findChildFiles (juce::File::findDirectories, false))
+    juce::StringArray seen;
+    for (auto& base : roots()) for (auto& dir : base.findChildFiles (juce::File::findDirectories, false))
     {
+        if (seen.contains (dir.getFileName())) continue;   // un pack importé remplace celui de l'installeur
+        seen.add (dir.getFileName());
         auto jf = dir.getChildFile ("library.json"); if (! jf.existsAsFile()) continue;
         auto j = juce::JSON::parse (jf); if (! j.isObject()) continue;
         const auto pack = dir.getFileName();

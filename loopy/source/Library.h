@@ -13,7 +13,8 @@ struct LoopInfo
 class Library
 {
 public:
-    static juce::File root();                         // dossier des packs (créé au besoin)
+    static juce::File root();                         // dossier des packs importés par l'utilisateur (créé au besoin)
+    static juce::Array<juce::File> roots();           // + dossier installé par l'installeur (Mac : /Library/Application Support)
     void scan();                                      // relit tous les packs
     juce::var toVar() const { std::lock_guard<std::mutex> l (m); return uiJson; }
     bool find (const juce::String& id, LoopInfo& out) const;

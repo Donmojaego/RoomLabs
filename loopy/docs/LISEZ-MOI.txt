@@ -7,10 +7,10 @@ Mac : ouvrir le .dmg, clic droit sur « Installer LOOPY.pkg » > Ouvrir > Ouvrir
 Dans le DAW : LOOPY est un instrument (VST3 / AU). FL Studio : ajouter LOOPY comme générateur.
 
 BIBLIOTHÈQUE
-Au premier lancement, ouvrir PACKS > IMPORTER UN .ZIP et choisir LOOPY_Starter.zip (ou IMPORTER UN DOSSIER).
-Les packs sont copiés dans :
+La bibliothèque LOOPY Starter est installée avec le plugin. D'autres packs : PACKS > IMPORTER.
+Emplacement des boucles :
   Windows : C:\ProgramData\Room Labs Audio\LOOPY\Library
-  Mac : ~/Library/Application Support/Room Labs Audio/LOOPY/Library
+  Mac : /Library/Application Support/Room Labs Audio/LOOPY/Library (packs importés : ~/Library/Application Support/...)
 
 UTILISATION
 - Clic sur une famille : charge ses 5 stems (DRUMS, TOP, BASS, PERC, INSTRU), calés sur le tempo du projet.

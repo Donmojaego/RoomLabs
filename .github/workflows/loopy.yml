@@ -76,7 +76,8 @@ jobs:
             $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6"
           }
           cd installer/windows
-          iscc /DAppVersion=${{ steps.v.outputs.version }} "/DBuildDir=..\..\build\LOOPY_artefacts\Release" LOOPY.iss
+          $a = @("/DAppVersion=${{ steps.v.outputs.version }}", "/DBuildDir=..\..\build\LOOPY_artefacts\Release")
+          iscc @a LOOPY.iss
       - name: Publication dans Releases
         if: github.ref == 'refs/heads/main'
         shell: pwsh

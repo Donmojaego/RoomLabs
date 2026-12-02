@@ -1,0 +1,13 @@
+LOOPY — Room Labs Audio
+Contrat de licence utilisateur (version de test)
+
+© 2026 Room Labs Audio. ℗ 2026 Room Labs Audio. Tous droits réservés.
+
+1. Cette version de LOOPY est une version de test, fournie pour évaluation, sans garantie d'aucune sorte.
+2. Le logiciel et ses boucles ne peuvent pas être revendus, redistribués ou extraits pour être partagés.
+3. Les boucles de la bibliothèque de test servent uniquement à essayer le logiciel. Elles seront remplacées
+   par la bibliothèque officielle de Room Labs Audio dans la version commerciale.
+4. Room Labs Audio ne peut être tenu responsable d'aucune perte de données ou dommage lié à l'utilisation du logiciel.
+
+En installant LOOPY, vous acceptez ces conditions.
+www.7throomlabsaudio.com — https://roomlabsaudio.com/plugins
