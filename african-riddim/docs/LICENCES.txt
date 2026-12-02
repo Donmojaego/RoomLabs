@@ -9,7 +9,7 @@ SONS
    Sons utilisés : Kalimba (Kenya, Tanzanie), Mbira dzaVadzimu Nyamaropa (Zimbabwe), Nyunga nyunga (Mozambique),
    Balafon, Agogo, Slit drum, Darbuka, Frame drum, Conga, Bongos, Tenor saxophone, Marimba, Shaker, Cabasa.
 3. Banque de test (instruments « (test) ») : samples fournis par DonMoja (archives sample_pour_african et
-   ONE SHOTS AFRO PERCU). Installée à part, HORS du dépôt public. Droits de redistribution À CONFIRMER
+   ONE SHOTS AFRO PERCU). HORS du dépôt public, mais incluse dans l'installeur. Droits de redistribution À CONFIRMER
    avant toute version commerciale (voir docs/RAPPORT-0.2.md) — sons provisoires.
 
 IMAGES : pack d'assets fourni par Room Labs Audio.

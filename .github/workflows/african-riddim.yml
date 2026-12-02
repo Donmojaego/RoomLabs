@@ -126,6 +126,10 @@ jobs:
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
           Compress-Archive -Path captures/* -DestinationPath "AfricanRiddim-Captures-Windows-${{ steps.v.outputs.version }}.zip" -Force
 
+      - name: Banque de test (copie privée, placée dans l'installeur)
+        shell: bash
+        run: tools/fetch_test_bank.sh
+
       - name: Installeur (Inno Setup)
         shell: pwsh
         run: |
@@ -235,6 +239,9 @@ jobs:
             echo "::error title=pluginval macOS::$(tail -n 60 pv.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
           fi
+
+      - name: Banque de test (copie privée, placée dans le paquet)
+        run: tools/fetch_test_bank.sh
 
       - name: Installeur DMG
         run: installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/AfricanRiddim_artefacts/Release

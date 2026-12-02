@@ -430,7 +430,7 @@ function showPanel() {
   if (it.img >= 0) { card.classList.remove("on"); img.style.display = ""; img.classList.add("fade");
     setTimeout(() => { img.src = `inst_${String(it.img).padStart(2, "0")}.webp`; img.alt = it.name; img.onload = () => img.classList.remove("fade"); }, 140); }
   else { img.style.display = "none"; card.classList.add("on"); $("#artIco").innerHTML = ICO[it.cat] || ICO.Cordes; $("#artName").textContent = it.name; $("#artSub").textContent = it.origin; }
-  const bn = $("#bankNote"); bn.classList.toggle("on", missing.has(i)); bn.textContent = missing.has(i) ? "Banque de test non installée : relance l'installeur (avec Internet) pour jouer cet instrument." : "";
+  const bn = $("#bankNote"); bn.classList.toggle("on", missing.has(i)); bn.textContent = missing.has(i) ? "Banque de test non installée : réinstalle African Riddim en gardant le composant « Banque de test »." : "";
   $("#fusionBtn").classList.toggle("on", sel.c === -2);
   buildTabs(); placeLabels(); drawFx();
 }
@@ -580,7 +580,7 @@ mapTransform(false);
     window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) setParam(k, o[k], true); });
     window.__JUCE__.backend.addEventListener("fb", onFb);
     const bi = await call("bankInfo"); if (bi && bi.missing) missing = new Set(bi.missing);
-    if (bi) $("#bankTxt").textContent = bi.test ? `Banque de test installée : ${bi.path}` : `Banque de test non installée (instruments « test » muets). Elle est téléchargée par l'installeur ; on peut aussi copier AfricanRiddim_Test.afrb dans Documents/Room Labs Audio/African Riddim.`;
+    if (bi) $("#bankTxt").textContent = bi.test ? `Banque de test installée : ${bi.path}` : `Banque de test non installée (instruments « test » muets). Elle est fournie par l'installeur ; on peut aussi copier AfricanRiddim_Test.afrb dans Documents/Room Labs Audio/African Riddim.`;
   } else { const c = +pref("country", 25); if (c >= 0 && c < 54) P.instrument = c; $("#bankTxt").textContent = "Aperçu : son de démonstration simplifié."; }
   { const c = +pref("country", -1), k = +pref("city", -1);
     if (c === -2 || (c >= 0 && c < 54)) { sel.c = c; sel.city = c >= 0 && k >= 0 && k < 3 ? k : -1; }

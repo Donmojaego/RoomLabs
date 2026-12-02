@@ -14,6 +14,9 @@ cp -R "$REL/AU/African Riddim.component" "$PKGROOT/Library/Audio/Plug-Ins/Compon
 cp -R "$REL/Standalone/African Riddim.app" "$PKGROOT/Applications/"
 cp "$ROOT/docs/LISEZ-MOI.txt" "$CONTENT/Documentation/"
 cp "$ROOT/docs/LICENCES.txt" "$CONTENT/Licenses/"
+# banque de test incluse dans le paquet (aucun téléchargement chez l'utilisateur)
+mkdir -p "$PKGROOT/Library/Application Support/Room Labs Audio/African Riddim"
+cp "$ROOT/bank/AfricanRiddim_Test.afrb" "$PKGROOT/Library/Application Support/Room Labs Audio/African Riddim/"
 
 # signature « ad hoc » (obligatoire sur Apple Silicon ; pas de compte Apple Developer)
 for b in "$PKGROOT/Library/Audio/Plug-Ins/VST3/African Riddim.vst3" "$PKGROOT/Library/Audio/Plug-Ins/Components/African Riddim.component" "$PKGROOT/Applications/African Riddim.app"; do
@@ -53,7 +56,7 @@ Fichiers installés :
 - /Applications/African Riddim.app (version autonome)
 - /Library/Application Support/Room Labs/African Riddim (documentation)
 - /Library/Application Support/Room Labs Audio/African Riddim/AfricanRiddim_Test.afrb
-  (banque de test téléchargée pendant l'installation : connexion Internet nécessaire)
+  (banque de test, incluse)
 TXT
 
 OUT="$ROOT/AfricanRiddim-macOS-${VERSION}.dmg"
