@@ -1,7 +1,7 @@
 ; Installeur Windows de LOOPY (Inno Setup 6)
 ; iscc /DAppVersion=x.y.z /DBuildDir=..\..\build\LOOPY_artefacts\Release /DLibDir=..\..\library LOOPY.iss
 #ifndef AppVersion
-  #define AppVersion "0.1.1"
+  #define AppVersion "0.2.0"
 #endif
 #ifndef BuildDir
   #define BuildDir "..\..\build\LOOPY_artefacts\Release"

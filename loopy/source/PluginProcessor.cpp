@@ -177,7 +177,7 @@ void LoopyProcessor::setPreview (const juce::String& id)
 void LoopyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals nd;
-    midi.clear();
+    juce::MidiBuffer midiIn; midiIn.swapWith (midi);
     double bpm = state.getRawParameterValue ("bpm")->load(), ppq = 0; bool playing = false;
     if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition())
     {
@@ -199,15 +199,31 @@ void LoopyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     p.chorusOn = f ("chOn") > .5f; p.chorusRate = f ("chRate"); p.chorusDepth = f ("chDepth"); p.chorusMix = f ("chMix");
     p.melodyOn = f ("mdOn") > .5f; p.melodyAmount = f ("mdAmt"); p.melodySeed = (uint32_t) f ("mdSeed");
     engine.setParams (p);
-    engine.setTransport (bpm, ppq, playing, internalPlay.load() || previewOn.load());
+    const bool own = internalPlay.load() || previewOn.load();     // lecture de LOOPY (écoute manuelle)
     const int n = buffer.getNumSamples();
-    for (int o = 0; o < n; )
+    float* L = buffer.getWritePointer (0); float* R = buffer.getWritePointer (buffer.getNumChannels() > 1 ? 1 : 0);
+    // notes du piano roll : Do Ré Mi Fa Sol -> Drums, Top, Bass, Perc, Instru, à l'échantillon près
+    int o = 0;
+    auto run = [&] (int upto)
     {
-        const int k = juce::jmin (n - o, 2048);
-        engine.process (buffer.getWritePointer (0, o), buffer.getWritePointer (buffer.getNumChannels() > 1 ? 1 : 0, o), k);
-        o += k;
-        if (o < n) engine.setTransport (bpm, ppq + o * bpm / 60.0 / getSampleRate(), playing, internalPlay.load() || previewOn.load());
+        while (o < upto)
+        {
+            const int k = juce::jmin (upto - o, 2048);
+            engine.setTransport (bpm, ppq + o * bpm / 60.0 / getSampleRate(), playing, own);
+            engine.process (L + o, R + o, k); o += k;
+        }
+    };
+    for (const auto m : midiIn)
+    {
+        const auto msg = m.getMessage(); const int at = juce::jlimit (0, n, m.samplePosition);
+        run (at);
+        if (msg.isNoteOn()) engine.noteOn (msg.getNoteNumber());
+        else if (msg.isNoteOff()) engine.noteOff (msg.getNoteNumber());
+        else if (msg.isAllNotesOff() || msg.isAllSoundOff()) engine.allNotesOff();
     }
+    run (n);
+    if (wasHostPlaying && ! playing) engine.allNotesOff();          // arrêt de l'hôte : plus aucun stem tenu
+    wasHostPlaying = playing;
     for (int c = 2; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, n);
     if (! license.allowed()) { if (wasLicensed) buffer.applyGainRamp (0, n, 1.f, 0.f); else buffer.clear(); wasLicensed = false; }
     else wasLicensed = true;

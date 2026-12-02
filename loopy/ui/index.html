@@ -89,6 +89,9 @@ input:focus,select:focus{border-color:var(--acc)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .x{float:right;height:28px}
 #toast{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--acc);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:60;box-shadow:var(--shadow)}
+.ti .key{font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.12);margin-left:4px;letter-spacing:0}
+.lane.trig .bar{box-shadow:0 0 14px currentColor,0 0 0 2px #fff;filter:brightness(1.4)}
+.lane.trig .key{background:#fff;color:#111}
 </style></head>
 <body>
 <div id="app" class="colore">
@@ -153,7 +156,8 @@ const call = NATIVE ? (() => { let n = 0; const pend = new Map();
   return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : null;
 const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
 const prefs = Object.assign({theme: "colore", zoom: 100}, init("prefs") || {});
-const ROLES = [["drums", "DRUMS", "#f08a3c"], ["top", "TOP", "#e9c23a"], ["bass", "BASS", "#a77cf2"], ["perc", "PERC", "#5cc97b"], ["instru", "INSTRU", "#20d6c7"]];
+const ROLES = [["drums", "DRUMS", "#f08a3c"], ["top", "TOP", "#e9c23a"], ["bass", "BASS", "#a77cf2"], ["perc", "PERF", "#5cc97b"], ["instru", "INSTRU", "#20d6c7"]];
+const KEYS = ["Do", "Ré", "Mi", "Fa", "Sol"];   // piano roll : une note = un stem
 const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 let LIB = {packs: [], families: [], loops: []}, FAM = {}, LOOP = {}, tracks = ["", "", "", "", ""], P = {}, fb = {lvl: [0,0,0,0,0], loading: [], beat: 0, running: false, bpm: 120};
 let role = "fam", preview = "", seedLocal = 1;
@@ -194,7 +198,7 @@ function buildTracks() {
   const host = $("#tracks");
   ROLES.forEach(([r, name, col], t) => {
     const el = document.createElement("div"); el.className = "lane"; el.id = "lane" + t;
-    el.innerHTML = `<div class="bar" style="background:${col}"></div><div class="ti"><b>${name}</b><span class="nm">—</span><span class="mt"></span></div>
+    el.innerHTML = `<div class="bar" style="background:${col}"></div><div class="ti" title="Piano roll : la note ${KEYS[t]} (toutes octaves) joue cette piste pendant la durée de la note"><b>${name} <small class="key">${KEYS[t]}</small></b><span class="nm">—</span><span class="mt"></span></div>
       <canvas></canvas>
       <div class="ct"><button class="pv" title="Boucle précédente (même rôle)">◀</button><button class="nx" title="Boucle suivante (même rôle)">▶</button>
       <div class="tr" title="Transposition de la piste (demi-tons)"><button class="km">−</button><span class="kv">0</span><button class="kp">+</button></div>
@@ -364,7 +368,7 @@ async function start() {
     st = await call("getState");
     window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) setParam(k, o[k], true); });
     window.__JUCE__.backend.addEventListener("tracks", a => setTracks(a));
-    window.__JUCE__.backend.addEventListener("fb", f => { const prevLd = (fb.loading || []).join(); fb = f; if ((f.loading || []).join() !== prevLd) for (let t = 0; t < 5; t++) laneInfo(t); if (preview && !f.preview) { preview = ""; renderList(); } });
+    window.__JUCE__.backend.addEventListener("fb", f => { const prevLd = (fb.loading || []).join(); fb = f; (f.gate || []).forEach((g, t) => { const l = $("#lane" + t); if (l) l.classList.toggle("trig", !!g); }); if ((f.loading || []).join() !== prevLd) for (let t = 0; t < 5; t++) laneInfo(t); if (preview && !f.preview) { preview = ""; renderList(); } });
     window.__JUCE__.backend.addEventListener("imported", o => { setLib(o.library); toast(o.error ? (o.name ? `Pack « ${o.name} » installé — ${o.error}` : o.error) : `Pack « ${o.name} » installé`); });
     $("#verTx").textContent = "LOOPY v" + (st.version || "");
   } else {

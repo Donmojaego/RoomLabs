@@ -21,3 +21,9 @@ UTILISATION
 - Sans DAW (ou DAW arrêté) : bouton ▶ en haut, tempo réglable.
 
 roomlabsaudio.com — https://roomlabsaudio.com/plugins
+
+NOUVEAUTÉS 0.2.0
+- Piano roll : Do = Drums, Ré = Top, Mi = Bass, Fa = Perf, Sol = Instrument (toutes octaves, hauteur inchangée).
+  Le stem part de son début avec la note et s'arrête à sa fin ; il boucle si la note est plus longue.
+  Les 5 notes ensemble = la boucle complète, synchronisée.
+- Play dans le logiciel sans note MIDI : LOOPY reste silencieux. Le bouton Play de LOOPY sert à la préécoute.

@@ -158,8 +158,8 @@ void LoopyEditor::timerCallback()
     if (tj != lastTracks) { lastTracks = tj; web->emitEventIfBrowserIsVisible ("tracks", tracksVar()); }
     auto& m = proc.engine.meter;
     auto* f = new juce::DynamicObject();
-    juce::Array<juce::var> lv, ld; for (int t = 0; t < 5; ++t) { lv.add (m.lvl[(size_t) t].load()); ld.add (proc.isLoading (t)); }
-    f->setProperty ("lvl", lv); f->setProperty ("loading", ld); f->setProperty ("outL", m.outL.load()); f->setProperty ("outR", m.outR.load());
+    juce::Array<juce::var> lv, ld, gt; for (int t = 0; t < 5; ++t) { lv.add (m.lvl[(size_t) t].load()); ld.add (proc.isLoading (t)); gt.add (m.gate[(size_t) t].load()); }
+    f->setProperty ("lvl", lv); f->setProperty ("gate", gt); f->setProperty ("loading", ld); f->setProperty ("outL", m.outL.load()); f->setProperty ("outR", m.outR.load());
     f->setProperty ("beat", m.beat.load()); f->setProperty ("running", m.running.load()); f->setProperty ("bpm", proc.currentBpm());
     f->setProperty ("host", proc.hostIsPlaying()); f->setProperty ("play", proc.internalPlaying()); f->setProperty ("preview", proc.previewLoop());
     web->emitEventIfBrowserIsVisible ("fb", juce::var (f));

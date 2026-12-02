@@ -16,6 +16,18 @@ void Engine::prepare (double s, int maxBlock)
     stuttering = false; absPos = 0; internalPpq = 0; masterS = std::pow (10.f, (prm.masterDb - 3.f) / 20.f);
 }
 
+int Engine::noteOn (int note)
+{
+    const int t = trackForNote (note); if (t < 0) return -1;
+    if (held[(size_t) t] == 0) gBeat[(size_t) t] = 0;          // le stem repart de son début
+    ++held[(size_t) t]; return t;
+}
+void Engine::noteOff (int note)
+{
+    const int t = trackForNote (note); if (t < 0) return;
+    if (held[(size_t) t] > 0) --held[(size_t) t];
+}
+
 void Engine::setTransport (double b, double p, bool playing, bool pv)
 {
     bpm = std::clamp (b > 0 ? b : 120.0, 30.0, 300.0); hostPlay = playing; preview = pv;
@@ -60,21 +72,27 @@ static inline float rd (const std::vector<float>& x, double pos)
 void Engine::process (float* outL, float* outR, int n)
 {
     n = std::min (n, (int) fxL.size());
-    const bool running = hostPlay || preview;
+    bool anyGate = false; for (int t = 0; t < kTracks; ++t) anyGate |= held[(size_t) t] > 0;
+    // Play de l'hôte seul = silence ; on joue si LOOPY est en lecture (écoute) ou si une note du piano roll tient un stem
+    const bool running = preview || anyGate;
     const double dBeat = bpm / 60.0 / sr;
     std::fill (dryL.begin(), dryL.begin() + n, 0.f); std::fill (dryR.begin(), dryR.begin() + n, 0.f);
     std::fill (fxL.begin(), fxL.begin() + n, 0.f); std::fill (fxR.begin(), fxR.begin() + n, 0.f);
     bool anySolo = false; for (auto& t : prm.t) anySolo |= t.solo;
     const Rendered* pv = previewSlot.load();
     const float sm = (float) (1 - std::exp (-1.0 / (0.005 * sr)));
+    const float smFast = (float) (1 - std::exp (-1.0 / (0.0004 * sr)));    // attaque d'une note : l'attaque du stem reste nette
+    const float smRel = (float) (1 - std::exp (-1.0 / (0.0015 * sr)));     // fin de note : arrêt net, sans clic
     for (int t = 0; t < kTracks; ++t)
     {
         const Rendered* r = slot[(size_t) t].load();
         const auto& tp = prm.t[(size_t) t];
-        const bool audible = running && pv == nullptr && r && r->a.size() > 0 && ! tp.mute && (! anySolo || tp.solo);
+        const bool gate = held[(size_t) t] > 0;
+        const bool audible = (preview || gate) && pv == nullptr && r && r->a.size() > 0 && ! tp.mute && (! anySolo || tp.solo);
         const float tgt = audible ? std::pow (10.f, tp.volDb / 20.f) : 0.f;
         float& g = gS[(size_t) t]; float& pn = panS[(size_t) t];
-        if (! r || r->a.size() == 0) { g = 0; continue; }
+        if (! r || r->a.size() == 0) { g = 0; gBeat[(size_t) t] += n * dBeat; continue; }
+        const bool byNote = gate || (! preview && g > 1e-5f);          // position : depuis le début de la note (fondu de fin compris)
         const double loopBeats = r->bars * 4.0;
         const bool toFx = tp.fx;
         float* L = toFx ? fxL.data() : dryL.data(); float* R = toFx ? fxR.data() : dryR.data();
@@ -85,9 +103,9 @@ void Engine::process (float* outL, float* outR, int n)
         const double fadeBeats = 0.002 * bpm / 60.0;
         for (int i = 0; i < n; ++i)
         {
-            g += sm * (tgt - g); pn += sm * (tp.pan - pn);
+            g += (gate && g < tgt ? smFast : byNote && ! gate ? smRel : sm) * (tgt - g); pn += sm * (tp.pan - pn);
             if (g < 1e-5f) continue;
-            const double beat = ppq + i * dBeat;
+            const double beat = byNote ? gBeat[(size_t) t] + i * dBeat : ppq + i * dBeat;
             double bl = std::fmod (beat, loopBeats); if (bl < 0) bl += loopBeats;
             const double pos = readPos (*r, bl, loopBeats, toFx);
             float l = rd (r->a.l, pos), rr = rd (r->a.r, pos);
@@ -99,6 +117,8 @@ void Engine::process (float* outL, float* outR, int n)
             const float gl = g * (pn > 0 ? 1 - pn : 1.f), gr = g * (pn < 0 ? 1 + pn : 1.f);
             L[i] += l * gl; R[i] += rr * gr; acc += (double) l * l * g * g;
         }
+        gBeat[(size_t) t] += n * dBeat;
+        meter.gate[(size_t) t].store (gate);
         meter.lvl[(size_t) t].store (n > 0 ? (float) std::sqrt (acc / n) : 0.f);
     }
     // ---- écoute du navigateur (sans effets)

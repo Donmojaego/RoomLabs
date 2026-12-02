@@ -66,6 +66,7 @@ private:
     std::array<std::unique_ptr<loopy::Rendered>, 6> live;
     std::atomic<double> hostBpm { 120 }, rate { 48000 };
     std::atomic<bool> hostPlaying { false }, internalPlay { false }, wasLicensed { true }, previewOn { false };
+    bool wasHostPlaying = false;
     double lastBpmSeen = 120; juce::uint32 bpmChangedAt = 0;
     std::array<std::atomic<float>*, 5> transpose {}; std::atomic<float>* keyParam = nullptr;
 };
