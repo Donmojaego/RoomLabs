@@ -193,7 +193,7 @@ const THEME = {prune:{logo:"logo_prune.webp", joint:"joint_papier.webp", smoke:"
                vert: {logo:"logo_vert.webp",  joint:"joint_vert.webp", smoke:"fumee_vert.webp", tip:[.96,.05], ar:835 / 900, face:{n:"visage_vert.webp", r:"visage_vert_intense.webp", box:[345, 70, 310, 284]}}};
 const TIP = [585, 338];        // position fixe de la braise sur la scène (le joint s'aligne dessus)
 let stageScale = 1;
-const fit = () => { stageScale = Math.min(innerWidth / 1000, innerHeight / 640); $("#stage").style.transform = `scale(${stageScale})`; fx.resize(); };
+const fit = () => { stageScale = Math.min(innerWidth / 1000, innerHeight / 640); $("#stage").style.transform = `scale(${stageScale})`; fx.resize(); if (fx !== fxSprite) fxSprite.resize(); };
 addEventListener("resize", () => fit());
 
 // =============================================================================
@@ -346,7 +346,7 @@ function applyPrefs() {
   const j = $("#joint"), w = 330, h = w * T.ar; j.src = ASSET(T.joint);
   Object.assign(j.style, {width: w + "px", height: h + "px", left: TIP[0] - T.tip[0] * w + "px", top: TIP[1] - T.tip[1] * h + "px"});
   Object.assign($("#ember").style, {left: TIP[0] + "px", top: TIP[1] + "px"});
-  fx.setSprite(ASSET(T.smoke), th);
+  fx.setSprite(ASSET(T.smoke), th); if (fx !== fxSprite) fxSprite.setSprite(ASSET(T.smoke), th);
   $$("#pPrefs .seg").forEach(s => s.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", String(prefs[s.dataset.pref]) === c.dataset.val)));
   $("#bPow").classList.toggle("on", prefs.visual !== "statique"); $("#bPow").classList.toggle("off", prefs.visual === "statique");
   const ps = $("#powState"); if (ps) ps.textContent = prefs.visual === "statique" ? "OFF" : "ON";
@@ -381,6 +381,7 @@ let puffCount = 0;
 function notePuff(vel, n) {
   if (prefs.visual === "statique") return;
   fx.puff(Math.min(1, vel * 1.15));
+  tipSmoke.burst(Math.max(.75, vel), Math.max(n, fbk.k || 1));
   if (puffCount > 7) return;                                     // pas plus de 8 volutes à la fois (CPU)
   const theme = document.body.classList.contains("bleu") ? "bleu" : document.body.classList.contains("vert") ? "vert" : "prune";
   for (let i = 0; i < Math.min(2, n); i++) {
@@ -408,9 +409,13 @@ const fxSprite = (() => {
   }
   let acc = 0;
   function puff(vel) { if (prefs.visual === "statique") return; const n = prefs.visual === "reduit" ? 2 : 4; for (let i = 0; i < n; i++) add(26 + 34 * vel, 30 + 30 * vel, .35 + .45 * vel); }
+  // grosse bouffée à la pointe du joint : 1 note = beaucoup de fumée, 2-3 notes et plus = énormément
+  function burst(vel, notes) { if (prefs.visual === "statique") return;
+    const n = Math.round((prefs.visual === "reduit" ? 8 : 14) * Math.min(3.5, .8 + .55 * notes));
+    for (let i = 0; i < n; i++) add(50 + 60 * vel + 10 * Math.min(4, notes), 40 + 50 * vel + 8 * Math.min(4, notes), Math.min(1, .72 + .3 * vel)); }
   function step(dt, rate, t, amt) {
     acc += rate * dt; while (acc >= 1) { add(24 + 30 * Math.min(1, fbk.e), 28 + 22 * fbk.e, .25 + .45 * Math.min(1, fbk.e * 1.2)); acc -= 1; }
-    const cap = amt < 1 ? 36 : 80; if (parts.length > cap) parts.splice(0, parts.length - cap);
+    const cap = amt < 1 ? 36 : amt > 1 ? 170 : 80; if (parts.length > cap) parts.splice(0, parts.length - cap);
     const r = cv.width / W; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     if (!spr) return;
     const released = fbk.k === 0;
@@ -426,7 +431,7 @@ const fxSprite = (() => {
   const busy = () => parts.length > 0;
   function clear() { parts.length = 0; acc = 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); }
   function puffAt(x, y, v) { if (x < ox || x > ox + W) return; for (let i = 0; i < 2; i++) add(22 + 26 * v, 26 + 20 * v, .3 + .3 * v, [x, y]); }
-  return {resize, setSprite, step, puff, puffAt, busy, clear, setRes(v) { res = v; resize(); }, get count() { return parts.length; }};
+  return {resize, setSprite, step, puff, burst, puffAt, busy, clear, setRes(v) { res = v; resize(); }, get count() { return parts.length; }};
 })();
 // =============================================================================
 // Fumée réelle : simulation de fluide sur la carte graphique (WebGL 2).
@@ -574,7 +579,8 @@ precision highp float; precision highp sampler2D; in vec2 vUv, vL, vR, vT, vB; o
 })();
 
 const fx = smokeGL || fxSprite;
-if (smokeGL) $("#fx").style.display = "none";
+// 0.2 : la fumée du joint (sprites) est toujours affichée, en plus de la simulation GPU quand elle existe
+const tipSmoke = fxSprite;
 // une commande touchée fume aussi
 function smokeAt(el, s = .6, dy = 0) {
   if (prefs.visual === "statique" || !el) return;
@@ -592,8 +598,8 @@ const anim = (() => {
   function paintStatic() { ember.style.opacity = ".35"; ember.style.transform = ""; eyesRed.style.opacity = "0"; eyes.style.filter = ""; haze.style.opacity = "0"; blurQ = emberQ = redQ = hazeQ = -1; }
   function wake() {
     idle = performance.now();
-    if (prefs.visual === "statique") { running = false; fx.clear(); paintStatic(); return; }
-    fx.setRes(prefs.visual === "reduit" ? .45 : .6);
+    if (prefs.visual === "statique") { running = false; fx.clear(); tipSmoke.clear(); paintStatic(); return; }
+    fx.setRes(prefs.visual === "reduit" ? .45 : .6); if (fx !== tipSmoke) tipSmoke.setRes(prefs.visual === "reduit" ? .45 : .6);
     if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
@@ -617,8 +623,11 @@ const anim = (() => {
     // fumée : densité avec le niveau, s'arrête à la relâche (les volutes finissent de monter)
     const rate = fbk.k > 0 ? (3 + 16 * e) * amt : (e > .03 ? 3 * e * amt : 0);   // (volutes en images seulement)
     fx.step(dt, rate, t, amt);
+    // fumée du joint : beaucoup quand on joue, encore plus avec plusieurs notes (débit proportionnel aux notes tenues)
+    const k = Math.min(6, fbk.k || 0);
+    if (fx !== tipSmoke) tipSmoke.step(dt, k > 0 ? (10 + 10 * k) * amt : (e > .03 ? 6 * e * amt : 0), t, 1.5);
     perf.sample(performance.now() - t0, fx.count);
-    const quiet = e < .004 && Math.abs(red - ti) < .004 && ti < .004 && !fx.busy() && performance.now() - fbk.at > 200;
+    const quiet = e < .004 && Math.abs(red - ti) < .004 && ti < .004 && !fx.busy() && !tipSmoke.busy() && performance.now() - fbk.at > 200;
     if ((quiet && t - idle > 1000) || document.hidden) { running = false; perf.idle(); return; }
     if (!quiet) idle = t;
     requestAnimationFrame(frame);

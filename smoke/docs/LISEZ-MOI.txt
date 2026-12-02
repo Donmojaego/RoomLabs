@@ -15,3 +15,7 @@ Icône égaliseur : modèle de son, attaque, decay, tenue, relâchement, couleur
 Roue : thème Prune / Bleu / Vert, taille de la fenêtre, animation Animé / Réduit / Statique. Bouton d'alimentation : animation marche / arrêt.
 
 Jouer sans clavier MIDI : touches A W S E D F T G Y H U J K, Z / X pour l'octave, ou le clavier en bas.
+
+NOUVEAUTÉS 0.1.3
+- Fumée du joint : à chaque note, une grosse bouffée sort de la pointe ; plus il y a de notes jouées ensemble, plus il y a de fumée (même sans accélération graphique).
+- 20 nouveaux presets (80 au total).
