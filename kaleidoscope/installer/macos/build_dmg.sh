@@ -12,7 +12,7 @@ mkdir -p "$PKGROOT/Library/Audio/Plug-Ins/VST3" "$PKGROOT/Library/Audio/Plug-Ins
 cp -R "$REL/VST3/Kaleidoscope.vst3" "$PKGROOT/Library/Audio/Plug-Ins/VST3/"
 cp -R "$REL/AU/Kaleidoscope.component" "$PKGROOT/Library/Audio/Plug-Ins/Components/"
 cp -R "$REL/Standalone/Kaleidoscope.app" "$PKGROOT/Applications/"
-cp "$ROOT/presets/factory.json" "$CONTENT/Presets/Usine/"
+cp "$ROOT/ui/presets/factory.json" "$CONTENT/Presets/Usine/"
 cp "$ROOT/docs/LISEZ-MOI.txt" "$CONTENT/Documentation/"
 cp "$ROOT/docs/LICENCES.txt" "$CONTENT/Licenses/"
 # instruments enregistrés : inclus dans le paquet (règle Room Labs : un seul téléchargement)
