@@ -98,6 +98,16 @@ AfricanEditor::AfricanEditor (AfricanProcessor& p)
             proc.keyboard.noteOff (a.size() > 1 ? juce::jlimit (1, 16, (int) a[1]) : 1, juce::jlimit (0, 127, (int) a[0]), 0.f);
             done ({});
         })
+        .withNativeFunction ("bankInfo", [this] (const juce::Array<juce::var>&, WBC::NativeFunctionCompletion done)
+        {
+            done (proc.bankInfo());
+        })
+        .withNativeFunction ("openBankFolder", [this] (const juce::Array<juce::var>&, WBC::NativeFunctionCompletion done)
+        {
+            auto dir = AfricanProcessor::testBankLocations()[1].getParentDirectory();   // Documents/Room Labs Audio/African Riddim
+            dir.createDirectory(); dir.revealToUser();
+            done ({});
+        })
         .withNativeFunction ("license", [this] (const juce::Array<juce::var>&, WBC::NativeFunctionCompletion done)
         {
             done (proc.license.status());
@@ -118,7 +128,7 @@ AfricanEditor::AfricanEditor (AfricanProcessor& p)
             const auto key = a[0].toString();
             prefs->file().setValue (key, a[1]);                 // préférence globale (nouveaux projets)
             prefs->file().saveIfNeeded();
-            static const juce::StringArray perProject { "country", "cat" };   // le layout reste une préférence globale
+            static const juce::StringArray perProject { "country", "cat", "city" };   // le layout reste une préférence globale
             if (perProject.contains (key)) proc.setProjectUi (key, a[1]);   // et mémorisée dans le projet
             if (key == "zoom") applyZoom ((int) a[1]);
             done ({});

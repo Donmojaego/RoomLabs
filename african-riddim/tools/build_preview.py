@@ -14,9 +14,9 @@ for f, u in files.items():
     html = html.replace(f"url({f})", f"url({u})")
 # chargement dynamique (src = `map_${l}.webp` …) : petite fonction de résolution
 html = html.replace('"use strict";\nconst $ = s => document.querySelector(s);', '"use strict";\nconst $ = s => document.querySelector(s);\nconst F = n => (window.AFR_FILES && window.AFR_FILES[n]) || n;', 1)
-for pat in [r"`bg_\$\{l\}\.webp`", r"`map_\$\{l\}\.webp`", r"`lab_\$\{l\}\.png`", r'`inst_\$\{String\(c\.i\)\.padStart\(2, "0"\)\}\.webp`', r"`knob_uno_\$\{k\}\.webp`", r'"knob_bronze_0\.webp"']:
+for pat in [r"`bg_\$\{l\}\.webp`", r"`map_\$\{l\}\.webp`", r"`lab_\$\{l\}\.png`", r'`inst_\$\{String\(it\.img\)\.padStart\(2, "0"\)\}\.webp`', r"`knob_uno_\$\{k\}\.webp`", r'"knob_bronze_0\.webp"']:
     html = re.sub(pat, lambda m: "F(" + m.group(0) + ")", html)
-html = html.replace("url(${CAT_SPR[c][0]})", "url(${F(CAT_SPR[c][0])})")
+html = html.replace("url(${TAB_SPR[j % 4][0]})", "url(${F(TAB_SPR[j % 4][0])})")
 html = html.replace('<script src="data.js"></script>', "<script>" + open(os.path.join(A, "data.js"), encoding="utf-8").read() + js + "</script>")
 html = html.replace('<script src="rl_license_ui.js"></script>', "<script>" + open(os.path.join(ROOT, "..", "common", "licensing", "rl_license_ui.js"), encoding="utf-8").read() + "</script>")
 out = os.path.join(ROOT, "docs", "apercu.html"); open(out, "w", encoding="utf-8").write(html)

@@ -1,9 +1,27 @@
 #!/bin/bash
 # Après installation : retire la quarantaine éventuelle et rafraîchit le cache Audio Unit
-for p in "/Library/Audio/Plug-Ins/VST3/TortueGenial.vst3" \
-         "/Library/Audio/Plug-Ins/Components/TortueGenial.component" \
-         "/Applications/TortueGenial.app"; do
+for p in "/Library/Audio/Plug-Ins/VST3/African Riddim.vst3" \
+         "/Library/Audio/Plug-Ins/Components/African Riddim.component" \
+         "/Applications/African Riddim.app"; do
   [ -e "$p" ] && xattr -dr com.apple.quarantine "$p" 2>/dev/null
 done
 killall -9 AudioComponentRegistrar 2>/dev/null || true
+
+# banque de test (samples DonMoja) : 4 parties vérifiées par SHA-256, réassemblées en AfricanRiddim_Test.afrb
+DST="/Library/Application Support/Room Labs Audio/African Riddim"
+T="$(mktemp -d)"; ok=1; k=0
+for e in \
+  "https://drive.usercontent.google.com/download?id=1lKLbf58HC4EklHd9JI0Zlr5l-ODn-6o6&export=download&confirm=t 446f87f45dffacf1eadd513256e3d7eaa3b4c02a4ea6e4e89143e2de5d7cb81a" \
+  "https://drive.usercontent.google.com/download?id=1tVUthwGKGp4lCKmUO7wOt7KnQsK_YYIw&export=download&confirm=t 9543de112c6a3a07cb78ae5abc06fd72c6cbcdb76633cc18c8ec6d0974f353b0" \
+  "https://drive.usercontent.google.com/download?id=1nuxYucelOGKtNzou6BivorJ02aViibLW&export=download&confirm=t 7be7cb6413f3f5996fb7307c75f5870cf41ca256be5f3fd6996f5dafa5c7f0e3" \
+  "https://drive.usercontent.google.com/download?id=1FLU_rKHv2dYQnbqARbMeafGAWQWj_Fx4&export=download&confirm=t 17870596ebe2135b466c5d402b3535279c042f1762bb287043d8aa8913981b20"; do
+  u="${e% *}"; h="${e##* }"
+  curl -fsSL --retry 3 -o "$T/p$k" "$u" || ok=0
+  [ "$ok" = 1 ] && [ "$(shasum -a 256 "$T/p$k" | awk '{print $1}')" = "$h" ] || ok=0
+  k=$((k+1))
+done
+if [ "$ok" = 1 ]; then
+  mkdir -p "$DST"; cat "$T"/p0 "$T"/p1 "$T"/p2 "$T"/p3 > "$DST/AfricanRiddim_Test.afrb" && chmod a+r "$DST/AfricanRiddim_Test.afrb"
+fi
+rm -rf "$T"
 exit 0

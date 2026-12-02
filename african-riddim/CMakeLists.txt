@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(AfricanRiddim VERSION 0.1.1 LANGUAGES C CXX)
+project(AfricanRiddim VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -72,6 +72,7 @@ file(GLOB AFR_UI_FILES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.webp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.png
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/data.js
+    ${CMAKE_CURRENT_SOURCE_DIR}/bank/cc0.afrb
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
 juce_add_binary_data(AfricanData SOURCES ${AFR_UI_FILES})
 

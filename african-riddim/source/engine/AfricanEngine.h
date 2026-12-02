@@ -9,16 +9,34 @@
 //   Wind      flûte, anches doubles / cornemuse avec bourdon, trompe longue, arc soufflé
 //   Bow       vièle à archet (goge, segaba)
 //   MouthBow  arc musical : corde frappée dont un résonateur fait chanter les harmoniques
+//   Sample    instruments échantillonnés (banques .afrb : zones, notes racines, couches de vélocité, kits)
+//   Keys      piano électrique FM (coupé-décalé) et orgue (afrobeat)
+//   Synth     synthé soustractif : lead, cuivres, basse
 // Aucune allocation dans process().
 // =============================================================================
 #include "Instruments.h"
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
+#include <cstddef>
+#include <string>
 #include <vector>
 
 namespace afr
 {
+// Banque de samples (.afrb) : PCM 16 bits mono, zones par instrument. Chargée hors du thread audio, jamais modifiée ensuite.
+struct SampleZone { const int16_t* data = nullptr; int len = 0; float root = 60; uint8_t lo = 0, hi = 127, vlo = 0, vhi = 127; bool pitched = true; };
+struct SampleLib
+{
+    int rate = 32000;
+    std::vector<int16_t> pcm;
+    struct Inst { std::string key; std::vector<SampleZone> zones; };
+    std::vector<Inst> insts;
+    bool load (const void* data, size_t size);            // false si le fichier est invalide
+    const Inst* find (const char* key) const;
+};
+
 struct Params
 {
     int instrument = 25;          // RDC — Likembe
@@ -56,6 +74,11 @@ public:
     void process (float* outL, float* outR, int n);
     Feedback fb;
     static float calibrationDb (int instrument);         // gain de calibration (presets au même niveau)
+    static constexpr float kMasterTrimDb = -2.5f;        // 0.2 : sortie générale abaissée de 2,5 dB (après mixage et effets)
+    void setMasterTrimDb (float db) { masterTrim = std::pow (10.f, db / 20.f); }   // tests : comparaison avec l'ancienne sortie
+    // banques de samples : 0 = CC0 intégrée, 1 = banque de test installée à part (pointeurs valides tant que l'engine vit)
+    void setSampleLib (int slot, const SampleLib* lib) { if (slot >= 0 && slot < 2) libs[(size_t) slot].store (lib); }
+    bool instrumentAvailable (int instrument) const;     // faux pour un instrument échantillonné dont la banque manque
 
     static constexpr int kVoices = 16;
     static constexpr int kMaxDelay = 8192;
@@ -81,6 +104,10 @@ private:
         float phase = 0, phase2 = 0, phaseDr = 0, noiseLp = 0, vib = 0, jitter = 0;
         // tambour
         float pitchEnv = 0, pitchDrop = 0, slap = 0, fric = 0;
+        // samples
+        const SampleZone* zone = nullptr; double spos = 0, sinc = 0; bool kit = false;
+        // claviers / synthé
+        float fm = 0, fmDec = 0, filt = 0, filtEnv = 0, sus = 1;
         Biquad body, body2, res, buzzBp;
         float buzzEnv = 0;
         uint32_t rng = 1;
@@ -93,7 +120,9 @@ private:
     double sr = 48000;
     Params prm;
     std::vector<Voice> voices;
-    float limG = 1, limRel = 0.0001f;
+    float limG = 1, limRel = 0.0001f, masterTrim = std::pow (10.f, kMasterTrimDb / 20.f);
+    std::array<std::atomic<const SampleLib*>, 2> libs {};
+    uint32_t rr = 0;
     float bend = 0, mod = 0, lfo = 0, toneZL = 0, toneZR = 0, levelS = 0, volS = 1;
     int stamp = 0;
     // réverbération (FDN 8 lignes)

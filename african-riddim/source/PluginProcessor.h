@@ -23,8 +23,8 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 4.0; }
 
-    // un programme par instrument (54), dans l'ordre de l'index des planches
-    int getNumPrograms() override { return 54; }
+    // un programme par instrument (106), dans l'ordre figé du catalogue
+    int getNumPrograms() override { return afr::kNumInst; }
     int getCurrentProgram() override;
     void setCurrentProgram (int index) override;
     const juce::String getProgramName (int index) override;
@@ -39,8 +39,14 @@ public:
     rl::License license;                        // Moonbase (réglages : licensing.json)
     juce::var getProjectUi() const;
     void setProjectUi (const juce::String& key, const juce::var& value);
+    // banques de samples : CC0 intégrée + banque de test installée à part
+    juce::var bankInfo() const;
+    bool instrumentAvailable (int i) const { return engine.instrumentAvailable (i); }
+    static juce::Array<juce::File> testBankLocations();
 
 private:
+    afr::SampleLib libCc0, libTest;   // déclarées avant l'engine : elles vivent plus longtemps que lui
+    juce::File testBankFile;
     afr::Engine engine;
     std::array<std::atomic<float>*, 9> rp {};
     int lastInstrument = -1;

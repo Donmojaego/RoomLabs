@@ -1,15 +1,18 @@
 #pragma once
 // =============================================================================
-// African Riddim — les 54 instruments (un par pays de l'index des planches).
-// Chaque instrument est une recette de synthèse physique / modale.
+// African Riddim — instruments.
+// 0-53   : un instrument par pays (index des planches), synthèse physique / modale.
+// 54-67  : instruments de synthèse ajoutés en 0.2 (vuvuzela, qraqeb, sitar, guitare, log drum, claviers, cuivres…).
+// 68-80  : instruments échantillonnés de la banque CC0 intégrée (Versilian Community Sample Library).
+// 81-105 : instruments échantillonnés de la banque de test (samples fournis par DonMoja, installée à part).
 // Ce sont des interprétations sonores : plusieurs de ces instruments existent dans plusieurs pays
 // et aucune correspondance n'est présentée comme exclusive.
-// L'ordre est FIGÉ (paramètre « instrument » des sessions).
+// L'ordre est FIGÉ (paramètre « instrument » des sessions) : on ajoute toujours à la fin.
 // =============================================================================
 namespace afr
 {
-enum class Model { Pluck, Lamella, Bar, Drum, Wind, Bow, MouthBow };
-enum class Cat { Cordes, Percussions, Lamellophones, Vents };
+enum class Model { Pluck, Lamella, Bar, Drum, Wind, Bow, MouthBow, Sample, Keys, Synth };
+enum class Cat { Cordes, Percussions, Lamellophones, Vents, Claviers };
 
 struct Inst
 {
@@ -23,10 +26,12 @@ struct Inst
     float pos;           // position d'attaque (cordes) ou mélange des modes
     float detune;        // cents : 2e corde / 2e tuyau
     float special;       // usage selon le modèle (glissé du tambour parlant, bourdon de la cornemuse…)
+    const char* sample = nullptr;   // Model::Sample : clé de l'instrument dans les banques (.afrb)
 };
 
 // id, pays, instrument, catégorie, modèle, octave, decay, bright, buzz, body, Q, gain, pos, detune, special
-inline constexpr Inst kInst[54] = {
+inline constexpr int kNumInst = 106;
+inline constexpr Inst kInst[kNumInst] = {
  { "ma", "Maroc", "Guembri", Cat::Cordes, Model::Pluck, -2, 1.4f, .35f, .55f, 110, 1.2f, .9f, .18f, 0, 0 },
  { "dz", "Algérie", "Gasba", Cat::Vents, Model::Wind, 0, 0, .25f, 0, 900, 1.5f, .5f, .9f, 0, 0 },
  { "tn", "Tunisie", "Mezoued", Cat::Vents, Model::Wind, 0, 0, .8f, .2f, 1400, 2, .6f, .1f, 6, 1 },
@@ -81,6 +86,61 @@ inline constexpr Inst kInst[54] = {
  { "dj", "Djibouti", "Kaban", Cat::Cordes, Model::Pluck, -1, 1.9f, .5f, .05f, 170, 1.4f, .8f, .14f, 5, 0 },
  { "so", "Somalie", "Kaban", Cat::Cordes, Model::Pluck, -1, 2.1f, .55f, .05f, 180, 1.4f, .8f, .16f, 4, 0 },
  { "ss", "Soudan du Sud", "Adungu", Cat::Cordes, Model::Pluck, 0, 2.6f, .5f, .15f, 210, 1.3f, .7f, .22f, 0, 0 },
+ // ---- 0.2 : synthèse
+ { "vuvu", "Afrique du Sud", "Vuvuzela", Cat::Vents, Model::Wind, -1, 0, .9f, .4f, 650, 1.5f, .7f, .1f, 0, 4 },
+ { "qraqeb", "Maroc", "Qraqeb", Cat::Percussions, Model::Bar, 1, .28f, .95f, 0, 0, 0, 0, .5f, 0, 3 },
+ { "sitar", "Fusion orientale", "Sitar", Cat::Cordes, Model::Pluck, 0, 3.2f, .75f, .85f, 320, 1.5f, .5f, .08f, 7, 0 },
+ { "nyanga", "Mozambique", "Flûte de Pan (nyanga)", Cat::Vents, Model::Wind, 0, 0, .35f, 0, 1100, 1.5f, .5f, .9f, 0, 5 },
+ { "gtr_el", "Afrique centrale et de l’Ouest", "Guitare électrique claire", Cat::Cordes, Model::Pluck, 0, 2.6f, .85f, 0, 2200, .9f, .3f, .12f, 6, 1 },
+ { "logdrum", "Afrique du Sud", "Log drum amapiano", Cat::Percussions, Model::Drum, -1, .9f, .3f, 0, 0, 0, 0, .15f, 0, 6 },
+ { "piano_cd", "Côte d’Ivoire", "Piano synthé coupé-décalé", Cat::Claviers, Model::Keys, 0, 1.8f, .75f, 0, 0, 0, 0, 0, 0, 0 },
+ { "orgue", "Nigeria", "Orgue afrobeat", Cat::Claviers, Model::Keys, 0, 0, .6f, .3f, 0, 0, 0, 0, 0, 1 },
+ { "lead", "Fusion", "Synthé lead", Cat::Claviers, Model::Synth, 0, 0, .7f, 0, 0, 0, 0, 0, 12, 0 },
+ { "brass_syn", "Fusion", "Cuivres synthé", Cat::Vents, Model::Synth, 0, 0, .6f, 0, 0, 0, 0, 0, 8, 1 },
+ { "bass_syn", "Fusion", "Basse synthé", Cat::Claviers, Model::Synth, -1, 0, .4f, 0, 0, 0, 0, 0, 0, 2 },
+ { "bass_el", "Afrique centrale", "Basse électrique", Cat::Cordes, Model::Pluck, -2, 2.2f, .3f, 0, 110, 1.f, .5f, .22f, 0, 0 },
+ { "djembe_syn", "Afrique de l’Ouest", "Djembé", Cat::Percussions, Model::Drum, 0, .45f, .85f, 0, 0, 0, 0, .7f, 0, 0 },
+ { "trumpet_syn", "Afrique de l’Ouest et de l’Est", "Trompette", Cat::Vents, Model::Wind, 0, 0, .85f, 0, 1300, 1.5f, .6f, .1f, 0, 6 },
+ // ---- 0.2 : banque CC0 intégrée (VCSL)
+ { "kal_ke", "Kenya", "Kalimba (échantillons)", Cat::Lamellophones, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "kal_ke" },
+ { "kal_tz", "Tanzanie", "Ilimba / kalimba (échantillons)", Cat::Lamellophones, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "kal_tz" },
+ { "mbira_s", "Zimbabwe", "Mbira dzaVadzimu (échantillons)", Cat::Lamellophones, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "mbira_s" },
+ { "nyunga", "Mozambique", "Nyunga nyunga (échantillons)", Cat::Lamellophones, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "nyunga" },
+ { "balafon_s", "Afrique de l’Ouest", "Balafon (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "balafon_s" },
+ { "agogo_s", "Afrique de l’Ouest", "Agogo (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "agogo_s" },
+ { "slit", "Afrique centrale et de l’Ouest", "Tambour à fente (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "slit" },
+ { "darbuka_s", "Maghreb et Égypte", "Darbouka (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "darbuka_s" },
+ { "bendir_s", "Maghreb", "Bendir (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "bendir_s" },
+ { "conga_s", "Fusion", "Congas et bongos (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "conga_s" },
+ { "sax_s", "Nigeria, Kenya, Cameroun", "Saxophone ténor (échantillons)", Cat::Vents, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "sax_s" },
+ { "marimba_s", "Afrique australe", "Marimba (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "marimba_s" },
+ { "shaker_s", "Afrique", "Shakers et cabasa (échantillons)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "shaker_s" },
+ // ---- 0.2 : banque de test (ZIP DonMoja)
+ { "xylo_t", "Afrique de l’Ouest", "Xylophone (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "xylo_t" },
+ { "gtr_ac_t", "Afrique", "Guitare acoustique (test)", Cat::Cordes, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "gtr_ac_t" },
+ { "uke_t", "Cabo Verde", "Ukulélé, accords (test)", Cat::Cordes, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "uke_t" },
+ { "djembe_t", "Afrique de l’Ouest", "Djembé (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "djembe_t" },
+ { "udu_t", "Nigeria", "Udu (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "udu_t" },
+ { "dundun_t", "Afrique de l’Ouest", "Dùndún et bougarabou (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dundun_t" },
+ { "sabar_t", "Sénégal", "Sabar (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "sabar_t" },
+ { "conga_t", "Afrique centrale", "Congas, bongos, cajón (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "conga_t" },
+ { "cloches_t", "Afrique de l’Ouest", "Agogo et cloches (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "cloches_t" },
+ { "shaker_t", "Afrique", "Shakers et maracas (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "shaker_t" },
+ { "logdrum_t", "Afrique du Sud", "Log drum DonMoja (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "logdrum_t" },
+ { "logdrum2_t", "Afrique du Sud", "Log drum amapiano 2 (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "logdrum2_t" },
+ { "marimba_t", "Afrique australe", "Marimba (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "marimba_t" },
+ { "kalimba_t", "Afrique australe et de l’Est", "Kalimba (test)", Cat::Lamellophones, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "kalimba_t" },
+ { "sax_t", "Nigeria, Kenya", "Saxophone (test)", Cat::Vents, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "sax_t" },
+ { "trumpet_t", "Nigeria, Kenya, Ghana", "Trompette (test)", Cat::Vents, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "trumpet_t" },
+ { "flute_t", "Afrique de l’Ouest", "Flûte (test)", Cat::Vents, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "flute_t" },
+ { "epiano_t", "Fusion", "Piano électrique (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "epiano_t" },
+ { "maghreb_t", "Maghreb", "Percussions du Maghreb (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "maghreb_t" },
+ { "tabla_t", "Fusion orientale", "Tabla (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "tabla_t" },
+ { "b808_t", "Fusion", "Basse 808 (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "b808_t" },
+ { "synth_t", "Fusion", "Synthé, one-shots (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "synth_t" },
+ { "steel_t", "Fusion", "Steel drum (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "steel_t" },
+ { "percu_t", "Fusion", "Petites percussions (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "percu_t" },
+ { "keys_t", "Fusion", "Accords de claviers (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "keys_t" },
 };
-inline const char* catName (Cat c) { switch (c) { case Cat::Cordes: return "Cordes"; case Cat::Percussions: return "Percussions"; case Cat::Lamellophones: return "Lamellophones"; default: return "Vents"; } }
+inline const char* catName (Cat c) { switch (c) { case Cat::Cordes: return "Cordes"; case Cat::Percussions: return "Percussions"; case Cat::Lamellophones: return "Lamellophones"; case Cat::Claviers: return "Claviers"; default: return "Vents"; } }
 } // namespace afr

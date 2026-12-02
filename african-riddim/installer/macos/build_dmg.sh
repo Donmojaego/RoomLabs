@@ -37,7 +37,7 @@ XML
 productbuild --distribution "$WORK/distribution.xml" --package-path "$WORK" "$WORK/dmg/Installer African Riddim.pkg"
 
 cat > "$WORK/dmg/LISEZ-MOI.txt" <<TXT
-AFRICAN RIDDIM ${VERSION} — by Room Labs © 2026
+AFRICAN RIDDIM ${VERSION} — by Room Labs Audio © 2026 ℗ 2026
 
 1. Clic droit (ou Ctrl + clic) sur « Installer African Riddim.pkg » > Ouvrir > Ouvrir.
    (Le Mac affiche un avertissement car l'installeur n'est pas encore signé par Apple.)
@@ -52,6 +52,8 @@ Fichiers installés :
 - /Library/Audio/Plug-Ins/VST3/African Riddim.vst3
 - /Applications/African Riddim.app (version autonome)
 - /Library/Application Support/Room Labs/African Riddim (documentation)
+- /Library/Application Support/Room Labs Audio/African Riddim/AfricanRiddim_Test.afrb
+  (banque de test téléchargée pendant l'installation : connexion Internet nécessaire)
 TXT
 
 OUT="$ROOT/AfricanRiddim-macOS-${VERSION}.dmg"

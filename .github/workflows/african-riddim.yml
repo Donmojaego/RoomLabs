@@ -73,7 +73,7 @@ jobs:
           Compress-Archive -Path symboles/* -DestinationPath "AfricanRiddim-Symboles-Windows-${{ steps.v.outputs.version }}.zip" -Force
           Get-ChildItem symboles | Format-Table Name, Length
 
-      - name: Tests audio (54 instruments, justesse, niveaux, état)
+      - name: Tests audio (106 instruments, justesse, niveaux, sortie −2,5 dB, état)
         id: tests
         shell: pwsh
         continue-on-error: true

@@ -25,3 +25,10 @@ Niveaux
 Les sons sont des modèles de synthèse physique créés pour ce plugin et les illustrations
 sont des interprétations. Beaucoup de ces instruments se jouent dans plusieurs pays :
 la correspondance pays / instrument est un choix de représentation, pas une exclusivité.
+
+NOUVEAUTÉS 0.2
+- Carte : clique sur un pays, puis sur une de ses 3 villes (onglets en haut du panneau, ou points sur la carte).
+- 106 instruments : guitares, basses, claviers, cuivres, vuvuzela, log drum, qraqeb, sitar, échantillons CC0 (kalimba, mbira, balafon, saxophone…).
+- Bouton FUSION : sons sans pays d'origine.
+- Banque de test (samples DonMoja) téléchargée par l'installeur.
+- Sortie générale abaissée de 2,5 dB.

@@ -36,6 +36,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 .isle{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .isle::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 10px var(--glow);transition:transform .2s}
 .isle:hover::after,.isle.on::after{transform:scale(1.6);background:var(--acc2)}
+.city{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;animation:pop .25s}
+.city::after{content:"";width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--acc),0 0 0 5px rgba(0,0,0,.45),0 0 14px var(--glow);transition:transform .2s}
+.city:hover::after{transform:scale(1.35)}
+.city.on::after{background:var(--acc);box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(0,0,0,.5),0 0 18px var(--glow);transform:scale(1.45)}
+.lbl.cty{font-size:20px;font-weight:700}
+#fusionBtn{top:532px;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;font:800 11px var(--ui);letter-spacing:.5px;color:var(--acc2)}
+[data-l=bronze] #fusionBtn{background:linear-gradient(180deg,#2a2f3b,#171b24);box-shadow:inset 0 0 0 1.5px rgba(222,150,96,.55),0 6px 14px rgba(0,0,0,.5)}
+[data-l=uno] #fusionBtn{background:radial-gradient(circle at 40% 35%,#2c56c9,#0d2a7a);box-shadow:inset 0 0 0 2.5px #f2c230,0 6px 12px rgba(0,0,0,.35);color:#ffe07a}
+#fusionBtn.on{box-shadow:inset 0 0 0 2.5px var(--acc2),0 0 16px var(--glow)}
+#hint{position:absolute;left:62px;top:150px;max-width:640px;font:600 17px var(--ui);color:var(--ink);opacity:.85;z-index:4;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.6);transition:opacity .3s}
+[data-l=uno] #hint{color:#2a2010;text-shadow:0 0 6px rgba(255,255,255,.9)}
 
 /* zoom / recherche */
 .mapctl{position:absolute;left:62px;z-index:5}
@@ -89,7 +100,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 #gear:hover{transform:rotate(35deg)}
 #gear svg{width:26px;height:26px;fill:var(--acc2)}
 #tabs{position:absolute;left:22px;right:22px;top:98px;height:56px;display:flex;gap:12px}
-.tab{flex:1;height:56px;border:0;border-radius:28px;cursor:pointer;font:600 19px var(--ui);position:relative;transition:transform .12s,filter .2s,opacity .2s}
+.tab{flex:1;min-width:0;height:56px;border:0;border-radius:28px;cursor:pointer;font:600 17px var(--ui);position:relative;transition:transform .12s,filter .2s,opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
 .tab:active{transform:scale(.97)}
 [data-l=bronze] .tab{background:linear-gradient(180deg,#2c313d,#1c2029);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.10),0 4px 10px rgba(0,0,0,.4)}
 [data-l=bronze] .tab.on{background:linear-gradient(180deg,#f0b07c,#c37944);color:#221309;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 18px var(--glow),0 4px 10px rgba(0,0,0,.4)}
@@ -107,6 +118,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 #list div span{color:var(--ink2);font-weight:500;font-size:16px;text-align:right}
 #list div:hover{background:rgba(255,255,255,.09)}
 #list div.cur{background:rgba(255,255,255,.14);box-shadow:inset 4px 0 0 var(--acc)}
+#list div.na{opacity:.45}
+#list .grp{padding:10px 22px 4px;font:700 13px var(--ui);letter-spacing:1.5px;color:var(--acc2);cursor:default;text-transform:uppercase}
+#list .grp:hover{background:none}
+#artCard{position:absolute;inset:30px 40px;border-radius:24px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;color:var(--ink);background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.10),rgba(0,0,0,.18));box-shadow:inset 0 0 0 2px var(--edge);cursor:pointer;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+#artCard.on{display:flex}#artCard.hit{transform:scale(1.03)}
+#artCard svg{width:120px;height:120px;stroke:var(--acc2);fill:none;stroke-width:2.2;filter:drop-shadow(0 0 10px var(--glow))}
+#artCard b{font:800 30px var(--ui);max-width:330px;line-height:1.15}
+#artCard i{font:600 15px var(--ui);font-style:normal;color:var(--ink2);max-width:330px}
+#bankNote{position:absolute;left:28px;top:614px;width:430px;text-align:center;font:600 13px var(--ui);color:#ffb37a;display:none}
+#bankNote.on{display:block}
 #art{position:absolute;left:28px;top:258px;width:430px;height:384px;display:flex;align-items:center;justify-content:center}
 #artImg{max-width:100%;max-height:100%;filter:drop-shadow(0 16px 22px rgba(0,0,0,.6));transition:opacity .25s,transform .18s cubic-bezier(.3,1.6,.5,1);cursor:pointer}
 #artImg.fade{opacity:0;transform:scale(.96)}
@@ -161,6 +182,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
   <button id="searchBtn" class="mapctl" title="Rechercher un pays ou un instrument"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6" stroke-linecap="round"/></svg></button>
   <div id="search"><input id="q" placeholder="Pays ou instrument…" autocomplete="off"><div id="results"></div></div>
   <div id="zoomCtl" class="mapctl"><div class="bz"></div><i class="plusv"></i><button id="zin" style="top:0" title="Zoomer"></button><button id="zout" style="top:48px" title="Dézoomer"></button></div>
+  <button id="fusionBtn" class="mapctl" title="Banque Fusion : sons sans pays d'origine (sitar, synthés, steel drum…)">FUSION</button>
+  <div id="hint">Clique sur un pays, puis choisis une ville</div>
   <div id="midiIn" title="Activité des notes">ENTRÉE <i id="led"></i></div>
   <div id="arrow"></div>
 
@@ -174,7 +197,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
     <div id="tabs"></div>
     <button id="drop"><span id="dropT">—</span><i class="chev"></i></button>
     <div id="list"></div>
-    <div id="art"><img id="artImg" alt="" draggable="false"></div>
+    <div id="art"><img id="artImg" alt="" draggable="false"><div id="artCard"><svg viewBox="0 0 64 64" id="artIco"></svg><b id="artName"></b><i id="artSub"></i></div></div>
+    <div id="bankNote"></div>
     <div id="cap"></div>
     <div id="knobs"></div>
     <div id="oct"><small>OCTAVE</small><button id="om" title="Octave plus bas"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke-linecap="round"/></svg></button><b id="ov">0</b><button id="op" title="Octave plus haut"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round"/></svg></button></div>
@@ -192,7 +216,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
     <div class="row">Transposition<div class="seg"><button id="tm">−</button><button id="tv" style="min-width:64px">0</button><button id="tp">+</button></div></div>
     <div class="row">Taille de la fenêtre<div class="seg" id="segZ"><button data-v="45">S</button><button data-v="60">M</button><button data-v="80">L</button><button data-v="100">XL</button></div></div>
     <div id="licBox"></div>
-    <p>Les instruments et leurs illustrations sont des interprétations : beaucoup de ces instruments se jouent dans plusieurs pays et les traditions musicales ne s'arrêtent pas aux frontières. Clavier de l'ordinateur : touches Q à M pour jouer.</p>
+    <div class="row">Banque de test (samples DonMoja)<div class="seg"><button id="bankBtn">Dossier</button></div></div>
+    <p id="bankTxt"></p>
+    <p>Les instruments et leurs illustrations sont des interprétations : beaucoup de ces instruments se jouent dans plusieurs pays et les traditions musicales ne s'arrêtent pas aux frontières. Échantillons « (échantillons) » : Versilian Community Sample Library, licence CC0. Clavier de l'ordinateur : touches Q à M pour jouer.</p>
   </div>
   <div id="tip"></div>
 </div>
@@ -201,9 +227,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-const D = window.AFR_DATA, CS = D.countries;
-const CATS = ["Cordes", "Percussions", "Lamellophones", "Vents"];
-const CAT_SPR = { Cordes: ["ctl_uno_03.webp", "rgba(40,200,255,.7)"], Percussions: ["ctl_uno_02.webp", "rgba(60,220,90,.7)"], Lamellophones: ["ctl_uno_01.webp", "rgba(255,210,40,.75)"], Vents: ["ctl_uno_00.webp", "rgba(255,70,60,.7)"] };
+const D = window.AFR_DATA, CS = D.countries, IN = D.insts;
+const TAB_SPR = [["ctl_uno_03.webp", "rgba(40,200,255,.7)"], ["ctl_uno_02.webp", "rgba(60,220,90,.7)"], ["ctl_uno_01.webp", "rgba(255,210,40,.75)"], ["ctl_uno_00.webp", "rgba(255,70,60,.7)"]];
+// sélection : pays (index, ou -2 = banque Fusion), ville (0-2, ou -1 = tout le pays) ; mapOpen = noms et villes visibles sur la carte
+const sel = { c: 25, city: -1 }; let mapOpen = false;
+let missing = new Set();                   // instruments dont la banque de samples n'est pas installée
 
 // ---------------------------------------------------------------- pont natif (JUCE) ou aperçu
 const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
@@ -303,10 +331,10 @@ vp.addEventListener("pointermove", e => {
     if (drag.moved && view.z > 1.001) { vp.classList.add("drag"); view.x = drag.vx + dx; view.y = drag.vy + dy; clampView(); mapTransform(false); } return; }
   const [mx, my] = toMap(e); const c = countryAt(mx, my);
   if (c !== hover) { hover = c; drawFx(); }
-  const t = $("#tip"); if (c >= 0) { t.textContent = `${CS[c].name} — ${CS[c].inst}`; t.style.opacity = 1; const r = $("#stage").getBoundingClientRect(); t.style.left = ((e.clientX - r.left) / stageScale + 18) + "px"; t.style.top = ((e.clientY - r.top) / stageScale + 18) + "px"; } else t.style.opacity = 0;
+  const t = $("#tip"); if (c >= 0) { t.textContent = `${CS[c].name} — ${CS[c].cities.map(x => x.name).join(", ")}`; t.style.opacity = 1; const r = $("#stage").getBoundingClientRect(); t.style.left = ((e.clientX - r.left) / stageScale + 18) + "px"; t.style.top = ((e.clientY - r.top) / stageScale + 18) + "px"; } else t.style.opacity = 0;
 });
 vp.addEventListener("pointerleave", () => { hover = -1; drawFx(); $("#tip").style.opacity = 0; });
-vp.addEventListener("pointerup", e => { vp.classList.remove("drag"); const d = drag; drag = null; if (d && !d.moved) { const [mx, my] = toMap(e); const c = countryAt(mx, my); if (c >= 0) selectCountry(c, true); } });
+vp.addEventListener("pointerup", e => { vp.classList.remove("drag"); const d = drag; drag = null; if (d && !d.moved) { const [mx, my] = toMap(e); const c = countryAt(mx, my); if (c >= 0) selectCountry(c, true); else closeMap(); } });
 
 // surbrillance des régions (calque au-dessus de la carte)
 function regionMask(reg) {
@@ -322,67 +350,108 @@ function tinted(mask, color, blur) {
 let pulse = 0;
 function drawFx() {
   const cv = $("#mapfx"), x = cv.getContext("2d"); x.clearRect(0, 0, 1000, 1000);
-  const A = D.anchors[layout]; const sel = CS[P.instrument]; const selReg = A[sel.id] ? A[sel.id][2] : 0;
-  if (hover >= 0 && hover !== P.instrument) { const hr = A[CS[hover].id][2]; const m = regionMask(hr); if (m) { x.globalAlpha = .35; x.drawImage(tinted(m, layout === "uno" ? "#ffffff" : "#ffd2a0"), 0, 0); x.globalAlpha = 1; } }
+  const A = D.anchors[layout]; const selReg = mapOpen && sel.c >= 0 && A[CS[sel.c].id] ? A[CS[sel.c].id][2] : 0;
+  if (hover >= 0 && hover !== sel.c) { const hr = A[CS[hover].id][2]; const m = regionMask(hr); if (m) { x.globalAlpha = .35; x.drawImage(tinted(m, layout === "uno" ? "#ffffff" : "#ffd2a0"), 0, 0); x.globalAlpha = 1; } }
   const m = regionMask(selReg);
   if (m) {
     const glowCol = layout === "uno" ? "#ffe14a" : "#ff9c4a";
     x.save(); x.shadowColor = glowCol; x.shadowBlur = 26 + 8 * pulse; x.globalAlpha = .95; x.drawImage(tinted(m, layout === "uno" ? "rgba(255,214,40,.88)" : "rgba(214,118,52,.80)"), 0, 0); x.restore();
     x.save(); x.globalCompositeOperation = "source-atop"; x.globalAlpha = .25; x.drawImage($("#mapimg"), 0, 0, 1000, 1000); x.restore();
   }
-  document.querySelectorAll(".isle").forEach(e => e.classList.toggle("on", +e.dataset.i === P.instrument));
+  document.querySelectorAll(".isle").forEach(e => e.classList.toggle("on", mapOpen && +e.dataset.i === sel.c));
 }
-// étiquettes : pays choisi en grand, quelques repères, tous les noms quand on zoome
-const MAJOR = ["ma", "ml", "sn", "ke", "mg", "eg", "za", "ng", "et", "cd"];
+// noms sur la carte : rien au repos ; à la sélection, le pays choisi, ses villes (points) et le nom de la ville choisie.
+// Changer de pays ou de ville retire les anciens noms ; un clic hors de la carte ferme la sélection.
 function placeLabels() {
   const box = $("#labels"); const A = D.anchors[layout]; if (!A) return;
-  if (!box.childElementCount) {
-    for (const c of CS) { const e = document.createElement("div"); e.className = "lbl"; e.dataset.i = c.i; e.textContent = c.short; box.appendChild(e);
-      if (A[c.id] && A[c.id][2] === 0) { const s = document.createElement("div"); s.className = "isle"; s.dataset.i = c.i; s.title = `${c.name} — ${c.inst}`; s.onclick = ev => { ev.stopPropagation(); selectCountry(c.i, true); }; box.appendChild(s); } }
-  }
+  if (!box.querySelector(".isle"))
+    for (const c of CS) if (A[c.id] && A[c.id][2] === 0) { const s = document.createElement("div"); s.className = "isle"; s.dataset.i = c.i; s.title = c.name; s.onclick = ev => { ev.stopPropagation(); selectCountry(c.i, true); }; box.appendChild(s); }
+  box.querySelectorAll(".lbl,.city").forEach(e => e.remove());
   const s = MP[2] / 1000 * view.z, inv = 1 / s;
-  box.querySelectorAll(".lbl").forEach(e => { const c = CS[+e.dataset.i], a = A[c.id]; const isle = a[2] === 0;
-    e.style.left = (a[0] + (isle ? 0 : 0)) + "px"; e.style.top = (a[1] + (isle ? -26 * inv : 0)) + "px";
-    const sel = c.i === P.instrument, show = sel || (view.z >= 1.6) || MAJOR.includes(c.id);
-    e.classList.toggle("sel", sel); e.classList.toggle("faint", !sel && !MAJOR.includes(c.id));
-    e.style.opacity = show ? 1 : 0; e.style.transform = `translate(-50%,-50%) scale(${(inv * .9).toFixed(3)})`; });
   box.querySelectorAll(".isle").forEach(e => { const a = A[CS[+e.dataset.i].id]; e.style.left = a[0] + "px"; e.style.top = a[1] + "px"; e.style.transform = `scale(${(inv).toFixed(3)})`; });
+  $("#hint").style.opacity = mapOpen ? 0 : .85;
+  if (!mapOpen || sel.c < 0) return;
+  const c = CS[sel.c], a = A[c.id], pos = D.cityPos[layout][c.id];
+  const lab = (txt, x, y, cls) => { const e = document.createElement("div"); e.className = "lbl " + cls; e.textContent = txt; e.style.left = x + "px"; e.style.top = y + "px"; e.style.transform = `translate(-50%,-50%) scale(${(inv * .9).toFixed(3)})`; box.appendChild(e); };
+  // nom du pays au-dessus de ses villes
+  const top = Math.min(a[1], ...pos.map(p => p[1]));
+  lab(c.name.length > 22 ? c.short : c.name, a[0], top - 34 * inv, "sel");
+  c.cities.forEach((ct, k) => {
+    const d = document.createElement("div"); d.className = "city" + (k === sel.city ? " on" : ""); d.title = ct.name;
+    d.style.left = pos[k][0] + "px"; d.style.top = pos[k][1] + "px"; d.style.transform = `scale(${inv.toFixed(3)})`;
+    d.onpointerdown = ev => ev.stopPropagation();
+    d.onclick = ev => { ev.stopPropagation(); selectCity(k, true); }; box.appendChild(d);
+    if (k === sel.city) lab(ct.name, pos[k][0], pos[k][1] + 30 * inv, "cty");
+  });
 }
+function closeMap() { if (!mapOpen) return; mapOpen = false; view.z = 1; view.x = view.y = 0; mapTransform(true); drawFx(); }
 
 // ---------------------------------------------------------------- panneau
-let cat = CS[P.instrument].cat;
+function tabsDef() {   // onglets : les 3 villes + tout le pays (ou la banque Fusion)
+  if (sel.c === -2) return [{ name: "Fusion", k: -1 }];
+  return [...CS[sel.c].cities.map((ct, k) => ({ name: ct.name, k })), { name: "Tout le pays", k: -1 }];
+}
 function buildTabs() {
   const t = $("#tabs"); t.innerHTML = "";
-  for (const c of CATS) { const b = document.createElement("button"); b.className = "tab" + (c === cat ? " on" : ""); b.textContent = c;
-    b.style.setProperty("--spr", `url(${CAT_SPR[c][0]})`); b.style.setProperty("--tg", CAT_SPR[c][1]);
-    b.onclick = () => { cat = c; buildTabs(); openList(true); }; t.appendChild(b); }
+  tabsDef().forEach((d, j) => { const b = document.createElement("button"); b.className = "tab" + (d.k === sel.city ? " on" : ""); b.textContent = d.name; b.title = d.k >= 0 ? `Instruments de ${d.name}` : "Tous les instruments";
+    b.style.setProperty("--spr", `url(${TAB_SPR[j % 4][0]})`); b.style.setProperty("--tg", TAB_SPR[j % 4][1]);
+    b.onclick = () => { selectCity(d.k, true); openList(true); }; t.appendChild(b); });
 }
-function inCat(c) { return CS.filter(x => x.cat === c).sort((a, b) => a.inst.localeCompare(b.inst, "fr") || a.name.localeCompare(b.name, "fr")); }
+function currentList() {
+  if (sel.c === -2) return D.fusion;
+  const c = CS[sel.c]; return sel.city >= 0 ? c.cities[sel.city].inst : c.bank;
+}
+const instLabel = i => IN[i].name;
 function openList(on) {
   const L = $("#list"); if (!on) { L.classList.remove("on"); return; }
-  L.innerHTML = ""; for (const c of inCat(cat)) { const d = document.createElement("div"); if (c.i === P.instrument) d.className = "cur";
-    d.innerHTML = `${c.inst}<span>${c.name}</span>`; d.onclick = () => { selectCountry(c.i, true); openList(false); }; L.appendChild(d); }
+  L.innerHTML = ""; const list = currentList();
+  const cats = ["Cordes", "Lamellophones", "Percussions", "Vents", "Claviers"];
+  for (const ct of cats) {
+    const items = list.filter(i => IN[i].cat === ct); if (!items.length) continue;
+    const g = document.createElement("div"); g.className = "grp"; g.textContent = ct === "Vents" ? "Vents et cuivres" : ct === "Claviers" ? "Claviers et synthés" : ct; L.appendChild(g);
+    for (const i of items) { const d = document.createElement("div"); d.className = (i === P.instrument ? "cur" : "") + (missing.has(i) ? " na" : "");
+      d.innerHTML = `${instLabel(i)}<span>${missing.has(i) ? "banque de test à installer" : IN[i].origin}</span>`; d.onclick = () => { setInstrument(i); openList(false); }; L.appendChild(d); }
+  }
   L.classList.add("on"); const cur = L.querySelector(".cur"); if (cur) cur.scrollIntoView({block: "nearest"});
 }
 $("#drop").onclick = e => { e.stopPropagation(); openList(!$("#list").classList.contains("on")); };
-document.addEventListener("pointerdown", e => { if (!e.target.closest("#list,#drop")) openList(false); if (!e.target.closest("#prefs,#gear")) $("#prefs").classList.remove("on"); if (!e.target.closest("#search,#searchBtn")) $("#search").classList.remove("on"); });
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#list,#drop")) openList(false); if (!e.target.closest("#prefs,#gear")) $("#prefs").classList.remove("on"); if (!e.target.closest("#search,#searchBtn")) $("#search").classList.remove("on");
+  if (!e.target.closest("#mapvp,#panel,#prefs,#gear,#search,#searchBtn,#fusionBtn,#zoomCtl")) closeMap(); });
 
-function showCountry(fromMap) {
-  const c = CS[P.instrument]; cat = c.cat;
-  const n = $("#cname"); const nm = c.name.length > 22 ? c.short : c.name; n.textContent = nm; n.title = c.name; n.classList.toggle("small", nm.length > 16);
-  $("#dropT").textContent = c.inst;
-  $("#cap").textContent = `${c.inst} · ${c.name} — une interprétation, l'instrument se joue aussi ailleurs`;
-  const img = $("#artImg"); img.classList.add("fade");
-  setTimeout(() => { img.src = `inst_${String(c.i).padStart(2, "0")}.webp`; img.alt = c.inst; img.onload = () => img.classList.remove("fade"); }, 140);
+const ICO = { Cordes: '<path d="M14 50c8-2 14-8 18-18M20 54c8-2 14-8 18-18M44 12l8 8-22 22-8-8z"/><circle cx="18" cy="48" r="8"/>', Percussions: '<ellipse cx="32" cy="18" rx="18" ry="7"/><path d="M14 18v26c0 4 8 8 18 8s18-4 18-8V18"/><path d="M18 28l28 14M46 28L18 42"/>',
+  Lamellophones: '<rect x="12" y="20" width="40" height="32" rx="6"/><path d="M20 20v14M26 20v18M32 20v20M38 20v18M44 20v14"/>', Vents: '<path d="M8 40h30l14-12v24L38 40"/><path d="M18 40v-6M26 40v-6"/>', Claviers: '<rect x="8" y="18" width="48" height="30" rx="3"/><path d="M16 18v18M24 18v18M32 18v30M40 18v18M48 18v18"/>' };
+function showPanel() {
+  const i = P.instrument, it = IN[i];
+  const n = $("#cname"); const nm = sel.c === -2 ? "Fusion" : (CS[sel.c].name.length > 22 ? CS[sel.c].short : CS[sel.c].name); n.textContent = nm; n.title = sel.c === -2 ? "Banque Fusion" : CS[sel.c].name; n.classList.toggle("small", nm.length > 16);
+  $("#dropT").textContent = it.name;
+  const where = sel.c === -2 ? "Fusion" : (sel.city >= 0 ? CS[sel.c].cities[sel.city].name + ", " : "") + CS[sel.c].name;
+  $("#cap").textContent = `${it.name} · ${where} — ${it.smp === "cc0" ? "échantillons CC0 (VCSL)" : it.smp === "test" ? "échantillons de la banque de test" : "une interprétation, l'instrument se joue aussi ailleurs"}`;
+  const img = $("#artImg"), card = $("#artCard");
+  if (it.img >= 0) { card.classList.remove("on"); img.style.display = ""; img.classList.add("fade");
+    setTimeout(() => { img.src = `inst_${String(it.img).padStart(2, "0")}.webp`; img.alt = it.name; img.onload = () => img.classList.remove("fade"); }, 140); }
+  else { img.style.display = "none"; card.classList.add("on"); $("#artIco").innerHTML = ICO[it.cat] || ICO.Cordes; $("#artName").textContent = it.name; $("#artSub").textContent = it.origin; }
+  const bn = $("#bankNote"); bn.classList.toggle("on", missing.has(i)); bn.textContent = missing.has(i) ? "Banque de test non installée : relance l'installeur (avec Internet) pour jouer cet instrument." : "";
+  $("#fusionBtn").classList.toggle("on", sel.c === -2);
   buildTabs(); placeLabels(); drawFx();
 }
+function setInstrument(i) { setParam("instrument", i); showPanel(); }
 function selectCountry(i, user) {
-  if (i === P.instrument && !user) return;
-  setParam("instrument", i); showCountry();
-  if (user) setPref("country", i);
-  if (user && view.z > 1.05) focusCountry(i);
+  const changed = i !== sel.c; sel.c = i; if (changed) sel.city = -1; mapOpen = i >= 0;
+  if (user) { setPref("country", i); setPref("city", sel.city); }
+  if (i >= 0 && changed && user && !CS[i].bank.includes(P.instrument)) setParam("instrument", i);   // instrument emblématique du pays
+  if (i === -2 && user && !D.fusion.includes(P.instrument)) setParam("instrument", D.fusion[0]);
+  showPanel();
+  if (user && i >= 0) focusCountry(i);
 }
-listeners.push((id, v) => { if (id === "instrument") showCountry(); if (id === "octave") $("#ov").textContent = (v > 0 ? "+" : "") + v; if (id === "tune") $("#tv").textContent = (v > 0 ? "+" : "") + Math.round(v);
+function selectCity(k, user) {
+  sel.city = k; if (sel.c >= 0) mapOpen = true;
+  if (user) setPref("city", k);
+  if (user && k >= 0 && sel.c >= 0) { const l = CS[sel.c].cities[k].inst; if (!l.includes(P.instrument)) setParam("instrument", l.find(x => !missing.has(x)) ?? l[0]); }
+  showPanel();
+}
+$("#fusionBtn").onclick = e => { e.stopPropagation(); mapOpen = false; selectCountry(-2, true); closeMap(); placeLabels(); };
+listeners.push((id, v) => { if (id === "instrument") { if (sel.c !== -2 && (sel.c < 0 || !CS[sel.c].bank.includes(v)) && v < 54) { sel.c = v; sel.city = -1; } showPanel(); }
+  if (id === "octave") $("#ov").textContent = (v > 0 ? "+" : "") + v; if (id === "tune") $("#tv").textContent = (v > 0 ? "+" : "") + Math.round(v);
   if (["tone", "space", "velsens"].includes(id)) $("#p_" + id).value = v; });
 
 // molettes : plaque du pack + arc et repère dessinés
@@ -424,8 +493,13 @@ const strip = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().repl
 function doSearch() {
   const q = strip($("#q").value.trim()); const R = $("#results"); R.innerHTML = "";
   if (!q) return;
-  const hits = CS.filter(c => strip(c.name).includes(q) || strip(c.inst).includes(q) || strip(c.short).includes(q) || strip(c.cat).includes(q)).slice(0, 10);
-  hits.forEach((c, k) => { const d = document.createElement("div"); if (!k) d.className = "hl"; d.innerHTML = `${c.name}<span>${c.inst}</span>`; d.onclick = () => { selectCountry(c.i, true); focusCountry(c.i); $("#search").classList.remove("on"); }; R.appendChild(d); });
+  const hits = [];
+  for (const c of CS) { if (strip(c.name).includes(q) || strip(c.short).includes(q)) hits.push([c.name, "pays", () => selectCountry(c.i, true)]);
+    c.cities.forEach((ct, k) => { if (strip(ct.name).includes(q)) hits.push([ct.name, c.name, () => { selectCountry(c.i, true); selectCity(k, true); }]); }); }
+  for (const it of IN) if (strip(it.name).includes(q)) {
+    const c = CS.find(x => x.cities.some(ct => ct.inst.includes(it.i))) || CS.find(x => x.bank.includes(it.i));
+    hits.push([it.name, c ? c.name : "Fusion", () => { if (c) selectCountry(c.i, true); else selectCountry(-2, true); if (c) { const k = c.cities.findIndex(ct => ct.inst.includes(it.i)); if (k >= 0) selectCity(k, true); } setInstrument(it.i); }]); }
+  hits.slice(0, 12).forEach(([t, sub, f], k) => { const d = document.createElement("div"); if (!k) d.className = "hl"; d.innerHTML = `${t}<span>${sub}</span>`; d.onclick = () => { f(); $("#search").classList.remove("on"); }; R.appendChild(d); });
 }
 $("#searchBtn").onclick = e => { e.stopPropagation(); const s = $("#search"); s.classList.toggle("on"); if (s.classList.contains("on")) { $("#q").value = ""; $("#results").innerHTML = ""; $("#q").focus(); } };
 $("#q").addEventListener("input", doSearch);
@@ -460,6 +534,7 @@ addEventListener("keyup", e => { const k = e.key.toLowerCase(); let i = QW.index
 let lastHits = -1, ledT = 0;
 function onHit(vel) {
   const img = $("#artImg"); img.classList.add("hit"); setTimeout(() => img.classList.remove("hit"), 110);
+  const card = $("#artCard"); card.classList.add("hit"); setTimeout(() => card.classList.remove("hit"), 110);
   $("#led").classList.add("on"); clearTimeout(ledT); ledT = setTimeout(() => $("#led").classList.remove("on"), 140);
   pulse = Math.min(1, .5 + vel); drawFx(); fadePulse();
 }
@@ -471,15 +546,16 @@ function onFb(o) {
   if (o.k) { const held = new Set(o.k); for (const n in keyEls) keyEls[n].classList.toggle("on", held.has(+n)); }
 }
 $("#artImg").addEventListener("pointerdown", () => { noteOn(60, .8); setTimeout(() => noteOff(60), 400); });
+$("#artCard").addEventListener("pointerdown", () => { noteOn(60, .8); setTimeout(() => noteOff(60), 400); });
 
 // ---------------------------------------------------------------- aperçu sans plugin (navigateur) : petit son de démonstration
 const preview = (() => {
   let ac = null, out = null; const voices = new Map();
   const ensure = () => { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination); } if (ac.state === "suspended") ac.resume(); };
   function noteOn(n, v) {
-    ensure(); const c = CS[P.instrument]; const f = 440 * Math.pow(2, (n + 12 * P.octave + P.tune - 69) / 12) * (c.cat === "Percussions" ? .5 : 1);
+    ensure(); const c = IN[P.instrument]; const f = 440 * Math.pow(2, (n + 12 * P.octave + P.tune - 69) / 12) * (c.cat === "Percussions" ? .5 : 1);
     const t = ac.currentTime, g = ac.createGain(), o = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter();
-    o.type = c.cat === "Vents" ? "sawtooth" : c.cat === "Percussions" ? "sine" : "triangle"; o2.type = "sine"; o.frequency.value = f; o2.frequency.value = f * (c.cat === "Lamellophones" ? 5.4 : 2.01);
+    o.type = c.cat === "Vents" || c.cat === "Claviers" ? "sawtooth" : c.cat === "Percussions" ? "sine" : "triangle"; o2.type = "sine"; o.frequency.value = f; o2.frequency.value = f * (c.cat === "Lamellophones" ? 5.4 : 2.01);
     if (c.cat === "Percussions") { o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .06); }
     lp.type = "lowpass"; lp.frequency.value = 900 + 5000 * P.tone; const g2 = ac.createGain(); g2.gain.value = c.cat === "Lamellophones" ? .25 : .12;
     o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(out);
@@ -495,6 +571,7 @@ const preview = (() => {
 // ---------------------------------------------------------------- démarrage
 if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), { call, native: NATIVE, product: "African Riddim", version: NATIVE ? window.__JUCE__.initialisationData.version : "0.1.0" });
 buildKeys();
+$("#bankBtn").onclick = () => NATIVE && call("openBankFolder");
 applyLayout(layout, false);
 mapTransform(false);
 (async () => {
@@ -502,8 +579,13 @@ mapTransform(false);
     const st = await call("getState"); if (st && st.params) for (const k in st.params) setParam(k, st.params[k], true);
     window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) setParam(k, o[k], true); });
     window.__JUCE__.backend.addEventListener("fb", onFb);
-  } else { const c = +pref("country", 25); if (c >= 0 && c < 54) P.instrument = c; }
-  showCountry(); $("#ov").textContent = (P.octave > 0 ? "+" : "") + P.octave; $("#tv").textContent = (P.tune > 0 ? "+" : "") + Math.round(P.tune);
+    const bi = await call("bankInfo"); if (bi && bi.missing) missing = new Set(bi.missing);
+    if (bi) $("#bankTxt").textContent = bi.test ? `Banque de test installée : ${bi.path}` : `Banque de test non installée (instruments « test » muets). Elle est téléchargée par l'installeur ; on peut aussi copier AfricanRiddim_Test.afrb dans Documents/Room Labs Audio/African Riddim.`;
+  } else { const c = +pref("country", 25); if (c >= 0 && c < 54) P.instrument = c; $("#bankTxt").textContent = "Aperçu : son de démonstration simplifié."; }
+  { const c = +pref("country", -1), k = +pref("city", -1);
+    if (c === -2 || (c >= 0 && c < 54)) { sel.c = c; sel.city = c >= 0 && k >= 0 && k < 3 ? k : -1; }
+    else { sel.c = P.instrument < 54 ? P.instrument : 25; sel.city = -1; } }
+  showPanel(); $("#ov").textContent = (P.octave > 0 ? "+" : "") + P.octave; $("#tv").textContent = (P.tune > 0 ? "+" : "") + Math.round(P.tune);
   ["tone", "space", "velsens"].forEach(id => $("#p_" + id).value = P[id]);
 })();
 </script>

@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "Params.h"
+#include <BinaryData.h>
 #if ! AFR_HEADLESS
  #include "PluginEditor.h"
 #endif
@@ -11,7 +12,42 @@ AfricanProcessor::AfricanProcessor()
       state (*this, nullptr, "AfricanRiddim", afr::params::layout())
 {
     for (size_t i = 0; i < rp.size(); ++i) rp[i] = state.getRawParameterValue (kIds[i]);
+    // banque CC0 intégrée au plugin (Versilian Community Sample Library)
+    int size = 0;
+    if (auto* d = BinaryData::getNamedResource ("cc0_afrb", size))
+        if (libCc0.load (d, (size_t) size)) engine.setSampleLib (0, &libCc0);
+    // banque de test : installée par l'installeur (téléchargée), ou copiée à la main dans Documents
+    for (auto& f : testBankLocations())
+    {
+        juce::MemoryBlock mb;
+        if (f.existsAsFile() && f.loadFileAsData (mb) && libTest.load (mb.getData(), mb.getSize())) { testBankFile = f; engine.setSampleLib (1, &libTest); break; }
+    }
     license.start();
+}
+
+juce::Array<juce::File> AfricanProcessor::testBankLocations()
+{
+    const auto name = juce::String ("AfricanRiddim_Test.afrb");
+    juce::Array<juce::File> a;
+   #if JUCE_MAC
+    a.add (juce::File ("/Library/Application Support/Room Labs Audio/African Riddim").getChildFile (name));
+   #else
+    a.add (juce::File::getSpecialLocation (juce::File::commonApplicationDataDirectory).getChildFile ("Room Labs Audio/African Riddim").getChildFile (name));
+   #endif
+    a.add (juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Room Labs Audio/African Riddim").getChildFile (name));
+    return a;
+}
+
+juce::var AfricanProcessor::bankInfo() const
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("cc0", ! libCc0.insts.empty());
+    o->setProperty ("test", testBankFile.existsAsFile());
+    o->setProperty ("path", testBankFile.existsAsFile() ? testBankFile.getFullPathName() : testBankLocations()[0].getFullPathName());
+    juce::Array<juce::var> missing;
+    for (int i = 0; i < afr::kNumInst; ++i) if (! engine.instrumentAvailable (i)) missing.add (i);
+    o->setProperty ("missing", missing);
+    return juce::var (o);
 }
 
 bool AfricanProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -63,11 +99,11 @@ int AfricanProcessor::getCurrentProgram() { return (int) rp[0]->load(); }
 void AfricanProcessor::setCurrentProgram (int index)
 {
     if (auto* prm = state.getParameter ("instrument"))
-        prm->setValueNotifyingHost (prm->convertTo0to1 ((float) juce::jlimit (0, 53, index)));
+        prm->setValueNotifyingHost (prm->convertTo0to1 ((float) juce::jlimit (0, afr::kNumInst - 1, index)));
 }
 const juce::String AfricanProcessor::getProgramName (int index)
 {
-    if (! juce::isPositiveAndBelow (index, 54)) return {};
+    if (! juce::isPositiveAndBelow (index, afr::kNumInst)) return {};
     const auto& i = afr::kInst[index];
     return juce::String::fromUTF8 (i.name) + " (" + juce::String::fromUTF8 (i.country) + ")";
 }

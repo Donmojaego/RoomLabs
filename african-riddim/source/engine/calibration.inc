@@ -51,4 +51,56 @@
 6.58f, // Érythrée — Krar
 6.60f, // Djibouti — Kaban
 7.36f, // Somalie — Kaban
-6.59f // Soudan du Sud — Adungu
+6.59f, // Soudan du Sud — Adungu
+-4.93f, // Afrique du Sud — Vuvuzela
+-1.22f, // Maroc — Qraqeb
+7.18f, // Fusion orientale — Sitar
+-8.01f, // Mozambique — Flûte de Pan (nyanga)
+4.78f, // Afrique centrale et de l’Ouest — Guitare électrique claire
+1.63f, // Afrique du Sud — Log drum amapiano
+-6.65f, // Côte d’Ivoire — Piano synthé coupé-décalé
+-5.26f, // Nigeria — Orgue afrobeat
+-2.99f, // Fusion — Synthé lead
+-2.61f, // Fusion — Cuivres synthé
+-5.02f, // Fusion — Basse synthé
+4.61f, // Afrique centrale — Basse électrique
+1.18f, // Afrique de l’Ouest — Djembé
+-4.42f, // Afrique de l’Ouest et de l’Est — Trompette
+7.07f, // Kenya — Kalimba (échantillons)
+7.62f, // Tanzanie — Ilimba / kalimba (échantillons)
+9.31f, // Zimbabwe — Mbira dzaVadzimu (échantillons)
+6.97f, // Mozambique — Nyunga nyunga (échantillons)
+8.86f, // Afrique de l’Ouest — Balafon (échantillons)
+9.68f, // Afrique de l’Ouest — Agogo (échantillons)
+7.64f, // Afrique centrale et de l’Ouest — Tambour à fente (échantillons)
+9.68f, // Maghreb et Égypte — Darbouka (échantillons)
+8.60f, // Maghreb — Bendir (échantillons)
+7.67f, // Fusion — Congas et bongos (échantillons)
+-1.78f, // Nigeria, Kenya, Cameroun — Saxophone ténor (échantillons)
+-0.49f, // Afrique australe — Marimba (échantillons)
+9.83f, // Afrique — Shakers et cabasa (échantillons)
+8.61f, // Afrique de l’Ouest — Xylophone (test)
+-3.04f, // Afrique — Guitare acoustique (test)
+8.54f, // Cabo Verde — Ukulélé, accords (test)
+9.69f, // Afrique de l’Ouest — Djembé (test)
+1.59f, // Nigeria — Udu (test)
+6.19f, // Afrique de l’Ouest — Dùndún et bougarabou (test)
+7.24f, // Sénégal — Sabar (test)
+6.03f, // Afrique centrale — Congas, bongos, cajón (test)
+9.69f, // Afrique de l’Ouest — Agogo et cloches (test)
+9.68f, // Afrique — Shakers et maracas (test)
+3.51f, // Afrique du Sud — Log drum DonMoja (test)
+3.26f, // Afrique du Sud — Log drum amapiano 2 (test)
+6.23f, // Afrique australe — Marimba (test)
+1.77f, // Afrique australe et de l’Est — Kalimba (test)
+0.45f, // Nigeria, Kenya — Saxophone (test)
+-1.04f, // Nigeria, Kenya, Ghana — Trompette (test)
+-1.71f, // Afrique de l’Ouest — Flûte (test)
+0.96f, // Fusion — Piano électrique (test)
+9.68f, // Maghreb — Percussions du Maghreb (test)
+9.68f, // Fusion orientale — Tabla (test)
+1.08f, // Fusion — Basse 808 (test)
+-1.63f, // Fusion — Synthé, one-shots (test)
+3.03f, // Fusion — Steel drum (test)
+5.99f, // Fusion — Petites percussions (test)
+2.57f // Fusion — Accords de claviers (test)

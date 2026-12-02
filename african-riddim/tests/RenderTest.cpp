@@ -1,4 +1,4 @@
-// Test du plugin complet hors DAW : 54 programmes, état sauvegardé / rechargé, fréquences et tailles de bloc.
+// Test du plugin complet hors DAW : 106 programmes (instruments disponibles), état sauvegardé / rechargé, fréquences et tailles de bloc.
 #include "PluginProcessor.h"
 #include <cstdio>
 static std::string rep = "\n## African Riddim — plugin (JUCE)\n\n"; static int fails = 0;
@@ -10,9 +10,11 @@ int main (int argc, char** argv)
     // 1. chaque programme (instrument) sonne, sans NaN, sous 0 dBFS
     {
         AfricanProcessor p; p.setPlayConfigDetails (0, 2, 48000, 512); p.prepareToPlay (48000, 512);
-        int ok = 0; float worst = 0;
+        int ok = 0, avail = 0; float worst = 0;
         for (int prog = 0; prog < p.getNumPrograms(); ++prog)
         {
+            if (! p.instrumentAvailable (prog)) continue;
+            ++avail;
             p.setCurrentProgram (prog);
             juce::AudioBuffer<float> b (2, 512); juce::MidiBuffer m; float pk = 0; bool fin = true;
             for (int blk = 0; blk < 120; ++blk)
@@ -23,7 +25,8 @@ int main (int argc, char** argv)
             }
             ok += (fin && pk > 0.01f && pk < 1.f); worst = std::max (worst, pk);
         }
-        line (ok == 54, juce::String (ok) + "/54 instruments sonnent (crête max " + juce::String (worst, 2) + ", volume par défaut 0 dB)");
+        line (ok == avail && avail >= 81, juce::String (ok) + "/" + juce::String (avail) + " instruments disponibles sonnent (crête max " + juce::String (worst, 2) + ", volume par défaut 0 dB ; banque CC0 intégrée"
+              + (avail > 81 ? juce::String (" + banque de test)") : juce::String (", banque de test absente)")));
     }
     // 2. état : sauvegarde puis rechargement dans une nouvelle instance
     {
@@ -35,6 +38,13 @@ int main (int argc, char** argv)
         AfricanProcessor b; b.setStateInformation (mb.getData(), (int) mb.getSize());
         const float vol = b.state.getRawParameterValue ("volume")->load(), oct = b.state.getRawParameterValue ("octave")->load();
         line (b.getCurrentProgram() == 9 && std::abs (vol + 4.5f) < 0.05f && oct == 1.f, "état sauvegardé et rechargé (instrument Kora, volume -4,5 dB, octave +1)");
+    }
+    // 2b. nouvel instrument (0.2) : l'index est conservé au rechargement
+    {
+        AfricanProcessor a; a.setCurrentProgram (60);
+        juce::MemoryBlock mb; a.getStateInformation (mb);
+        AfricanProcessor b; b.setStateInformation (mb.getData(), (int) mb.getSize());
+        line (b.getCurrentProgram() == 60 && b.getProgramName (60).contains ("coup"), "état : nouvel instrument « " + b.getProgramName (60) + " » rechargé à l'identique");
     }
     // 3. fréquences d'échantillonnage et tailles de bloc
     {
