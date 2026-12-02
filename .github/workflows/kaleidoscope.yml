@@ -215,7 +215,7 @@ jobs:
 
   macos:
     name: macOS AU + VST3 + DMG (Apple Silicon et Intel)
-    if: github.event_name == 'workflow_dispatch' && inputs.macos
+    if: github.event_name != 'workflow_dispatch' || inputs.macos
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -264,6 +264,15 @@ jobs:
             echo "::error title=pluginval macOS::$(tail -n 60 pv.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
           fi
+
+      - name: Instruments enregistrés (inclus dans le DMG)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(tr -d '[:space:]' < instruments.version)
+          gh release download "$tag" -R ${{ github.repository }} -p "Kaleidoscope-Instruments-*.zip" -D dist --clobber
+          ditto -x -k dist/Kaleidoscope-Instruments-*.zip dist/Banques
+          echo "::notice title=Instruments::$(ls dist/Banques | wc -l) instruments intégrés au DMG"
 
       - name: Installeur DMG
         run: installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/Kaleidoscope_artefacts/Release

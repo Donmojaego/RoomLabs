@@ -15,6 +15,8 @@ cp -R "$REL/Standalone/Kaleidoscope.app" "$PKGROOT/Applications/"
 cp "$ROOT/presets/factory.json" "$CONTENT/Presets/Usine/"
 cp "$ROOT/docs/LISEZ-MOI.txt" "$CONTENT/Documentation/"
 cp "$ROOT/docs/LICENCES.txt" "$CONTENT/Licenses/"
+# instruments enregistrés : inclus dans le paquet (règle Room Labs : un seul téléchargement)
+if [ -d "$ROOT/dist/Banques" ]; then mkdir -p "$CONTENT/Banques"; cp -R "$ROOT/dist/Banques/." "$CONTENT/Banques/"; fi
 
 # signature « ad hoc » (obligatoire sur Apple Silicon ; pas de compte Apple Developer)
 for b in "$PKGROOT/Library/Audio/Plug-Ins/VST3/Kaleidoscope.vst3" "$PKGROOT/Library/Audio/Plug-Ins/Components/Kaleidoscope.component" "$PKGROOT/Applications/Kaleidoscope.app"; do
@@ -57,5 +59,6 @@ TXT
 
 OUT="$ROOT/Kaleidoscope-macOS-${VERSION}.dmg"
 rm -f "$OUT"
-hdiutil create -volname "Kaleidoscope ${VERSION}" -srcfolder "$WORK/dmg" -ov -format UDZO "$OUT"
+SZ=$(( $(du -sm "$WORK/dmg" | cut -f1) * 2 + 60 ))
+hdiutil create -volname "Kaleidoscope ${VERSION}" -srcfolder "$WORK/dmg" -size ${SZ}m -fs HFS+ -ov -format UDZO "$OUT"
 echo "DMG : $OUT"
