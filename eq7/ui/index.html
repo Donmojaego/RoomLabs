@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>EQ7 — Room Labs Audio</title>
+<style>
+body{margin:0;overflow:hidden;background:#111;font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#app{position:relative;width:1280px;height:720px;transform-origin:0 0;background:var(--bg);color:var(--txt)}
+.multicolor{--bg:#f6f0e6;--panel:#fffaf2;--panel2:#f3ece0;--line:#e3d9c8;--txt:#2b2630;--mut:#857b70;--grid:rgba(60,50,40,.08);--grid2:rgba(60,50,40,.16);--curve:#ffffff;--curveSh:rgba(40,30,20,.35);--spec:rgba(120,105,125,.5);--spec2:rgba(150,120,170,.35);--acc:#8d5fd3;--cut:#8d5fd3;--knob:#fffdf9;--knobLine:#d9cdbb;--btn:#fffaf3;--shadow:0 3px 10px rgba(80,60,30,.10)}
+.industrial{--bg:#121519;--panel:#1b2026;--panel2:#0d1014;--line:#2f3741;--txt:#e6edf3;--mut:#8b97a4;--grid:rgba(120,200,220,.07);--grid2:rgba(120,200,220,.16);--curve:#f3a43a;--curveSh:rgba(243,164,58,.35);--spec:rgba(47,224,240,.55);--spec2:rgba(47,224,240,.18);--acc:#2fe0f0;--cut:#2fe0f0;--knob:#1a1e23;--knobLine:#3a434d;--btn:#20262d;--shadow:0 4px 14px rgba(0,0,0,.45)}
+.industrial #app{}
+button,select,input{font:inherit;color:var(--txt)}
+button{cursor:pointer;background:var(--btn);border:1px solid var(--line);border-radius:9px;height:32px;padding:0 12px;font-size:13px;font-weight:700;letter-spacing:.04em;box-shadow:var(--shadow)}
+button:hover{filter:brightness(1.06)}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.industrial button.on{color:#071014;box-shadow:0 0 10px rgba(47,224,240,.45)}
+select{background:var(--btn);border:1px solid var(--line);border-radius:9px;height:32px;padding:0 8px;font-size:13px;outline:none}
+select option{background:#fff;color:#222}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--mut)}
+/* ---------- en-tête */
+#hdr{position:absolute;left:18px;right:18px;top:12px;height:44px;display:flex;align-items:center;gap:7px}
+#logo{height:34px}#by{white-space:nowrap;font-size:14px;font-weight:700;letter-spacing:.06em;padding-left:10px;border-left:1px solid var(--line);margin-right:8px}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+#preset{width:170px}#design{width:142px;font-weight:800}
+#ab{display:flex}#ab button{border-radius:0;padding:0 11px}#ab button:first-child{border-radius:9px 0 0 9px}#ab button:last-child{border-radius:0 9px 9px 0;border-left:0}
+.ico{width:34px;padding:0;font-size:15px}
+#byp.on{background:#e8584a;border-color:#e8584a;color:#fff}
+/* ---------- graphe */
+#graph{position:absolute;left:18px;top:66px;width:1176px;height:372px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+.industrial #graph{background:radial-gradient(ellipse at 50% 40%,#13202a,#0b0f13 70%);border-color:#2a3d48;box-shadow:inset 0 0 30px rgba(47,224,240,.08),var(--shadow)}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#anl{position:absolute;right:12px;top:8px;display:flex;gap:6px;align-items:center}
+#anl button{height:26px;padding:0 9px;font-size:12px;box-shadow:none}
+#hover{position:absolute;left:52px;top:10px;font-size:12px;font-weight:700;color:var(--mut)}
+#meterBox{position:absolute;left:1202px;top:66px;width:60px;height:372px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;padding:8px 0;box-sizing:border-box;gap:6px}
+#meters{flex:1;display:flex;gap:5px}#meters div{width:12px;background:var(--panel2);border-radius:3px;position:relative;overflow:hidden;border:1px solid var(--line)}
+#meters i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#e8584a,#f5a843 15%,#4ccfb4 40%)}
+.industrial #meters i{background:linear-gradient(#f3a43a,#2fe0f0 25%)}
+#autoBtn{height:24px;padding:0 6px;font-size:11px;box-shadow:none}
+/* ---------- bandes */
+#strip{position:absolute;left:18px;right:18px;top:448px;height:236px;display:flex;gap:8px}
+.cut{width:150px;flex:none}
+#bands{flex:1;display:flex;gap:8px;overflow:hidden;position:relative}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;padding:8px 8px 6px;box-sizing:border-box;gap:6px;position:relative}
+.band{flex:1 1 0;min-width:116px}
+.panel.sel{outline:2px solid var(--c);outline-offset:-1px}
+.ph{height:30px;border-radius:9px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 4px;background:color-mix(in srgb,var(--c) 28%,transparent);font-weight:900;font-size:15px;color:var(--txt)}
+.industrial .ph{background:transparent;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);color:var(--c)}
+.pw{width:24px;height:24px;border-radius:12px;padding:0;font-size:12px;box-shadow:none;border:2px solid var(--c);background:transparent;color:var(--c)}
+.pw.on{background:var(--c);color:#fff}.industrial .pw.on{color:#071014}
+.panel select{height:26px;font-size:12px;width:100%}
+.krow{display:flex;justify-content:space-between}
+.knob{display:flex;flex-direction:column;align-items:center;cursor:ns-resize;width:33%}
+.knob svg{width:38px;height:38px}.knob .kl{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mut);margin-top:1px}
+.knob input{width:96%;box-sizing:border-box;text-align:center;font-size:11px;font-weight:700;height:20px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);padding:0;outline:none}
+.brow{display:flex;gap:4px}.brow button{flex:1;height:24px;padding:0;font-size:11px;box-shadow:none}
+.off .krow,.off select{opacity:.45}
+.cut .big svg{width:58px;height:58px}
+#addBand{position:absolute;right:0;top:0;bottom:0;width:0}
+#more{display:flex;flex-direction:column;gap:6px;width:62px;flex:none}
+#more button{flex:1;padding:0;font-size:12px;line-height:1.2;white-space:normal}
+#sig{position:absolute;right:22px;bottom:8px;font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--mut)}
+#status{position:absolute;left:22px;bottom:8px;font-size:12px;color:var(--mut)}
+/* ---------- menus / fenêtres */
+#ctx{position:absolute;display:none;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:5px;min-width:170px}
+#ctx div{padding:7px 10px;font-size:13px;border-radius:7px;cursor:pointer}#ctx div:hover{background:var(--panel2)}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50}.modal.show{display:flex}
+.box{width:560px;max-height:600px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 24px;color:var(--txt);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.box h2{margin:0 0 12px;font-size:17px;letter-spacing:.12em}.box p,.box li{font-size:13px;line-height:1.5}
+.set{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center;font-size:13px;margin:10px 0}
+.x{float:right;height:28px}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--acc);padding:8px 14px;border-radius:10px;font-size:13px;display:none;z-index:60}
+/* ---------- vue rack */
+#rack{position:absolute;left:0;top:0;width:1200px;height:197px;display:none;background:center/100% 100% no-repeat}
+#rackCv{position:absolute}
+#rack .rb{position:absolute;background:transparent;border:0;box-shadow:none;border-radius:12px;color:transparent;padding:0}#rack .rb:hover{box-shadow:0 0 0 2px rgba(47,224,240,.6)}#rack #rkByp.on{background:rgba(232,88,74,.35);box-shadow:0 0 14px rgba(232,88,74,.9)}
+.rackmode #app{width:1200px;height:197px;background:transparent}
+.rackmode #main{display:none}.rackmode #rack{display:block}
+</style></head>
+<body class="multicolor">
+<div id="app">
+ <div id="main">
+  <div id="hdr">
+    <img id="logo" alt="EQ7"><span id="by">by ROOM LABS AUDIO</span>
+    <button class="ico" id="undo" title="Annuler (Ctrl+Z)">↶</button><button class="ico" id="redo" title="Rétablir (Ctrl+Y)">↷</button>
+    <div class="sep"></div><span class="lbl">PRESET</span><select id="preset" title="Presets"></select>
+    <button class="ico" id="pPrev" title="Preset précédent">‹</button><button class="ico" id="pNext" title="Preset suivant">›</button><button class="ico" id="pSave" title="Enregistrer le réglage comme preset">💾</button>
+    <div class="sep"></div><span class="lbl">DESIGN</span><select id="design"><option value="multicolor">● MULTICOLOR</option><option value="industrial">■ INDUSTRIAL</option></select>
+    <div class="sep"></div>
+    <div id="ab"><button data-ab="A" title="Réglage A">A</button><button data-ab="B" title="Réglage B">B</button></div>
+    <button class="ico" id="copy" title="Copier la bande sélectionnée (Ctrl+C)">⧉</button><button class="ico" id="paste" title="Coller sur la bande sélectionnée (Ctrl+V)">📋</button>
+    <div style="flex:1"></div>
+    <button class="ico" id="rackBtn" title="Vue module rack">▭</button><button class="ico" id="full" title="Agrandir / réduire">⤢</button>
+    <button class="ico" id="setBtn" title="Réglages">⚙</button><button class="ico" id="infoBtn" title="Licence, aide, liens">i</button>
+    <button class="ico" id="byp" title="Bypass">⏻</button>
+  </div>
+  <div id="graph"><canvas id="cv"></canvas><div id="hover"></div>
+    <div id="anl"><span class="lbl">ANALYSEUR</span><button data-an="pre">PRE</button><button data-an="post">POST</button><button data-an="both">LES DEUX</button><button data-an="off">OFF</button><button id="hold" title="Figer le spectre">HOLD</button>
+      <select id="range" title="Échelle"><option value="6">±6 dB</option><option value="12">±12 dB</option><option value="18" selected>±18 dB</option><option value="24">±24 dB</option></select></div></div>
+  <div id="meterBox"><span class="lbl" style="letter-spacing:.06em">OUT</span><div id="meters"><div><i id="mL"></i></div><div><i id="mR"></i></div></div><div id="outKnob"></div><button id="autoBtn" title="Gain automatique : garde le même niveau perçu">AUTO</button></div>
+  <div id="strip">
+    <div class="panel cut" id="lcP" style="--c:var(--cut)"></div>
+    <div id="bands"></div>
+    <div id="more"><button id="addBtn" title="Ajouter une bande (jusqu'à 24)">+ BAND</button><button id="scrollL" title="Bandes précédentes">◀</button><button id="scrollR" title="Bandes suivantes">▶</button></div>
+    <div class="panel cut" id="hcP" style="--c:var(--cut)"></div>
+  </div>
+  <div id="status"></div><div id="sig">ROOM LABS AUDIO</div>
+ </div>
+ <div id="rack"><canvas id="rackCv"></canvas><button class="rb" id="rkByp" title="Bypass">BYPASS</button><button class="rb" id="rkOpen" title="Ouvrir l'éditeur complet">OUVRIR</button></div>
+ <div id="ctx"></div>
+ <div class="modal" id="settings"><div class="box"><button class="x" data-close>FERMER</button><h2>RÉGLAGES</h2>
+   <div class="set"><span>Résolution de l'analyseur</span><select id="sFft"><option value="11">Rapide (2048)</option><option value="12">Normale (4096)</option><option value="13">Fine (8192)</option></select></div>
+   <div class="set"><span>Moyenne</span><select id="sAvg"><option value="0">Aucune</option><option value="0.5">Légère</option><option value="0.75" selected>Moyenne</option><option value="0.9">Forte</option></select></div>
+   <div class="set"><span>Vitesse de retombée</span><select id="sFall"><option value="3">Lente</option><option value="8" selected>Moyenne</option><option value="20">Rapide</option></select></div>
+   <div class="set"><span>Taille de la fenêtre</span><select id="sZoom"><option>80</option><option>90</option><option selected>100</option><option>115</option><option>130</option><option>150</option></select></div>
+   <div class="set"><span>Mode de phase</span><span><b>Zero Latency</b> (actif, 0 ms de latence). Natural Phase et Linear Phase : prochaine version (latence de 20 à 80 ms, plus de CPU).</span></div>
+   <p><b>Raccourcis</b> : double-clic sur le graphe = nouvelle bande · glisser un point = fréquence / gain (Maj = fin) · molette = Q · clic droit = menu (activer, solo, type, canal, supprimer) · Alt+clic = supprimer · double-clic sur une valeur = saisie · Ctrl+Z / Ctrl+Y.</p>
+   <p><b>MIDI Learn</b> : utilise la fonction d'association de ton logiciel (FL Studio : clic droit sur un réglage du plugin > Link to controller) ; tous les réglages sont automatisables.</p></div></div>
+ <div class="modal" id="info"><div class="box"><button class="x" data-close>FERMER</button><h2>EQ7</h2>
+   <p>Égaliseur pour le traitement vocal et le mixage : Low Cut, 7 bandes (jusqu'à 24), High Cut, EQ dynamique, Mid/Side, analyseur avant/après.</p>
+   <div id="licBox"></div></div></div>
+ <div id="toast"></div>
+</div>
+<script src="rl_license_ui.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
+const call = NATIVE ? (() => { let n = 0; const pend = new Map();
+  window.__JUCE__.backend.addEventListener("__juce__complete", ({promiseId, result}) => { const f = pend.get(promiseId); if (f) { pend.delete(promiseId); f(result); } });
+  return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : (async () => null);
+const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
+const NB = 24, TYPES = ["Bell", "Low Shelf", "High Shelf", "Notch", "Band Pass", "Tilt"], MODES = ["Stéréo", "Mid", "Side", "Gauche", "Droite"], SLOPES = [6, 12, 18, 24, 36, 48];
+const COLS = ["#f06a6a", "#3fc9ad", "#f2a540", "#a874ee", "#ee6b57", "#40c4b0", "#f1a44c"];
+const DEFF = [80, 200, 500, 1000, 2500, 6000, 12000];
+const FIELDS = ["use", "on", "type", "freq", "gain", "q", "mode", "dyn", "range", "thr", "att", "rel", "solo"];
+const R = {lcFreq: [10, 1000, 80], hcFreq: [1000, 22000, 8000], out: [-24, 24]};
+for (let i = 1; i <= NB; i++) Object.assign(R, {[`b${i}freq`]: [20, 20000, 1000], [`b${i}gain`]: [-24, 24], [`b${i}q`]: [0.1, 18, 1], [`b${i}range`]: [-24, 24], [`b${i}thr`]: [-60, 0], [`b${i}att`]: [0.1, 200, 10], [`b${i}rel`]: [5, 2000, 120]});
+let P = {}, RATE = 48000, sel = 1, first = 0, ui = {design: "multicolor", ab: "A", A: null, B: null, rack: false}, fb = null;
+const prefs = Object.assign({design: "multicolor", zoom: 100}, init("prefs") || {});
+const bandCol = i => COLS[(i - 1) % 7];
+const IMG = {logo_multi: "assets/logo_multi.webp", logo_indus: "assets/logo_indus.webp", rack_multi: "assets/rack_multi.webp", rack_indus: "assets/rack_indus.webp"};
+// ---------------------------------------------------------------- paramètres
+function setParam(id, v, fromHost) {
+  if (P[id] === v) return; P[id] = v;
+  if (!fromHost) { call("setParam", id, v); history.touch(); }
+  dirty();
+}
+function setMany(o) { for (const k in o) P[k] = o[k]; call("setParams", o); dirty(); }
+const gesture = (id, on) => NATIVE && call("gesture", id, on);
+const used = () => { const a = []; for (let i = 1; i <= NB; i++) if (P[`b${i}use`] > .5) a.push(i); return a; };
+// ---------------------------------------------------------------- réponse (miroir exact du moteur C++)
+function bq(type, fs, f, g, q, part) {
+  f = Math.min(Math.max(f, 10), fs * .49); q = Math.min(Math.max(q, .05), 40);
+  const w = 2 * Math.PI * f / fs, cw = Math.cos(w), sw = Math.sin(w), al = sw / (2 * q); let A = Math.pow(10, g / 40), t = type, B0, B1, B2, A0, A1, A2;
+  if (type === 5) { t = part === 0 ? 1 : 2; A = Math.pow(10, (part === 0 ? -g : g) / 80); } else if (part === 1) return null;
+  if (t === 0) { B0 = 1 + al * A; B1 = -2 * cw; B2 = 1 - al * A; A0 = 1 + al / A; A1 = -2 * cw; A2 = 1 - al / A; }
+  else if (t === 3) { B0 = 1; B1 = -2 * cw; B2 = 1; A0 = 1 + al; A1 = -2 * cw; A2 = 1 - al; }
+  else if (t === 4) { B0 = al; B1 = 0; B2 = -al; A0 = 1 + al; A1 = -2 * cw; A2 = 1 - al; }
+  else { const s = 2 * Math.sqrt(A) * al;
+    if (t === 1) { B0 = A * ((A + 1) - (A - 1) * cw + s); B1 = 2 * A * ((A - 1) - (A + 1) * cw); B2 = A * ((A + 1) - (A - 1) * cw - s); A0 = (A + 1) + (A - 1) * cw + s; A1 = -2 * ((A - 1) + (A + 1) * cw); A2 = (A + 1) + (A - 1) * cw - s; }
+    else { B0 = A * ((A + 1) + (A - 1) * cw + s); B1 = -2 * A * ((A - 1) + (A + 1) * cw); B2 = A * ((A + 1) + (A - 1) * cw - s); A0 = (A + 1) - (A - 1) * cw + s; A1 = 2 * ((A - 1) - (A + 1) * cw); A2 = (A + 1) - (A - 1) * cw - s; } }
+  return [B0 / A0, B1 / A0, B2 / A0, A1 / A0, A2 / A0];
+}
+function cut(high, fs, f, slope) {
+  const order = Math.min(8, Math.max(1, slope / 6)); f = Math.min(Math.max(f, 10), fs * .49);
+  const w = 2 * Math.PI * f / fs, cw = Math.cos(w), sw = Math.sin(w), out = [];
+  if (order % 2) { const K = Math.tan(w / 2); const b0 = high ? 1 / (1 + K) : K / (1 + K); out.push([b0, high ? -b0 : b0, 0, (K - 1) / (K + 1), 0]); }
+  for (let k = 0; k < Math.floor(order / 2); k++) {
+    const q = order % 2 ? 1 / (2 * Math.cos((k + 1) * Math.PI / order)) : 1 / (2 * Math.cos((2 * k + 1) * Math.PI / (2 * order)));
+    const al = sw / (2 * q), A0 = 1 + al;
+    const b0 = high ? (1 + cw) / 2 / A0 : (1 - cw) / 2 / A0, b1 = high ? -(1 + cw) / A0 : (1 - cw) / A0;
+    out.push([b0, b1, b0, -2 * cw / A0, (1 - al) / A0]);
+  }
+  return out;
+}
+function magDb(c, fs, hz) {
+  const w = 2 * Math.PI * hz / fs, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const nr = c[0] + c[1] * c1 + c[2] * c2, ni = -(c[1] * s1 + c[2] * s2), dr = 1 + c[3] * c1 + c[4] * c2, di = -(c[3] * s1 + c[4] * s2);
+  return 10 * Math.log10(Math.max(1e-24, (nr * nr + ni * ni) / (dr * dr + di * di)));
+}
+function bandCoefs(i, withDyn) {
+  const g = P[`b${i}gain`] + (withDyn && P[`b${i}dyn`] > .5 && fb ? (fb.dyn[i - 1] || 0) : 0), t = Math.round(P[`b${i}type`]);
+  return [bq(t, RATE, P[`b${i}freq`], g, P[`b${i}q`], 0), bq(t, RATE, P[`b${i}freq`], g, P[`b${i}q`], 1)].filter(Boolean);
+}
+// ---------------------------------------------------------------- graphe
+const cv = $("#cv"), G = {x0: 46, x1: 46, y0: 30, y1: 26};
+const fx = (hz, w) => G.x0 + (w - G.x0 - G.x1) * Math.log(hz / 20) / Math.log(1000);
+const xf = (x, w) => 20 * Math.pow(1000, (x - G.x0) / (w - G.x0 - G.x1));
+const dbR = () => +$("#range").value;
+const gy = (db, h) => G.y0 + (h - G.y0 - G.y1) * (1 - (db + dbR()) / (2 * dbR()));
+const yg = (y, h) => (1 - (y - G.y0) / (h - G.y0 - G.y1)) * 2 * dbR() - dbR();
+let spec = {pre: null, post: null}, held = null, needDraw = true;
+const dirty = () => { needDraw = true; };
+function css(v) { return getComputedStyle(document.body).getPropertyValue(v).trim(); }
+function nodes(w, h) {
+  const a = [];
+  if (P.lcOn > .5 || true) a.push({id: "lc", x: fx(P.lcFreq, w), y: gy(0, h), c: css("--cut"), on: P.lcOn > .5});
+  for (const i of used()) { const t = Math.round(P[`b${i}type`]); const shown = t === 3 || t === 4 ? 0 : P[`b${i}gain`];
+    a.push({id: i, x: fx(P[`b${i}freq`], w), y: gy(Math.max(-dbR(), Math.min(dbR(), shown)), h), c: bandCol(i), on: P[`b${i}on`] > .5}); }
+  a.push({id: "hc", x: fx(P.hcFreq, w), y: gy(0, h), c: css("--cut"), on: P.hcOn > .5});
+  return a;
+}
+function draw() {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const ind = document.body.classList.contains("industrial");
+  // grille
+  c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "middle";
+  for (const hz of [20, 30, 40, 50, 60, 80, 100, 200, 300, 400, 500, 800, 1000, 2000, 3000, 4000, 5000, 8000, 10000, 20000]) {
+    const x = fx(hz, w), major = [100, 1000, 10000].includes(hz); c.fillStyle = css(major ? "--grid2" : "--grid"); c.fillRect(Math.round(x), G.y0, 1, h - G.y0 - G.y1);
+    if ([20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].includes(hz)) { c.fillStyle = css("--mut"); c.textAlign = "center"; c.fillText(hz >= 1000 ? hz / 1000 + "k" : hz, x, h - 12); }
+  }
+  const step = dbR() <= 6 ? 2 : dbR() <= 12 ? 3 : 6;
+  for (let d = -dbR(); d <= dbR(); d += step) { const y = gy(d, h); c.fillStyle = css(d === 0 ? "--grid2" : "--grid"); c.fillRect(G.x0, Math.round(y), w - G.x0 - G.x1, d === 0 ? 2 : 1);
+    c.fillStyle = css("--mut"); c.textAlign = "right"; c.fillText((d > 0 ? "+" : "") + d, G.x0 - 8, y); c.textAlign = "left"; c.fillText((d > 0 ? "+" : "") + d, w - G.x1 + 8, y); }
+  // spectre (échelle propre : 0 dBFS en haut, -90 en bas)
+  const mode = ui.an || "post";
+  const drawSpec = (arr, fill, stroke) => { if (!arr) return; c.beginPath(); c.moveTo(G.x0, h - G.y1);
+    arr.forEach((v, k) => { const hz = 20 * Math.pow(1000, (k + .5) / arr.length), y = G.y0 + (h - G.y0 - G.y1) * Math.min(1, Math.max(0, -(v + 4) / 86)); c.lineTo(fx(hz, w), y); });
+    c.lineTo(w - G.x1, h - G.y1); c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } };
+  const S = held || spec;
+  if (mode === "pre" || mode === "both") drawSpec(S.pre, mode === "both" ? css("--spec2") : css("--spec"));
+  if (mode === "post" || mode === "both") drawSpec(S.post, css("--spec"), ind ? "rgba(120,240,255,.7)" : null);
+  // courbe totale
+  const N = 360, curve = [], coefs = [];
+  for (const i of used()) if (P[`b${i}on`] > .5) coefs.push(...bandCoefs(i, true));
+  if (P.lcOn > .5) coefs.push(...cut(true, RATE, P.lcFreq, SLOPES[Math.round(P.lcSlope)]));
+  if (P.hcOn > .5) coefs.push(...cut(false, RATE, P.hcFreq, SLOPES[Math.round(P.hcSlope)]));
+  for (let k = 0; k <= N; k++) { const x = G.x0 + (w - G.x0 - G.x1) * k / N, hz = xf(x, w); let d = 0; for (const q of coefs) d += magDb(q, RATE, hz); curve.push([x, gy(Math.max(-dbR() - 2, Math.min(dbR() + 2, d)), h)]); }
+  // aires colorées par bande (multicolor) / hachures cuts (industrial)
+  for (const i of used()) { if (P[`b${i}on`] < .5) continue; const cs = bandCoefs(i, true); c.beginPath(); c.moveTo(G.x0, gy(0, h));
+    for (let k = 0; k <= N; k += 2) { const x = G.x0 + (w - G.x0 - G.x1) * k / N; let d = 0; for (const q of cs) d += magDb(q, RATE, xf(x, w)); c.lineTo(x, gy(Math.max(-dbR(), Math.min(dbR(), d)), h)); }
+    c.lineTo(w - G.x1, gy(0, h)); c.closePath(); c.fillStyle = bandCol(i) + (i === sel ? "55" : "30"); c.fill(); }
+  c.beginPath(); curve.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y));
+  c.shadowColor = css("--curveSh"); c.shadowBlur = 6; c.strokeStyle = css("--curve"); c.lineWidth = 3; c.stroke(); c.shadowBlur = 0;
+  // points
+  for (const n of nodes(w, h)) {
+    const isSel = n.id === sel, r = typeof n.id === "number" ? 12 : 10;
+    c.globalAlpha = n.on ? 1 : .4; c.beginPath(); c.arc(n.x, n.y, r + (isSel ? 2 : 0), 0, 7); c.fillStyle = n.c; c.fill(); c.lineWidth = 2; c.strokeStyle = ind ? "#071014" : "#fff"; c.stroke();
+    c.fillStyle = ind ? "#071014" : "#fff"; c.textAlign = "center"; c.font = "900 12px Segoe UI, system-ui, sans-serif";
+    c.fillText(typeof n.id === "number" ? n.id : n.id.toUpperCase(), n.x, n.y + .5); c.globalAlpha = 1;
+    if (typeof n.id === "string") { c.fillStyle = n.c; c.font = "800 11px Segoe UI, system-ui"; c.fillText(n.id === "lc" ? "LOW CUT" : "HIGH CUT", n.x, n.y - 20); }
+  }
+  // dynamique : trait du gain actuel
+  if (fb) for (const i of used()) if (P[`b${i}dyn`] > .5 && P[`b${i}on`] > .5) { const x = fx(P[`b${i}freq`], w); c.strokeStyle = bandCol(i); c.lineWidth = 3; c.beginPath(); c.moveTo(x, gy(P[`b${i}gain`], h)); c.lineTo(x, gy(P[`b${i}gain`] + (fb.dyn[i - 1] || 0), h)); c.stroke(); }
+}
+// interactions graphe
+let drag = null;
+function hit(e) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 18;
+  for (const n of nodes(cv.clientWidth, cv.clientHeight)) { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } } return {n: best, x, y}; }
+cv.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return; const {n, x, y} = hit(e); if (!n) return;
+  if (e.altKey && typeof n.id === "number") { removeBand(n.id); return; }
+  selectBand(n.id); cv.setPointerCapture(e.pointerId);
+  const ids = typeof n.id === "number" ? [`b${n.id}freq`, `b${n.id}gain`] : [n.id + "Freq"]; ids.forEach(i => gesture(i, true));
+  drag = {id: n.id, ids, x, y, f0: typeof n.id === "number" ? P[`b${n.id}freq`] : P[n.id + "Freq"], g0: typeof n.id === "number" ? P[`b${n.id}gain`] : 0};
+});
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = cv.clientWidth, h = cv.clientHeight;
+  $("#hover").textContent = `${fmtHz(xf(x, w))} · ${(yg(y, h) > 0 ? "+" : "") + yg(y, h).toFixed(1)} dB`;
+  if (!drag || !cv.hasPointerCapture(e.pointerId)) { cv.style.cursor = hit(e).n ? "grab" : "crosshair"; return; }
+  const k = e.shiftKey ? .15 : 1, nx = drag.x + (x - drag.x) * k, ny = drag.y + (y - drag.y) * k;
+  if (typeof drag.id === "number") { const i = drag.id; setParam(`b${i}freq`, clamp(xf(nx, w), 20, 20000));
+    const t = Math.round(P[`b${i}type`]); if (t !== 3 && t !== 4) setParam(`b${i}gain`, clamp(Math.round(yg(ny, h) * 10) / 10, -24, 24)); }
+  else { const id = drag.id + "Freq"; setParam(id, clamp(xf(nx, w), R[id][0], R[id][1])); if (drag.id === "lc" && P.lcOn < .5) setParam("lcOn", 1); if (drag.id === "hc" && P.hcOn < .5) setParam("hcOn", 1); }
+});
+cv.addEventListener("pointerup", e => { if (drag) { drag.ids.forEach(i => gesture(i, false)); drag = null; history.commit(); } });
+cv.addEventListener("dblclick", e => { const {n, x, y} = hit(e); if (n) { if (typeof n.id === "number") toggle(`b${n.id}on`); else toggle(n.id + "On"); return; }
+  addBand(xf(x, cv.clientWidth), clamp(yg(y, cv.clientHeight), -24, 24)); });
+cv.addEventListener("wheel", e => { const {n} = hit(e); const i = typeof n?.id === "number" ? n.id : (typeof sel === "number" ? sel : 0); if (!i) return; e.preventDefault();
+  setParam(`b${i}q`, clamp(P[`b${i}q`] * Math.pow(1.12, e.deltaY < 0 ? 1 : -1), .1, 18)); history.commit(); }, {passive: false});
+cv.addEventListener("contextmenu", e => { e.preventDefault(); const {n} = hit(e); if (n && typeof n.id === "number") { selectBand(n.id); menu(e, n.id); } });
+cv.addEventListener("pointerleave", () => $("#hover").textContent = "");
+// ---------------------------------------------------------------- outils
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmtHz = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + " kHz" : v.toFixed(v < 100 ? 1 : 0) + " Hz";
+const shHz = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2).replace(/\.?0+$/, "") + "k" : v.toFixed(0);
+const shDb = v => (v > 0 ? "+" : "") + v.toFixed(1);
+const fmtDb = v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB";
+function toggle(id) { setParam(id, P[id] > .5 ? 0 : 1); history.commit(); }
+function toast(t) { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = "none", 2500); }
+function addBand(freq, gain) {
+  let i = 0; for (let k = 1; k <= NB; k++) if (P[`b${k}use`] < .5) { i = k; break; }
+  if (!i) { toast("24 bandes au maximum"); return; }
+  if (freq === undefined) { const fs = used().map(k => P[`b${k}freq`]).sort((a, b) => a - b); let best = 1000, gap = 0; const pts = [20, ...fs, 20000];
+    for (let k = 1; k < pts.length; k++) { const g = Math.log(pts[k] / pts[k - 1]); if (g > gap) { gap = g; best = Math.sqrt(pts[k] * pts[k - 1]); } } freq = best; gain = 0; }
+  setMany({[`b${i}use`]: 1, [`b${i}on`]: 1, [`b${i}type`]: 0, [`b${i}freq`]: clamp(freq, 20, 20000), [`b${i}gain`]: Math.round(gain * 10) / 10, [`b${i}q`]: 1, [`b${i}mode`]: 0, [`b${i}dyn`]: 0, [`b${i}solo`]: 0});
+  history.commit(); buildBands(); selectBand(i); scrollTo(i);
+}
+function removeBand(i) { setMany({[`b${i}use`]: 0, [`b${i}solo`]: 0, [`b${i}gain`]: 0}); history.commit(); if (sel === i) sel = used()[0] || "lc"; buildBands(); }
+function selectBand(id) { sel = id; document.querySelectorAll(".panel").forEach(p => p.classList.toggle("sel", p.dataset.id == id)); dirty(); }
+function menu(e, i) {
+  const m = $("#ctx"), items = [[P[`b${i}on`] > .5 ? "Désactiver la bande" : "Activer la bande", () => toggle(`b${i}on`)], [P[`b${i}solo`] > .5 ? "Arrêter l'écoute solo" : "Écouter la bande seule (solo)", () => soloBand(i)],
+    [P[`b${i}dyn`] > .5 ? "EQ dynamique : désactiver" : "EQ dynamique : activer", () => { toggle(`b${i}dyn`); buildBands(); }],
+    ...TYPES.map((t, k) => [(Math.round(P[`b${i}type`]) === k ? "● " : "○ ") + t, () => { setParam(`b${i}type`, k); history.commit(); buildBands(); }]),
+    ...MODES.map((t, k) => [(Math.round(P[`b${i}mode`]) === k ? "● Canal " : "○ Canal ") + t, () => { setParam(`b${i}mode`, k); history.commit(); buildBands(); }]),
+    ["Copier", () => copyBand()], ["Coller", () => pasteBand()], ["Supprimer la bande", () => removeBand(i)]];
+  m.innerHTML = ""; items.forEach(([t, f]) => { const d = document.createElement("div"); d.textContent = t; d.onclick = () => { m.style.display = "none"; f(); }; m.appendChild(d); });
+  const r = $("#app").getBoundingClientRect(), s = r.width / 1280; m.style.display = "block";
+  m.style.left = Math.min(1280 - 190, (e.clientX - r.left) / s) + "px"; m.style.top = Math.min(720 - m.offsetHeight - 6, (e.clientY - r.top) / s) + "px";
+}
+document.addEventListener("pointerdown", e => { if (!$("#ctx").contains(e.target)) $("#ctx").style.display = "none"; });
+function soloBand(i) { const on = !(P[`b${i}solo`] > .5); const o = {}; for (let k = 1; k <= NB; k++) o[`b${k}solo`] = k === i && on ? 1 : 0; setMany(o); buildBands(); }
+// ---------------------------------------------------------------- molettes
+function knob(id, label, fmt, opts = {}) {
+  const [mn, mx, mid] = R[id], el = document.createElement("div"); el.className = "knob" + (opts.big ? " big" : "");
+  const log = mid !== undefined, toN = v => log ? Math.log(v / mn) / Math.log(mx / mn) : (v - mn) / (mx - mn), fromN = n => log ? mn * Math.pow(mx / mn, n) : mn + n * (mx - mn);
+  el.innerHTML = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="var(--knob)" stroke="var(--knobLine)" stroke-width="1.5"/><path class="tr" fill="none" stroke="var(--knobLine)" stroke-width="3" stroke-linecap="round"/><path class="vl" fill="none" stroke="${opts.color || "var(--c)"}" stroke-width="3.2" stroke-linecap="round"/><line class="nd" x1="20" y1="20" x2="20" y2="9" stroke="var(--txt)" stroke-width="2.6" stroke-linecap="round"/></svg><div class="kl">${label}</div><input>`;
+  const arc = (a0, a1) => { const p = a => [20 + 18 * Math.sin(a), 20 - 18 * Math.cos(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0} ${y0} A18 18 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`; };
+  el.querySelector(".tr").setAttribute("d", arc(-2.4, 2.4));
+  const inp = el.querySelector("input");
+  const render = () => { const v = P[id], n = clamp(toN(v), 0, 1), a = -2.4 + 4.8 * n, bip = mn < 0 && !log;
+    const a0 = bip ? 0 : -2.4; el.querySelector(".vl").setAttribute("d", Math.abs(a - a0) > .02 ? arc(Math.min(a0, a), Math.max(a0, a)) : "");
+    el.querySelector(".nd").setAttribute("transform", `rotate(${a * 180 / Math.PI} 20 20)`); if (document.activeElement !== inp) inp.value = fmt(v); };
+  let y0, n0; const svg = el.querySelector("svg");
+  svg.onpointerdown = e => { svg.setPointerCapture(e.pointerId); y0 = e.clientY; n0 = toN(P[id]); gesture(id, true); selectBand(opts.band ?? sel); };
+  svg.onpointermove = e => { if (!svg.hasPointerCapture(e.pointerId)) return; setParam(id, fromN(clamp(n0 + (y0 - e.clientY) / (e.shiftKey ? 900 : 180), 0, 1))); render(); };
+  svg.onpointerup = e => { gesture(id, false); history.commit(); };
+  svg.ondblclick = () => { setParam(id, opts.def ?? (mn < 0 ? 0 : mid ?? mn)); render(); history.commit(); };
+  svg.onwheel = e => { e.preventDefault(); setParam(id, fromN(clamp(toN(P[id]) + (e.deltaY < 0 ? .02 : -.02), 0, 1))); render(); history.commit(); };
+  inp.onchange = () => { let v = parseFloat(inp.value.replace(",", ".")); if (/k/i.test(inp.value)) v *= 1000; if (!isNaN(v)) { setParam(id, clamp(v, mn, mx)); history.commit(); } render(); inp.blur(); };
+  inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); e.stopPropagation(); };
+  KN[id] = render; render(); return el;
+}
+const KN = {};
+// ---------------------------------------------------------------- panneaux
+function cutPanel(el, p, name) {
+  el.innerHTML = ""; el.dataset.id = p;
+  const h = document.createElement("div"); h.className = "ph"; h.innerHTML = `<button class="pw" title="Activer">⏻</button><span style="font-size:14px;letter-spacing:.08em">${name}</span><span></span>`;
+  h.querySelector(".pw").onclick = () => toggle(p + "On"); el.appendChild(h);
+  const s = document.createElement("select"); SLOPES.forEach((v, k) => s.add(new Option(`${p === "lc" ? "High-Pass" : "Low-Pass"} ${v} dB/oct`, k))); s.onchange = () => { setParam(p + "Slope", +s.value); history.commit(); }; s.title = "Pente";
+  el.appendChild(s);
+  const k = knob(p + "Freq", "FREQ", fmtHz, {big: true, color: "var(--cut)", def: p === "lc" ? 32 : 18000, band: p}); k.style.width = "100%"; el.appendChild(k);
+  CUTS[p] = () => { h.querySelector(".pw").classList.toggle("on", P[p + "On"] > .5); el.classList.toggle("off", !(P[p + "On"] > .5)); s.value = Math.round(P[p + "Slope"]); };
+  el.onpointerdown = () => selectBand(p);
+}
+const CUTS = {}, PANELS = {};
+function bandPanel(i) {
+  const el = document.createElement("div"); el.className = "panel band"; el.dataset.id = i; el.style.setProperty("--c", bandCol(i));
+  el.innerHTML = `<div class="ph"><button class="pw" title="Activer / désactiver">⏻</button><span>${i}</span><button class="pw sl" title="Écoute solo" style="border-style:dashed">S</button></div>
+    <select class="ty" title="Type de filtre">${TYPES.map((t, k) => `<option value="${k}">${t}</option>`).join("")}</select><div class="krow main"></div><div class="krow dynk" style="display:none"></div>
+    <div class="brow"><select class="md" title="Canal traité">${MODES.map((t, k) => `<option value="${k}">${t}</option>`).join("")}</select><button class="dy" title="EQ dynamique">DYN</button></div>`;
+  const main = el.querySelector(".main"), dyn = el.querySelector(".dynk");
+  main.append(knob(`b${i}freq`, "HZ", shHz, {band: i}), knob(`b${i}gain`, "DB", shDb, {band: i}), knob(`b${i}q`, "Q", v => v.toFixed(2), {band: i, def: 1}));
+  dyn.append(knob(`b${i}range`, "PLAGE", shDb, {band: i, def: -6}), knob(`b${i}thr`, "SEUIL", v => v.toFixed(0), {band: i, def: -24}), knob(`b${i}rel`, "REL MS", v => v.toFixed(0), {band: i, def: 120}));
+  el.querySelector(".pw").onclick = () => toggle(`b${i}on`);
+  el.querySelector(".sl").onclick = () => soloBand(i);
+  el.querySelector(".ty").onchange = e => { setParam(`b${i}type`, +e.target.value); history.commit(); };
+  el.querySelector(".md").onchange = e => { setParam(`b${i}mode`, +e.target.value); history.commit(); };
+  let showDyn = false;
+  el.querySelector(".dy").onclick = () => { if (P[`b${i}dyn`] < .5) { setParam(`b${i}dyn`, 1); history.commit(); showDyn = true; } else showDyn = !showDyn; upd(); };
+  el.querySelector(".dy").oncontextmenu = e => { e.preventDefault(); setParam(`b${i}dyn`, 0); history.commit(); showDyn = false; upd(); };
+  el.querySelector(".dy").title = "Clic : régler l'EQ dynamique · clic droit : le couper";
+  el.onpointerdown = () => selectBand(i);
+  el.oncontextmenu = e => { if (e.target.tagName !== "SELECT" && !e.target.closest(".dy")) { e.preventDefault(); menu(e, i); } };
+  const upd = () => { el.querySelector(".pw").classList.toggle("on", P[`b${i}on`] > .5); el.querySelector(".sl").classList.toggle("on", P[`b${i}solo`] > .5);
+    el.classList.toggle("off", !(P[`b${i}on`] > .5)); el.querySelector(".ty").value = Math.round(P[`b${i}type`]); el.querySelector(".md").value = Math.round(P[`b${i}mode`]);
+    const d = P[`b${i}dyn`] > .5; el.querySelector(".dy").classList.toggle("on", d); main.style.display = showDyn && d ? "none" : ""; dyn.style.display = showDyn && d ? "" : "none"; };
+  PANELS[i] = upd; upd(); return el;
+}
+function buildBands() {
+  const host = $("#bands"); host.innerHTML = ""; for (const k in PANELS) delete PANELS[k];
+  const u = used(); first = clamp(first, 0, Math.max(0, u.length - 7));
+  u.slice(first, first + 7).forEach(i => host.appendChild(bandPanel(i)));
+  $("#scrollL").disabled = first === 0; $("#scrollR").disabled = first + 7 >= u.length;
+  $("#scrollL").style.opacity = first === 0 ? .35 : 1; $("#scrollR").style.opacity = first + 7 >= u.length ? .35 : 1;
+  $("#addBtn").textContent = `+ BAND (${u.length}/24)`; selectBand(sel); dirty();
+}
+function scrollTo(i) { const u = used(), k = u.indexOf(i); if (k < first || k >= first + 7) { first = clamp(k - 3, 0, Math.max(0, u.length - 7)); buildBands(); } }
+// ---------------------------------------------------------------- historique, A/B, copier/coller, presets
+const snapshot = () => Object.assign({}, P);
+const history = { st: [], pos: -1, t: 0, touched: false,
+  touch() { this.touched = true; },
+  commit() { clearTimeout(this.t); this.t = setTimeout(() => { if (!this.touched && this.pos >= 0) return; this.touched = false; this.st = this.st.slice(0, this.pos + 1); this.st.push(snapshot()); if (this.st.length > 100) this.st.shift(); this.pos = this.st.length - 1; }, 250); },
+  go(d) { const p = this.pos + d; if (p < 0 || p >= this.st.length) return; this.pos = p; applyAll(this.st[p]); } };
+function applyAll(s) { const o = {}; for (const k in s) if (P[k] !== s[k]) o[k] = s[k]; setMany(o); buildBands(); refreshAll(); }
+let clip = null;
+function copyBand() { if (typeof sel !== "number") return; clip = {}; FIELDS.forEach(f => { if (f !== "use" && f !== "solo") clip[f] = P[`b${sel}${f}`]; }); toast(`Bande ${sel} copiée`); }
+function pasteBand() { if (!clip || typeof sel !== "number") return; const o = {}; for (const f in clip) o[`b${sel}${f}`] = clip[f]; setMany(o); history.commit(); buildBands(); refreshAll(); toast(`Collé sur la bande ${sel}`); }
+function setAB(slot) {
+  if (slot === ui.ab) return; ui[ui.ab] = snapshot(); ui.ab = slot;
+  if (ui[slot]) applyAll(ui[slot]); else ui[slot] = snapshot();
+  saveUi(); document.querySelectorAll("#ab button").forEach(b => b.classList.toggle("on", b.dataset.ab === ui.ab)); toast("Réglage " + slot);
+}
+function bandsPreset(cuts, bands) {   // bands: [type, freq, gain, q, {dyn...}]
+  const o = {lcOn: cuts.lc ? 1 : 0, lcFreq: cuts.lc || 32, lcSlope: 3, hcOn: cuts.hc ? 1 : 0, hcFreq: cuts.hc || 18000, hcSlope: 3, out: 0, autoGain: 0};
+  for (let i = 1; i <= NB; i++) { const b = bands[i - 1]; Object.assign(o, {[`b${i}use`]: b ? 1 : 0, [`b${i}on`]: 1, [`b${i}type`]: b ? b[0] : 0, [`b${i}freq`]: b ? b[1] : (DEFF[i - 1] || 1000), [`b${i}gain`]: b ? b[2] : 0, [`b${i}q`]: b ? b[3] : 1,
+    [`b${i}mode`]: b && b[4] && b[4].mode || 0, [`b${i}dyn`]: b && b[4] && b[4].dyn ? 1 : 0, [`b${i}range`]: b && b[4] && b[4].range || -6, [`b${i}thr`]: b && b[4] && b[4].thr || -24, [`b${i}att`]: 10, [`b${i}rel`]: 120, [`b${i}solo`]: 0}); }
+  return o;
+}
+const FLAT = DEFF.map(f => [0, f, 0, 1]);
+const FACTORY = {
+  "Default": bandsPreset({}, FLAT),
+  "Voix claire": bandsPreset({lc: 90}, [[1, 120, -1.5, .7], [0, 250, -2.5, 1.2], [0, 500, -1, 1], [0, 1200, 0, 1], [0, 3200, 2.5, .9], [0, 6500, 0, 2, {dyn: 1, range: -5, thr: -30}], [2, 11000, 3, .7]]),
+  "Voix chaude": bandsPreset({lc: 70, hc: 17000}, [[1, 150, 2, .7], [0, 320, -1.5, 1.4], [0, 800, 0, 1], [0, 2000, -1, 1.2], [0, 3500, 1.5, 1], [0, 6000, 0, 1], [2, 10000, 1, .7]]),
+  "Rap / voix lead": bandsPreset({lc: 100}, [[0, 180, -1, 1], [0, 300, -3, 1.6], [0, 600, 0, 1], [0, 1500, 1, 1], [0, 4000, 3, 1.1], [0, 7000, 0, 2.5, {dyn: 1, range: -6, thr: -28}], [2, 12000, 3.5, .7]]),
+  "Podcast": bandsPreset({lc: 80, hc: 16000}, [[1, 110, 1.5, .7], [0, 220, -2, 1.3], [0, 450, -1, 1], [0, 1000, 0, 1], [0, 2800, 2, 1], [0, 5500, 0, 2, {dyn: 1, range: -4, thr: -30}], [2, 10000, 1.5, .7]]),
+  "Chœurs aérés": bandsPreset({lc: 150}, [[1, 200, -2, .7], [0, 400, -2, 1], [0, 900, 0, 1], [0, 2000, 0, 1], [0, 4500, 1, 1], [0, 8000, 0, 1], [2, 12000, 5, .7, {mode: 2}]]),
+  "Dé-esseur doux": bandsPreset({}, [[0, 80, 0, 1], [0, 200, 0, 1], [0, 500, 0, 1], [0, 1000, 0, 1], [0, 2500, 0, 1], [0, 6500, 0, 3, {dyn: 1, range: -8, thr: -32}], [0, 12000, 0, 1]]),
+  "Enlever la boue": bandsPreset({lc: 60}, [[0, 80, 0, 1], [0, 250, -4, 1.4], [0, 450, -2, 1.2], [0, 1000, 0, 1], [0, 2500, 0, 1], [0, 6000, 0, 1], [0, 12000, 0, 1]]),
+  "Air 12k": bandsPreset({}, [[0, 80, 0, 1], [0, 200, 0, 1], [0, 500, 0, 1], [0, 1000, 0, 1], [0, 2500, 0, 1], [0, 6000, 0, 1], [2, 12000, 4, .7]]),
+  "Téléphone": bandsPreset({lc: 400, hc: 3400}, [[0, 80, 0, 1], [0, 200, 0, 1], [0, 500, 0, 1], [0, 1100, 4, 1.4], [0, 2500, 2, 1], [0, 6000, 0, 1], [0, 12000, 0, 1]]),
+  "Mix Bus EQ": bandsPreset({lc: 25}, [[1, 60, 1, .7], [0, 210, -1, 1.2], [0, 560, .5, .9], [0, 1100, -.5, 1.4], [0, 2400, .5, 1], [0, 5600, -.5, 1.3], [2, 10200, 1.5, .7]]),
+  "Mid/Side : voix au centre": bandsPreset({lc: 30}, [[0, 80, 0, 1], [0, 300, -2, 1, {mode: 2}], [0, 600, 0, 1], [0, 2500, 2, .8, {mode: 1}], [0, 4000, 0, 1], [0, 6000, 0, 1], [2, 11000, 2, .7, {mode: 2}]]),
+};
+let USER = [];
+async function fillPresets() { USER = NATIVE ? (await call("listPresets")) || [] : [];
+  const s = $("#preset"); s.innerHTML = ""; const g1 = document.createElement("optgroup"); g1.label = "Room Labs Audio"; Object.keys(FACTORY).forEach(n => g1.appendChild(new Option(n, "f:" + n))); s.appendChild(g1);
+  if (USER.length) { const g2 = document.createElement("optgroup"); g2.label = "Mes presets"; USER.forEach(n => g2.appendChild(new Option(n, "u:" + n))); s.appendChild(g2); }
+  s.value = ui.preset || "f:Default"; }
+async function loadPreset(v) { let o = null; if (v.startsWith("f:")) o = FACTORY[v.slice(2)]; else if (NATIVE) o = await call("loadPreset", v.slice(2)); if (!o) return;
+  ui.preset = v; saveUi(); applyAll(Object.assign({}, o, {bypass: P.bypass})); history.commit(); toast(v.slice(2)); }
+$("#preset").onchange = e => loadPreset(e.target.value);
+const stepPreset = d => { const s = $("#preset"), n = s.options.length; s.selectedIndex = (s.selectedIndex + d + n) % n; loadPreset(s.value); };
+$("#pPrev").onclick = () => stepPreset(-1); $("#pNext").onclick = () => stepPreset(1);
+$("#pSave").onclick = async () => { const name = prompt("Nom du preset :", "Mon preset"); if (!name) return; if (!NATIVE) { toast("Disponible dans le plugin"); return; }
+  const o = snapshot(); delete o.bypass; const saved = await call("savePreset", name, o); ui.preset = "u:" + saved; saveUi(); await fillPresets(); toast("Preset enregistré : " + saved); };
+// ---------------------------------------------------------------- vue rack
+const rackCv = $("#rackCv"); const RK = {multicolor: {cv: [322, 24, 524, 128], byp: [932, 117, 120, 43], open: [100, 36, 200, 92]}, industrial: {cv: [362, 36, 448, 126], byp: [1017, 75, 88, 53], open: [80, 78, 230, 62]}};
+function layoutRack() { const r = RK[ui.design] || RK.multicolor, box = (el, a) => Object.assign(el.style, {left: a[0] + "px", top: a[1] + "px", width: a[2] + "px", height: a[3] + "px"});
+  box(rackCv, r.cv); box($("#rkByp"), r.byp); box($("#rkOpen"), r.open); $("#rack").style.backgroundImage = `url(${IMG[ui.design === "industrial" ? "rack_indus" : "rack_multi"]})`; }
+function drawRack() {
+  const dpr = devicePixelRatio || 1, w = rackCv.clientWidth, h = rackCv.clientHeight; if (!w) return;
+  if (rackCv.width !== Math.round(w * dpr)) { rackCv.width = Math.round(w * dpr); rackCv.height = Math.round(h * dpr); }
+  const c = rackCv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#0c1116"; c.beginPath(); c.roundRect(0, 0, w, h, 8); c.fill();
+  const X = hz => 6 + (w - 12) * Math.log(hz / 20) / Math.log(1000), Y = db => h / 2 - db / 18 * (h / 2 - 8);
+  if (spec.post) { c.beginPath(); c.moveTo(6, h); spec.post.forEach((v, k) => c.lineTo(X(20 * Math.pow(1000, (k + .5) / 240)), 4 + (h - 8) * Math.min(1, -(v + 4) / 86))); c.lineTo(w - 6, h); c.fillStyle = "rgba(47,224,240,.35)"; c.fill(); }
+  const coefs = []; for (const i of used()) if (P[`b${i}on`] > .5) coefs.push(...bandCoefs(i, true));
+  if (P.lcOn > .5) coefs.push(...cut(true, RATE, P.lcFreq, SLOPES[Math.round(P.lcSlope)])); if (P.hcOn > .5) coefs.push(...cut(false, RATE, P.hcFreq, SLOPES[Math.round(P.hcSlope)]));
+  c.beginPath(); for (let k = 0; k <= 160; k++) { const hz = 20 * Math.pow(1000, k / 160); let d = 0; for (const q of coefs) d += magDb(q, RATE, hz); k ? c.lineTo(X(hz), Y(clamp(d, -18, 18))) : c.moveTo(X(hz), Y(clamp(d, -18, 18))); }
+  c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+  for (const i of used()) { c.beginPath(); c.arc(X(P[`b${i}freq`]), Y(clamp(P[`b${i}gain`], -18, 18)), 5, 0, 7); c.fillStyle = bandCol(i); c.fill(); }
+  $("#rkByp").classList.toggle("on", P.bypass > .5);
+}
+$("#rackBtn").onclick = () => { ui.rack = true; saveUi(); applyView(); };
+$("#rkOpen").onclick = () => { ui.rack = false; saveUi(); applyView(); };
+$("#rkByp").onclick = () => toggle("bypass");
+function applyView() { document.body.classList.toggle("rackmode", !!ui.rack); layoutRack(); fit(); }
+// ---------------------------------------------------------------- rafraîchissement
+function refreshAll() { for (const k in KN) KN[k](); for (const k in PANELS) PANELS[k](); for (const k in CUTS) CUTS[k]();
+  $("#byp").classList.toggle("on", P.bypass > .5); $("#autoBtn").classList.toggle("on", P.autoGain > .5); dirty(); }
+function saveUi() { call("setUi", ui); }
+function applyDesign() { document.body.className = ui.design + (ui.rack ? " rackmode" : ""); $("#design").value = ui.design; $("#logo").src = IMG[ui.design === "industrial" ? "logo_indus" : "logo_multi"]; layoutRack(); dirty(); }
+$("#design").onchange = e => { ui.design = e.target.value; saveUi(); call("setPref", "design", ui.design); applyDesign(); };
+document.querySelectorAll("[data-an]").forEach(b => b.onclick = () => { ui.an = b.dataset.an; saveUi(); document.querySelectorAll("[data-an]").forEach(x => x.classList.toggle("on", x.dataset.an === ui.an)); dirty(); });
+$("#hold").onclick = () => { held = held ? null : {pre: spec.pre && spec.pre.slice(), post: spec.post && spec.post.slice()}; $("#hold").classList.toggle("on", !!held); };
+$("#range").onchange = () => { ui.range = +$("#range").value; saveUi(); dirty(); };
+document.querySelectorAll("#ab button").forEach(b => b.onclick = () => setAB(b.dataset.ab));
+$("#copy").onclick = copyBand; $("#paste").onclick = pasteBand;
+$("#undo").onclick = () => history.go(-1); $("#redo").onclick = () => history.go(1);
+$("#byp").onclick = () => toggle("bypass"); $("#autoBtn").onclick = () => toggle("autoGain");
+$("#addBtn").onclick = () => addBand(); $("#scrollL").onclick = () => { first -= 7; buildBands(); }; $("#scrollR").onclick = () => { first += 7; buildBands(); };
+$("#setBtn").onclick = () => $("#settings").classList.add("show"); $("#infoBtn").onclick = () => $("#info").classList.add("show");
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".modal").classList.remove("show"));
+document.querySelectorAll(".modal").forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove("show"); });
+$("#sFft").onchange = e => call("setPref", "fft", +e.target.value);
+$("#sZoom").onchange = e => { prefs.zoom = +e.target.value; call("setPref", "zoom", prefs.zoom); fit(); };
+let big = false; $("#full").onclick = () => { big = !big; const z = big ? 150 : 100; $("#sZoom").value = z; call("setPref", "zoom", z); fit(); };
+window.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); history.go(e.shiftKey ? 1 : -1); } if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); history.go(1); }
+  if ((e.ctrlKey || e.metaKey) && k === "c") copyBand(); if ((e.ctrlKey || e.metaKey) && k === "v") pasteBand();
+  if ((k === "delete" || k === "backspace") && typeof sel === "number") removeBand(sel); if (e.key === "Escape") { document.querySelectorAll(".modal").forEach(m => m.classList.remove("show")); $("#ctx").style.display = "none"; } });
+function fit() { const W = ui.rack ? 1200 : 1280, H = ui.rack ? 197 : 720, s = Math.min(innerWidth / W, innerHeight / H); $("#app").style.transform = `scale(${s})`; }
+addEventListener("resize", fit);
+// analyseur : moyenne et retombée côté interface
+function onFb(f) {
+  fb = f; const avg = +$("#sAvg").value, fall = +$("#sFall").value / 30;
+  for (const k of ["pre", "post"]) { const a = f[k]; if (!a) continue; if (!spec[k]) spec[k] = a.slice(); else for (let i = 0; i < a.length; i++) { const cur = spec[k][i]; spec[k][i] = a[i] > cur ? cur * avg + a[i] * (1 - avg) : Math.max(a[i], cur - fall * 3); } }
+  const lv = v => Math.min(1, Math.max(0, (20 * Math.log10(v + 1e-6) + 60) / 66)) * 100 + "%";
+  $("#mL").style.height = lv(f.pl); $("#mR").style.height = lv(f.pr);
+  $("#status").textContent = (P.autoGain > .5 ? `Gain auto ${fmtDb(f.auto || 0)} · ` : "") + `Latence 0 ms · ${used().length} bandes` + (P.bypass > .5 ? " · BYPASS" : "");
+  dirty();
+}
+function loop() { if (needDraw) { needDraw = false; if (ui.rack) drawRack(); else draw(); } requestAnimationFrame(loop); }
+// ---------------------------------------------------------------- démarrage
+async function start() {
+  let st;
+  if (NATIVE) { st = await call("getState");
+    window.__JUCE__.backend.addEventListener("params", o => { let structural = false; for (const k in o) { if (/use$/.test(k) && P[k] !== o[k]) structural = true; setParam(k, o[k], true); } if (structural) buildBands(); refreshAll(); });
+    window.__JUCE__.backend.addEventListener("fb", onFb);
+  } else {
+    st = {params: Object.assign({lcFreq: 32, lcSlope: 3, hcFreq: 18000, hcSlope: 3, out: 0, autoGain: 0, bypass: 0}, FACTORY["Voix claire"]), rate: 48000, ui: null};
+    st.params.lcOn = 1; st.params.hcOn = 1;
+    setInterval(() => { const t = Date.now() / 900, mk = off => Array.from({length: 240}, (_, k) => -28 - k * .13 + 9 * Math.sin(k * .21 + t + off) + 6 * Math.sin(k * .05 - t) - Math.random() * 6);
+      onFb({pre: mk(0), post: mk(.3), pl: .3, pr: .28, auto: 0, dyn: Array(24).fill(0).map((_, i) => i === 5 ? -3 * Math.abs(Math.sin(t)) : 0)}); }, 60);
+  }
+  P = Object.assign({}, st.params); RATE = st.rate || 48000;
+  ui = Object.assign({design: prefs.design || "multicolor", ab: "A", an: "post", rack: false, range: 18}, st.ui || {});
+  $("#range").value = ui.range; document.querySelectorAll("[data-an]").forEach(x => x.classList.toggle("on", x.dataset.an === ui.an));
+  document.querySelectorAll("#ab button").forEach(b => b.classList.toggle("on", b.dataset.ab === ui.ab));
+  cutPanel($("#lcP"), "lc", "LOW CUT"); cutPanel($("#hcP"), "hc", "HIGH CUT");
+  const ok = $("#outKnob"); const k = knob("out", "", fmtDb, {color: "var(--acc)"}); k.style.width = "56px"; k.querySelector("input").style.fontSize = "10px"; ok.appendChild(k);
+  sel = used()[0] || "lc"; buildBands(); applyDesign(); applyView(); refreshAll(); await fillPresets();
+  history.st = [snapshot()]; history.pos = 0;
+  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "EQ7", version: init("version") || ""});
+  requestAnimationFrame(loop);
+}
+start();
+</script></body></html>

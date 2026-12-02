@@ -1,0 +1,28 @@
+EQ7 — Room Labs Audio
+Égaliseur pour le traitement vocal et le mixage
+
+Ce qui est installé
+- Windows : plugin VST3 (C:\Program Files\Common Files\VST3\EQ7.vst3) et application autonome.
+- Mac : plugin Audio Unit et VST3, application autonome dans Applications.
+
+Premiers pas
+- Ajoute EQ7 sur une piste (FL Studio : Mixer > slot > EQ7 ; Ableton, Studio One, Logic : effets audio).
+- Le son sort au même niveau qu'il entre (0 dB) tant que tu ne touches à rien.
+
+Interface
+- Graphe : glisse un point pour changer la fréquence et le gain (Maj = réglage fin), molette = Q,
+  double-clic sur le fond = nouvelle bande, double-clic sur un point = activer / couper,
+  clic droit = type, canal (Stéréo, Mid, Side, Gauche, Droite), solo, EQ dynamique, supprimer.
+- LOW CUT et HIGH CUT : pentes de 6 à 48 dB/oct.
+- 7 bandes au départ, « + BAND » jusqu'à 24.
+- DYN : EQ dynamique (la bande n'agit que quand le signal dépasse le seuil), idéal pour les sifflantes.
+- Analyseur PRE / POST / LES DEUX, HOLD pour figer.
+- A / B pour comparer deux réglages, annuler / rétablir (Ctrl+Z / Ctrl+Y), copier / coller une bande.
+- AUTO : gain automatique pour comparer à volume égal.
+- DESIGN : Multicolor ou Industrial. Bouton ▭ : vue module rack.
+- Presets : menu PRESET ; les tiens sont dans Documents\Room Labs Audio\EQ7\Presets.
+
+Licence : bouton « i » (activation en ligne ou par fichier, statut, désactivation de l'ordinateur).
+
+https://roomlabsaudio.com/ — https://roomlabsaudio.com/plugins
+© 2026 Room Labs Audio — ℗ 2026 Room Labs Audio
