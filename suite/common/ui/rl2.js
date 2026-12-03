@@ -27,7 +27,7 @@ const RL2 = (() => {
   const toN = (id, v) => { const [a, b, , sk] = R(id); const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return sk && sk !== 1 ? Math.pow(x, sk) : x; };
   const fromN = (id, n) => { const [a, b, , sk] = R(id); n = Math.min(1, Math.max(0, n)); return a + (b - a) * (sk && sk !== 1 ? Math.pow(n, 1 / sk) : n); };
   const A = name => (window.RL_ASSETS && window.RL_ASSETS[name]) || name;
-  const VIEWS = () => [["signature", st.layout.signature, "full", "Signature"], ["studio", "studio_noir", "full", "Studio noir"], ["pocket", "pocket_blanc", "pocket", "Pocket blanc"]];
+  const VIEWS = () => st.layout.views || [["signature", st.layout.signature, "full", "Signature"], ["studio", "studio_noir", "full", "Studio noir"], ["pocket", "pocket_blanc", "pocket", "Pocket blanc"]];
   const cur = () => VIEWS().find(v => v[0] === st.view) || VIEWS()[0];
   const img = (part) => A(`k2_${cur()[1]}_${part}.webp`);
   let scale = 1;
@@ -206,7 +206,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     if (H.brand) text({ x: H.brand[0], y: H.brand[1], html: "ROOM LABS AUDIO", cls: "brand" });
     text({ x: H.title[0], y: H.title[1], html: L.title, cls: "title" + (kind === "pocket" ? " sm" : "") }).style.fontSize = (H.titleSize || 30) + "px";
     const tb = place(el("div", "p tb"), H.tools[0], H.tools[1]);
-    const vb = el("button", "vbtn", `<i></i>${cur()[3]}`); vb.dataset.tip = "Vue : Signature → Studio noir → Pocket blanc (le son ne change pas)"; vb.onclick = nextView;
+    const vb = el("button", "vbtn", `<i></i>${cur()[3]}`); vb.dataset.tip = "Vue : " + VIEWS().map(v => v[3]).join(" → ") + " (le son ne change pas)"; vb.onclick = nextView;
     const ib = el("button", "vbtn ic", "i"); ib.dataset.tip = "Aide, licence et à propos"; ib.onclick = () => $("#about").classList.toggle("on");
     const zb = el("button", "vbtn ic", "⤢"); zb.dataset.tip = "Taille de la fenêtre";
     zb.onclick = () => menu(zb, ["80 %", "100 %", "125 %", "150 %", "200 %"], -1, i => api("setPref", "zoom", [80, 100, 125, 150, 200][i]), "TAILLE");
@@ -221,7 +221,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     for (const k in st.watchers) st.watchers[k].forEach(f => f(P(k)));
     fit();
   }
-  const api2 = { knob, button, screen, vu, text, P, set, menu, css: n => getComputedStyle($("#stage")).getPropertyValue(n).trim(), view: () => st.view };
+  const api2 = { knob, button, screen, vu, text, P, set, menu, watch, rerender: () => render(), fin: () => cur()[1], img, css: n => getComputedStyle($("#stage")).getPropertyValue(n).trim(), view: () => st.view };
 
   async function start(layout) {
     st.layout = layout;
@@ -231,7 +231,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     if (!NATIVE) st.mock = layout.mock;
     const prefs = init0("prefs") || {};
     const q = new URLSearchParams(location.search).get("view");
-    st.view = q || prefs.view || "signature";                 // nouvelle instance : Signature
+    st.view = q || prefs.view || VIEWS()[0][0]; if (!VIEWS().some(v => v[0] === st.view)) st.view = VIEWS()[0][0];                 // nouvelle instance : Signature
     setView(st.view, false);
     const onFb = f => { st.last = f; st.screens.forEach(sc => sc.draw(f)); };
     if (NATIVE) {

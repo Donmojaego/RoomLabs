@@ -21,4 +21,11 @@ for fin in FIN:
         dst = OUT / f"k2_{fin}_{name}.webp"
         im.save(dst, "WEBP", quality=88 if name.startswith("fond") else 92, method=6)
         tot += dst.stat().st_size
+    rk = KIT / "assets" / "room_rack" / fin            # Room Rack : bandeau 1920x224 + onglets 512x208
+    for name, sz in {"bandeau": None, "onglet_off": (320, 130), "onglet_hover": (320, 130), "onglet_on": (320, 130)}.items():
+        src = rk / f"{name}.png"
+        if not src.exists(): continue
+        im = Image.open(src)
+        if sz: im = im.resize(sz, Image.LANCZOS)
+        dst = OUT / f"k2_{fin}_{name}.webp"; im.save(dst, "WEBP", quality=90, method=6); tot += dst.stat().st_size
 print(f"{len(list(OUT.glob('*.webp')))} fichiers, {tot / 1e6:.1f} Mo")
