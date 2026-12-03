@@ -14,6 +14,9 @@ En attente :
 2. Test dans FL Studio et sur Mac M1 (son, glide, animation, 5 instances, F2).
 3. Tenues : 3 poses par tenue supplémentaire (même cadrage, même échelle).
 
+## v0.3.1 (03/12/2026)
+- Vues de dos de Cinéa et Nova : un preset sur deux les montre de dos (mémorisé dans le projet).
+
 ## v0.3.0 (03/12/2026)
 - Chaque preset choisit sa danseuse : Sub = Ceylon, Bass = Emi, Moog = Léa, 808 = Ambre, 808 modernes et « Trap Maison » = Cinéa, Samples = Nova (changer de modèle change aussi la danseuse).
 - Noms : Émeraude → Emi, Platine → Léa, Sienna → Cinéa.

@@ -1,0 +1,39 @@
+AFRICAN RIDDIM — INDEX DES 33 FAMILLES D’INSTRUMENTS
+
+33 PNG indépendants pour les 33 familles demandées, qui couvrent 45 instruments. Chaque fichier porte un nom numéroté; les fichiers de groupe montrent plusieurs variantes dans une même illustration. Fond transparent, orientation portrait.
+
+01. 01_Vuvuzela.png — Vuvuzela
+02. 02_Qraqeb.png — Qraqeb — paire de crotales métalliques du Maroc
+03. 03_Sitar.png — Sitar
+04. 04_Flute_de_pan_Nyanga.png — Flûte de Pan nyanga — Mozambique
+05. 05_Guitare_electrique_claire.png — Guitare électrique claire
+06. 06_Log_Drum_Amapiano_3.png — Log drum amapiano — groupe de 3 instruments
+07. 07_Piano_electrique_Synthe.png — Piano électrique / synthé — coupé-décalé et piano électrique
+08. 08_Orgue_Afrobeat.png — Orgue afrobeat
+09. 09_Synthe_Lead.png — Synthé lead
+10. 10_Cuivres_Synthe.png — Cuivres synthé
+11. 11_Basse_Synthe.png — Basse synthé
+12. 12_Basse_electrique.png — Basse électrique
+13. 13_Djembe_2.png — Djembé — groupe de 2
+14. 14_Trompette_2.png — Trompette — groupe de 2
+15. 15_Kalimba_Ilimba_3.png — Kalimba / ilimba — groupe de 3
+16. 16_Nyunga_Nyunga.png — Nyunga nyunga
+17. 17_Tambour_a_fente.png — Tambour à fente (slit drum)
+18. 18_Darbouka_2.png — Darbouka — groupe de 2
+19. 19_Bendir.png — Bendir
+20. 20_Congas_Bongos_Cajon.png — Congas, bongos et cajón
+21. 21_Saxophone_tenor_2.png — Saxophone ténor — groupe de 2
+22. 22_Marimba_2.png — Marimba — groupe de 2
+23. 23_Shakers_Cabasa_Maracas_2.png — Shakers, cabasa et maracas
+24. 24_Guitare_acoustique.png — Guitare acoustique
+25. 25_Ukulele.png — Ukulélé
+26. 26_Udu.png — Udu
+27. 27_Flute.png — Flûte
+28. 28_Tabla.png — Tabla
+29. 29_Basse_808.png — Basse 808
+30. 30_Synthe_OneShots.png — Synthé one-shots
+31. 31_Steel_Drum.png — Steel drum
+32. 32_Petites_Percussions.png — Petites percussions
+33. 33_Clavier_Accords.png — Clavier (accords)
+
+Note : les correspondances par pays/famille sont des repères pour la banque de sons; elles ne signifient pas que ces instruments sont exclusifs à un seul pays. Les représentations sont des illustrations de référence, à vérifier si une précision organologique est requise.

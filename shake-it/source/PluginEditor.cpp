@@ -128,7 +128,7 @@ ShakeItEditor::ShakeItEditor (ShakeItProcessor& p)
             const auto key = a[0].toString();
             prefs->file().setValue (key, a[1]);                 // préférence globale (nouveaux projets)
             prefs->file().saveIfNeeded();
-            static const juce::StringArray perProject { "theme", "zoom", "visual", "outfit", "outfitLock", "anim" };
+            static const juce::StringArray perProject { "theme", "zoom", "visual", "outfit", "outfitLock", "anim", "dos" };
             if (perProject.contains (key)) proc.setProjectUi (key, a[1]);   // et mémorisée dans le projet
             if (key == "zoom") applyZoom ((int) a[1]);
             done ({});

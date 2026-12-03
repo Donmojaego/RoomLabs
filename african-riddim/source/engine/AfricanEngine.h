@@ -74,7 +74,7 @@ public:
     void process (float* outL, float* outR, int n);
     Feedback fb;
     static float calibrationDb (int instrument);         // gain de calibration (presets au même niveau)
-    static constexpr float kMasterTrimDb = -2.5f;        // 0.2 : sortie générale abaissée de 2,5 dB (après mixage et effets)
+    static constexpr float kMasterTrimDb = -4.5f;        // 0.2 : -2,5 dB ; 0.3 : encore -2 dB (après mixage et effets)
     void setMasterTrimDb (float db) { masterTrim = std::pow (10.f, db / 20.f); }   // tests : comparaison avec l'ancienne sortie
     // banques de samples : 0 = CC0 intégrée, 1 = banque de test installée à part (pointeurs valides tant que l'engine vit)
     void setSampleLib (int slot, const SampleLib* lib) { if (slot >= 0 && slot < 2) libs[(size_t) slot].store (lib); }

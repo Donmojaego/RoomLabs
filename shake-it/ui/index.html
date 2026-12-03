@@ -277,7 +277,11 @@ function dancerFor(p) {
   if (p && (/trap maison/i.test(p.name) || /modernes/i.test(p.section))) return 4;
   return 3;
 }
-function autoDancer(p) { if (prefs.outfitLock) return; const d = dancerFor(p); if (d !== (prefs.outfit | 0)) setPref("outfit", d); }
+function autoDancer(p) {
+  if (prefs.outfitLock) return; const d = dancerFor(p); if (d !== (prefs.outfit | 0)) setPref("outfit", d);
+  // face ou dos selon le preset (danseuses qui ont une vue de dos : Cinéa, Nova) : un preset sur deux est de dos
+  const dos = p ? presets.indexOf(p) % 2 === 1 : !!prefs.dos; if (dos !== !!prefs.dos) setPref("dos", dos);
+}
 function setParam(id, v, fromHost) {
   P[id] = v;
   if (knobs[id]) knobs[id].set(v);
@@ -455,7 +459,8 @@ const scene = (() => {
   // planches : 13 images côte à côte (debout, puis la boucle 01 à 12)
   // 0-1 : boucle de 12 images (+ pose debout) ; 2-5 : 3 poses (debout, basse, ouverte) déformées en temps réel
   const DANCERS = [{n: "ceylon", fw: 290, nf: 13}, {n: "emeraude", fw: 325, nf: 13}, {n: "platine", fw: 428, nf: 3}, {n: "ambre", fw: 400, nf: 3},
-                   {n: "sienna", fw: 525, nf: 3}, {n: "nova", fw: 464, nf: 3}].map((d, idx) => { const im = new Image(); im.src = `assets/dancer_${d.n}.webp`;
+                   {n: "sienna", fw: 525, nf: 3, dos: 1}, {n: "nova", fw: 464, nf: 3, dos: 1}].map((d, idx) => { const im = new Image(); im.src = `assets/dancer_${d.n}.webp`;
+    if (d.dos) { const bk = new Image(); bk.onload = () => { bk.ok = true; wake(); }; bk.src = `assets/dancer_${d.n}_dos.webp`; d.bk = bk; }   // vue de dos (0.3.1)
     im.onload = () => { d.ok = true; wake(); document.querySelectorAll(`.stg[data-d="${idx}"] i`).forEach(e => {
       const th = 46, w = th * d.fw / 600; e.style.top = "2px"; e.style.backgroundImage = `url(${im.src})`; e.style.backgroundSize = `${d.nf * w}px ${th}px`; e.style.width = w + "px"; e.style.height = th + "px"; e.style.marginLeft = -w / 2 + "px"; }); };
     d.im = im; return d; });
@@ -543,7 +548,8 @@ const scene = (() => {
       if (buf.width !== bw || buf.height !== bh) { buf.width = bw; buf.height = bh; }
       bg2.setTransform(1, 0, 0, 1, 0, 0); bg2.clearRect(0, 0, bw, bh);
       const f = s.phase * 12, i0 = Math.floor(f) % 12, i1 = (i0 + 1) % 12, a = f - Math.floor(f);
-      const put = (idx, alpha) => { if (alpha <= .004) return; bg2.globalAlpha = alpha; bg2.drawImage(D.im, idx * fw, 0, fw, FH, 0, 0, bw, bh); };
+      const IM = prefs.dos && D.bk && D.bk.ok ? D.bk : D.im;
+      const put = (idx, alpha) => { if (alpha <= .004) return; bg2.globalAlpha = alpha; bg2.drawImage(IM, idx * fw, 0, fw, FH, 0, 0, bw, bh); };
       if (D.nf === 3) {
         // 3 poses : debout au repos ; en jeu, la pose suit le rebond (basse / ouverte) avec un fondu court
         const fp = s.squat > .5 ? s.poseFrom : 0, tp = s.squat > .5 ? s.pose : 0;

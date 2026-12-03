@@ -3,7 +3,7 @@
 ;   iscc /DAppVersion=0.1.0 /DBuildDir=..\..\build\AfricanRiddim_artefacts\Release AfricanRiddim.iss
 
 #ifndef AppVersion
-  #define AppVersion "0.2.1"
+  #define AppVersion "0.3.0"
 #endif
 #ifndef BuildDir
   #define BuildDir "..\..\build\AfricanRiddim_artefacts\Release"

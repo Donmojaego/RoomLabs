@@ -1,4 +1,4 @@
-// Tests du moteur African Riddim : 106 instruments (synthèse + échantillons), justesse, niveaux calibrés, sortie −2,5 dB, stabilité, CPU.
+// Tests du moteur African Riddim : 106 instruments (synthèse + échantillons), justesse, niveaux calibrés, sortie −4,5 dB, stabilité, CPU.
 // Usage : EngineTest [rapport.md] [--bank fichier.afrb]… [--calibrate calibration.inc]
 // La banque CC0 (bank/cc0.afrb) est chargée si elle est présente ; la banque de test seulement si on la donne.
 #include "engine/AfricanEngine.h"
@@ -123,7 +123,7 @@ int main (int argc, char** argv)
         if (std::abs (lv[(size_t) i] - tgt) <= 2.0) ++near; else if (atCap && lv[(size_t) i] < tgt) ++capped;
         if (std::getenv ("AFR_LEVELS")) std::printf ("   %3d %-40s %6.1f dB RMS  crête %6.1f dBFS\n", i, kInst[i].name, lv[(size_t) i], 20 * std::log10 (pk[(size_t) i] + 1e-12));
     }
-    line (near + capped >= nAvail * 95 / 100 && hi - tgt < 3.0, F ("niveaux calibrés : %d/%d instruments à ±2 dB de la cible (%.1f dB RMS après le master −2,5 dB) et %d percussions sèches à leur crête maximale (-5,5 dBFS) ; extrêmes %s %.1f dB et %s %.1f dB", near, nAvail, tgt, capped, kInst[lowI].name, lo, kInst[hiI].name, hi));
+    line (near + capped >= nAvail * 95 / 100 && hi - tgt < 3.0, F ("niveaux calibrés : %d/%d instruments à ±2 dB de la cible (%.1f dB RMS après le master −4,5 dB) et %d percussions sèches à leur crête maximale (-5,5 dBFS) ; extrêmes %s %.1f dB et %s %.1f dB", near, nAvail, tgt, capped, kInst[lowI].name, lo, kInst[hiI].name, hi));
     line (stableOk == nAvail && worstPk < 1.0, F ("%d instruments : aucun NaN, crête max %.2f (volume 0 dB, une note à mi-force)", nAvail, worstPk));
     // sortie générale : −2,5 dB par rapport à la version précédente, appliqué une seule fois
     {
@@ -136,7 +136,7 @@ int main (int argc, char** argv)
             std::vector<float> z (4096); a.process (z.data(), z.data(), 4096); b.process (z.data(), z.data(), 4096);   // volume stabilisé
             auto oa = play (a, 62, 0.6f, sr, 0.5, 1.0), ob = play (b, 62, 0.6f, sr, 0.5, 1.0);   // sous le seuil du limiteur de sécurité
             double ea = 0, eb = 0; for (size_t k = 0; k < oa.l.size(); ++k) { ea += (double) oa.l[k] * oa.l[k] + (double) oa.r[k] * oa.r[k]; eb += (double) ob.l[k] * ob.l[k] + (double) ob.r[k] * ob.r[k]; }
-            const double d = 10 * std::log10 (ea / eb); worst = std::max (worst, std::abs (d + 2.5)); ++cnt;
+            const double d = 10 * std::log10 (ea / eb); worst = std::max (worst, std::abs (d - Engine::kMasterTrimDb)); ++cnt;
             // rechargement des réglages (setParams répété, comme un changement de preset) : pas de 2e atténuation
             a.setParams (p); a.setParams (p);
         }
@@ -146,7 +146,7 @@ int main (int argc, char** argv)
         auto oc = play (c, 62, 0.6f, sr, 0.5, 1.0), od = play (d, 62, 0.6f, sr, 0.5, 1.0);
         double ec = 0, ed = 0; for (size_t k = 0; k < oc.l.size(); ++k) { ec += (double) oc.l[k] * oc.l[k]; ed += (double) od.l[k] * od.l[k]; }
         const double dd = 10 * std::log10 (ec / ed);
-        line (worst < 0.05 && std::abs (dd + 2.5) < 0.05, F ("sortie générale : %.2f dB par rapport à la version 0.1 (même note, même preset, même volume ; %d instruments, écart max %.3f dB), une seule fois après rechargement du preset", dd, cnt, worst));
+        line (worst < 0.05 && std::abs (dd - Engine::kMasterTrimDb) < 0.05, F ("sortie générale : %.2f dB par rapport à la version 0.1 (même note, même preset, même volume ; %d instruments, écart max %.3f dB), une seule fois après rechargement du preset", dd, cnt, worst));
     }
     // justesse des instruments à hauteur définie (do central, la 440, quelques notes)
     {

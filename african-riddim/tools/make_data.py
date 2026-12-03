@@ -9,10 +9,12 @@ src = open(os.path.join(ROOT, "source", "engine", "Instruments.h"), encoding="ut
 rows = re.findall(r'^ \{ "([^"]+)", "([^"]+)", "([^"]+)", Cat::(\w+), Model::(\w+)', src, re.M)
 idx = {r[0]: k for k, r in enumerate(rows)}
 CATN = {"Cordes": "Cordes", "Percussions": "Percussions", "Lamellophones": "Lamellophones", "Vents": "Vents", "Claviers": "Claviers"}
+# illustrations 54..86 : les 33 familles fournies le 03/12 (assets_src/03_Instruments_33_Familles, même ordre)
+FAMIMG = {f: 54 + i for i, f in enumerate(['vuvu', 'qraqeb', 'sitar', 'nyanga', 'gtr_el', 'logdrum', 'piano_cd', 'orgue', 'lead', 'brass_syn', 'bass_syn', 'bass_el', 'djembe_syn', 'trumpet_syn', 'kal_ke', 'nyunga', 'slit', 'darbuka_s', 'bendir_s', 'conga_s', 'sax_s', 'marimba_s', 'shaker_s', 'gtr_ac_t', 'uke_t', 'udu_t', 'flute_t', 'tabla_t', 'b808_t', 'synth_t', 'steel_t', 'percu_t', 'keys_t'])}
 insts = []
 for k, (iid, origin, name, cat, model) in enumerate(rows):
     fam = FAMILY.get(iid, iid)
-    img = k if k < 54 else (idx[fam] if fam in idx and idx[fam] < 54 else -1)
+    img = k if k < 54 else (idx[fam] if fam in idx and idx[fam] < 54 else FAMIMG.get(fam, -1))
     bank = None if model != "Sample" else ("test" if iid.endswith("_t") else "cc0")
     insts.append({"i": k, "id": iid, "name": name, "origin": origin, "cat": CATN[cat], "smp": bank, "img": img, "fam": fam})
 data = {"mapPlace": meta["mapPlace"], "countries": [], "anchors": {k: v["anchors"] for k, v in meta["maps"].items()}, "insts": insts,
