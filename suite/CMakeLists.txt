@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.4.1 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -107,7 +107,7 @@ endfunction()
 # ---------------------------------------------------------------------------
 # Plugins (la liste fait foi avec manifest.json)
 # ---------------------------------------------------------------------------
-rl_add_plugin(NoiseTools NAME "Noise Tools" CODE NsTl PRODUCT vst/noise_tools DIR noise_tools FACE 754 545
+rl_add_plugin(NoiseTools NAME "Noise Tools" CODE NsTl PRODUCT vst/noise_tools DIR noise_tools FACE 960 540 KIT2 rack_graphite studio_noir pocket_blanc
     SOURCES plugins/noise_tools/NoiseToolsProcessor.cpp plugins/noise_tools/NoiseToolsDSP.cpp
     CATEGORIES Fx Restoration)
 
@@ -115,7 +115,7 @@ rl_add_plugin(Noise NAME "Noise" CODE Nois PRODUCT vst/noise DIR noise FACE 960 
     SOURCES plugins/noise/NoiseProcessor.cpp plugins/noise/NoiseDSP.cpp
     CATEGORIES Fx Generator)
 
-rl_add_plugin(Reverb NAME "Reverb" CODE Rvrb PRODUCT vst/reverb DIR reverb FACE 740 640
+rl_add_plugin(Reverb NAME "Reverb" CODE Rvrb PRODUCT vst/reverb DIR reverb FACE 960 540 KIT2 bois studio_noir pocket_blanc
     SOURCES plugins/reverb/ReverbProcessor.cpp plugins/reverb/ReverbDSP.cpp
     CATEGORIES Fx Reverb)
 
@@ -127,7 +127,7 @@ rl_add_plugin(AudioToMidi NAME "Audio to MIDI" CODE A2Md PRODUCT vst/audio_to_mi
     SOURCES plugins/audio_to_midi/A2MProcessor.cpp plugins/audio_to_midi/A2MDSP.cpp
     CATEGORIES Fx Analyzer)
 
-rl_add_plugin(SurgicalLabs NAME "7th Surgical Labs" CODE Srg7 PRODUCT vst/7th_surgical_labs DIR surgical FACE 900 555
+rl_add_plugin(SurgicalLabs NAME "7th Surgical Labs" CODE Srg7 PRODUCT vst/7th_surgical_labs DIR surgical FACE 960 540 KIT2 rack_graphite studio_noir pocket_blanc
     SOURCES plugins/surgical/SurgicalProcessor.cpp plugins/surgical/SurgicalDSP.cpp plugins/noise_tools/NoiseToolsDSP.cpp
     CATEGORIES Fx Restoration)
 

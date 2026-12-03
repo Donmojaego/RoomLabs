@@ -75,6 +75,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
 .scr img,.vu img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pop{position:absolute;z-index:20;background:var(--menu);color:var(--ink);border-radius:10px;padding:6px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.5);font:600 13px var(--ui);display:none}
 .pop.on{display:block}
+#menu{max-height:470px;overflow:auto}
 .pop .it{padding:6px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .pop .it:hover{background:rgba(128,128,128,.2)}.pop .it.on{background:var(--acc);color:#111;font-weight:800}
 .pop h4{margin:4px 8px 6px;font-size:12px;letter-spacing:1.5px;color:var(--acc)}
@@ -143,7 +144,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     if (o.id && o.choice) {
       const names = () => R(o.id)[4] || [];
       const lab = o.names || names;
-      watch(o.id, v => { s.textContent = (o.prefix || "") + (lab()[Math.round(v)] || ""); e.classList.add("on"); });
+      watch(o.id, v => { s.textContent = (o.prefix || "") + (lab()[Math.round(v)] || ""); e.classList.toggle("on", o.litWhen ? o.litWhen(v) : true); });
       e.onclick = () => menu(e, lab(), Math.round(P(o.id)), i => set(o.id, i), o.menuTitle);
     } else if (o.id) {
       const val = o.value;
@@ -167,7 +168,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     st.screens.push(sc); return sc;
   }
   function vu(o) {   // {x, y, w, h, compact?, get: fb => [dB gauche, dB droite]}
-    const e = place(el("div", "p vu"), o.x, o.y, o.w, o.h);
+    const e = place(el("div", "p vu"), o.x, o.y, o.w, o.h); if (o.tip) e.dataset.tip = o.tip;
     const cv = el("canvas"), fr = el("img"); fr.src = img(o.compact ? "vu_ecran_compact" : "vu_ecran");
     const ix = o.w * .2, iy = o.h * .1, iw = o.w - 2 * ix, ih = o.h - 2 * iy;
     cv.style.left = ix + "px"; cv.style.top = iy + "px"; cv.style.width = iw + "px"; cv.style.height = ih + "px";
@@ -239,5 +240,5 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     } else setInterval(() => onFb(layout.mockFb && layout.mockFb()), 33);
     window.RL2_TEST = { st, setView, P, set };
   }
-  return { start, P, set, api, toast, NATIVE };
+  return { start, P, set, api, toast, NATIVE, range: id => R(id) };
 })();

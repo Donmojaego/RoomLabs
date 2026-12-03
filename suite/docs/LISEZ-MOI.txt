@@ -14,7 +14,10 @@ Plugins de cette version
       BYPASS   : contourne tout sans clic.  A/B : écoute l'original au même niveau.
       Latence fixe : 2560 échantillons (53 ms à 48 kHz), compensée automatiquement par le DAW.
 
-Thèmes
-  Bouton en haut à droite : Vert, Studio ou Pocket. Le son et les réglages ne changent pas.
+Vues (édition 2)
+  Bouton en haut à droite : Signature → Studio noir → Pocket blanc → Signature.
+  Signature : Noise vert anodisé, Reverb bois, Noise Tools et 7th Surgical Labs graphite.
+  Pocket blanc : fenêtre plus petite avec les commandes essentielles ; les autres réglages gardent leur valeur.
+  Le son, les automations, le bypass et les presets ne changent pas. La vue est enregistrée avec le projet.
 
 Vos préférences (thème, taille de fenêtre) sont gardées lors d'une mise à jour ou d'une désinstallation.

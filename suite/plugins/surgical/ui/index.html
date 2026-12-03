@@ -1,73 +1,78 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>7th Surgical Labs — Room Labs Audio</title><link rel="stylesheet" href="rl.css"></head>
+<html lang="fr"><head><meta charset="utf-8"><title>7th Surgical Labs — Room Labs Audio</title></head>
 <body>
 <script src="rl_license_ui.js"></script>
-<script src="rl.js"></script>
+<script src="rl2.js"></script>
 <script>
 "use strict";
-const NAMES = ["DE-CLICK", "DENOISE", "EQ", "LOUDNESS"], ONS = ["dcOn", "dnOn", "eqOn", "ldOn"];
-const PERMS = (() => { const out = [], p = [0, 1, 2, 3]; out.push(p.slice());
-  for (let i = 1; i < 24; i++) { let k = 2; while (p[k] >= p[k + 1]) k--; let l = 3; while (p[k] >= p[l]) l--; [p[k], p[l]] = [p[l], p[k]]; p.splice(k + 1, 3 - k, ...p.slice(k + 1).reverse()); out.push(p.slice()); } return out; })();
-const order = () => PERMS[Math.round(RL.P("order"))];
-const dB = v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB", pct = v => Math.round(v * 100) + " %";
-const PX = [65, 260, 455, 650], PW = 184, PY = 122;
+// 7th Surgical Labs — édition 2 : Signature graphite facetté (4 modules séparés) / Studio noir / Pocket blanc.
+// Mêmes paramètres et identifiants : order, dcOn, dcSens, dnOn, dnAmount, dnSens, hum, eqOn, hp, low, lowmid, highmid, high, ldOn, target, ceiling, compare, out.
+const pct = v => Math.round(v * 100) + " %";
+const dB = v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB";
+const HUM = ["HUM OFF", "HUM 50 Hz", "HUM 60 Hz"];
+const ORDER_FALLBACK = ["Clic > Bruit > EQ > Loud"];
+const BLOCK = { Clic: ["dcOn", "DE-CLICK"], Bruit: ["dnOn", "DENOISE"], EQ: ["eqOn", "EQ"], Loud: ["ldOn", "LOUDNESS"] };
+function chain(c, w, h, f) {
+  const R = RL2, s = document.querySelector("#stage"), cs = n => getComputedStyle(s).getPropertyValue(n).trim();
+  const ink = cs("--scrInk"), grid = cs("--grid");
+  c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, w, h);
+  const names = R.range("order")[4] || ORDER_FALLBACK, ord = (names[Math.round(R.P("order"))] || names[0]).split(" > ");
+  const top = 20, bh = h - top - 4, gap = w < 420 ? 12 : 18, bw = (w - 16 - gap * 3) / 4;
+  c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top";
+  const sm = w < 420; c.fillStyle = ink; if (!sm) c.fillText(R.P("compare") > .5 ? "A/B : ORIGINAL ALIGNÉ" : "CHAÎNE (de gauche à droite)", 8, 5);
+  c.textAlign = "right"; c.fillText("ENTRÉE " + (f.in != null ? f.in.toFixed(1) : "-") + " dB  →  SORTIE " + (f.out != null ? f.out.toFixed(1) : "-") + " dB", w - 8, 5); c.textAlign = "left";
+  const info = { Clic: () => (f.cps != null ? f.cps.toFixed(1) : "0") + " clics/s", Bruit: () => "−" + (f.dn != null ? Math.max(0, f.dn).toFixed(1) : "0.0") + " dB",
+    EQ: () => R.P("hp") < 20.5 ? "passe-haut arrêt" : "passe-haut " + Math.round(R.P("hp")) + " Hz",
+    Loud: () => (f.lufs != null && f.lufs > -70 ? f.lufs.toFixed(1) : "—") + " LUFS · GR " + (f.gr != null ? Math.abs(f.gr).toFixed(1) : "0.0") };
+  ord.forEach((k, i) => {
+    const x = 8 + i * (bw + gap), on = R.P(BLOCK[k][0]) > .5;
+    c.globalAlpha = on ? 1 : .35; c.strokeStyle = ink; c.lineWidth = on ? 1.6 : 1; c.strokeRect(x + .5, top + .5, bw - 1, bh - 1);
+    c.fillStyle = grid; c.fillRect(x + 1, top + 1, bw - 2, bh - 2);
+    c.fillStyle = ink; c.font = (sm ? "800 11px" : "800 13px") + " Segoe UI, system-ui, sans-serif"; c.fillText(BLOCK[k][1], x + 8, top + 4);
+    c.font = (sm ? "500 10px" : "500 12px") + " Cascadia Mono, Consolas, monospace"; c.fillText(on ? (sm ? info[k]().replace("passe-haut ", "HP ").replace(" clics/s", "/s") : info[k]()) : "coupé", x + 8, top + 21);
+    if (i < 3) { c.globalAlpha = 1; c.beginPath(); const ax = x + bw + 4, ay = top + bh / 2; c.moveTo(ax, ay - 5); c.lineTo(ax + 9, ay); c.lineTo(ax, ay + 5); c.fill(); }
+  });
+  c.globalAlpha = 1;
+}
+const before = f => [f.in ?? -60, f.in ?? -60], after = f => [f.out ?? -60, f.out ?? -60];
+const T = { dcSens: "Sensibilité aux clics", dnAmount: "Quantité de bruit retirée", dnSens: "Sensibilité de la détection", hp: "Passe-haut (tout à gauche = arrêt)",
+  low: "Graves", lowmid: "Bas-médiums", highmid: "Hauts-médiums", high: "Aigus", target: "Loudness visée (LUFS intégrés)", ceiling: "Plafond true peak", out: "Gain de sortie (double-clic = 0 dB)" };
 const layout = {
-  product: "vst/7th_surgical_labs", title: "7TH SURGICAL LABS",
-  header: { x: 44, y: 22, bx: 680 },
-  help: "Chaîne de restauration à 4 blocs, traitée de gauche à droite : DE-CLICK (clics, craquements), DENOISE (souffle + ronflement 50/60 Hz), EQ (passe-haut + 4 bandes), LOUDNESS (cible LUFS + plafond true peak). Les flèches ◀ ▶ déplacent un bloc : la sortie se coupe brièvement (≈ 0,1 s) le temps de vider la chaîne, sans clic. A/B fait entendre l'original aligné. Latence fixe de 108 ms à 48 kHz, compensée par le DAW.",
-  formats: { dcSens: pct, dnAmount: v => v.toFixed(1) + " dB", dnSens: pct, hp: v => v < 20.5 ? "ARRÊT" : Math.round(v) + " Hz", low: dB, lowmid: dB, highmid: dB, high: dB, target: v => v.toFixed(1) + " LUFS", ceiling: v => v.toFixed(1) + " dBTP", out: dB },
-  build(RL) {
-    // contrôles de chaque bloc, posés pour la colonne 0 puis décalés selon l'ordre
-    const groups = [[], [], [], []], add = (b, part) => { groups[b].push({ e: part.e, x: parseFloat(part.e.style.left) }); return part; };
-    const x0 = PX[0], cx = x0 + PW / 2;
-    for (let b = 0; b < 4; b++) {
-      add(b, RL.key({ id: ONS[b], label: "ON", x: x0 + 14, y: PY + 34, w: 70, h: 30, tip: "Active le bloc " + NAMES[b] }));
-      add(b, RL.key({ label: "◀", x: x0 + 96, y: PY + 34, w: 34, h: 30, tip: "Déplacer à gauche", onClick: () => move(b, -1) }));
-      add(b, RL.key({ label: "▶", x: x0 + 136, y: PY + 34, w: 34, h: 30, tip: "Déplacer à droite", onClick: () => move(b, 1) }));
-    }
-    add(0, RL.knob({ id: "dcSens", label: "SENSIBILITÉ", x: cx, y: PY + 150, d: 62, size: 2, tip: "Plus haut = plus de clics détectés" }));
-    add(1, RL.knob({ id: "dnAmount", label: "QUANTITÉ", x: cx - 44, y: PY + 130, d: 48, size: 2, tip: "Réduction maximale du bruit" }));
-    add(1, RL.knob({ id: "dnSens", label: "SENS.", x: cx + 44, y: PY + 130, d: 48, size: 2, tip: "Agressivité de l'estimation du bruit" }));
-    add(1, RL.key({ id: "hum", choice: true, label: "HUM", x: x0 + 32, y: PY + 210, w: 120, h: 30, menuTitle: "RONFLEMENT", tip: "Supprime le ronflement secteur 50 ou 60 Hz" }));
-    [["hp", "PH", -58, 108], ["low", "GRAVE", 0, 108], ["high", "AIGU", 58, 108], ["lowmid", "BAS-M", -34, 196], ["highmid", "HAUT-M", 34, 196]]
-      .forEach(([id, label, dx, dy]) => add(2, RL.knob({ id, label, x: cx + dx, y: PY + dy, d: 38, size: 1, tip: { hp: "Coupe le grave sous cette fréquence", low: "Plateau 100 Hz", high: "Plateau 10 kHz", lowmid: "Cloche 400 Hz", highmid: "Cloche 3 kHz" }[id] })));
-    add(3, RL.knob({ id: "target", label: "CIBLE", x: cx, y: PY + 112, d: 46, size: 2, tip: "Sonie visée (LUFS)" }));
-    add(3, RL.knob({ id: "ceiling", label: "PLAFOND", x: cx, y: PY + 192, d: 36, size: 1, tip: "Crête maximale en sortie" }));
-    for (let i = 0; i < 4; i++) RL.screen({ frame: i, draw: (c, w, h, f) => drawPanel(c, w, h, f, i) });
-    RL.screen({ rect: [65, 412, 560, 118], draw: drawMeters });
-    RL.key({ id: "compare", label: "A/B ORIGINAL", x: 650, y: 418, w: 160, h: 36, tip: "Écouter l'original aligné (même niveau de latence)" });
-    RL.knob({ id: "out", label: "SORTIE", x: 850, y: 474, d: 46, size: 2, tip: "Niveau de sortie (0 dB par défaut)" });
-    const relayout = () => { const o = order(); o.forEach((b, pos) => groups[b].forEach(g => g.e.style.left = (g.x + PX[pos] - PX[0]) + "px")); };
-    function move(b, dir) { const o = order().slice(), i = o.indexOf(b), j = i + dir; if (j < 0 || j > 3) return; [o[i], o[j]] = [o[j], o[i]];
-      RL.set("order", PERMS.findIndex(p => p.join() === o.join())); }
-    RL.watch("order", relayout); setTimeout(relayout, 0);
-  },
-  async mockState() { const r = { order: [0, 23, 0, 1, PERMS.map(p => p.map(b => ["Clic", "Bruit", "EQ", "Loud"][b]).join(" > "))], dcOn: [0, 1, 1, 1], dcSens: [0, 1, .5, 1], dnOn: [0, 1, 1, 1], dnAmount: [0, 30, 8, 1], dnSens: [0, 1, .5, 1],
-      hum: [0, 2, 0, 1, ["Arrêt", "50 Hz", "60 Hz"]], eqOn: [0, 1, 1, 1], hp: [20, 300, 20, 1], low: [-12, 12, 0, 1], lowmid: [-12, 12, 0, 1], highmid: [-12, 12, 0, 1], high: [-12, 12, 0, 1],
-      ldOn: [0, 1, 0, 1], target: [-24, -6, -14, 1], ceiling: [-6, 0, -1, 1], compare: [0, 1, 0, 1], out: [-24, 6, 0, 1] };
+  title: "7th Surgical Labs", signature: "rack_graphite",
+  help: "Chaîne de restauration à 4 modules : DE-CLICK (clics, craquements), DENOISE (souffle + ronflement 50/60 Hz), EQ (passe-haut + 4 bandes), LOUDNESS (cible LUFS + plafond true peak). ORDRE choisit l'ordre de traitement : la sortie se coupe ≈ 0,1 s le temps de vider la chaîne, sans clic. A/B fait entendre l'original aligné. Latence fixe compensée par le DAW. Vue : Signature → Studio noir → Pocket blanc, sans toucher au son. En Pocket, les réglages masqués gardent leur valeur.",
+  formats: { dcSens: pct, dnAmount: v => v.toFixed(1) + " dB", dnSens: pct, hp: v => v < 20.5 ? "ARRÊT" : Math.round(v) + " Hz", low: dB, lowmid: dB, highmid: dB, high: dB,
+    target: v => v.toFixed(1) + " LUFS", ceiling: v => v.toFixed(1) + " dBTP", out: dB },
+  full: { brand: [92, 46], title: [90, 60], tools: [640, 28],
+    build(R) {
+      R.button({ id: "compare", label: "A/B", x: 410, y: 74, w: 76, h: 34, tip: "Écoute l'original aligné, au même niveau" });
+      R.button({ id: "order", choice: true, prefix: "", label: "", x: 490, y: 74, w: 300, h: 34, menuTitle: "ORDRE DE LA CHAÎNE", tip: "Ordre de traitement des 4 modules" });
+      R.screen({ x: 110, y: 118, w: 660, h: 100, compact: true, draw: chain });
+      R.vu({ x: 780, y: 118, w: 38, h: 100, compact: true, get: before, tip: "Niveau AVANT la chaîne" });
+      R.vu({ x: 822, y: 118, w: 38, h: 100, compact: true, get: after, tip: "Niveau APRÈS la chaîne" });
+      // quatre modules séparés : bouton du module, molettes principales au-dessus du filet, secondaires en dessous
+      const col = [[110, 240, "dcOn", "DE-CLICK"], [240, 420, "dnOn", "DENOISE"], [420, 670, "eqOn", "EQ"], [670, 860, "ldOn", "LOUDNESS"]];
+      col.forEach(([a, b, id, label]) => R.button({ id, label, x: a + 8, y: 224, w: b - a - 16, h: 28, tip: label + " — clic pour activer / couper le module" }));
+      const k = (id, label, cx, cy) => R.knob({ id, label, cx, cy, d: 54, tip: T[id] });
+      k("dcSens", "Sensib.", 175, 288);
+      k("dnAmount", "Réduction", 288, 288); k("dnSens", "Sensib.", 372, 288);
+      R.button({ id: "hum", choice: true, names: () => HUM, litWhen: v => v > .5, label: "", x: 270, y: 392, w: 120, h: 30, menuTitle: "RONFLEMENT SECTEUR", tip: "Filtre le ronflement électrique 50 ou 60 Hz" });
+      k("hp", "Passe-haut", 458, 288); k("low", "Grave", 547, 288); k("lowmid", "Bas-méd", 632, 288); k("highmid", "Haut-méd", 505, 418); k("high", "Aigu", 585, 418);
+      k("target", "Cible", 723, 288); k("ceiling", "Plafond", 807, 288); k("out", "Sortie", 765, 418);
+    } },
+  pocket: { title: [46, 26], titleSize: 20, tools: [430, 24],
+    build(R) {
+      R.button({ id: "compare", label: "A/B", x: 300, y: 26, w: 62, h: 28, tip: "Écoute l'original aligné" });
+      R.screen({ x: 110, y: 90, w: 400, h: 112, compact: true, draw: chain });
+      R.vu({ x: 518, y: 90, w: 26, h: 112, compact: true, get: before, tip: "Niveau AVANT la chaîne" });
+      R.vu({ x: 550, y: 90, w: 26, h: 112, compact: true, get: after, tip: "Niveau APRÈS la chaîne" });
+      [["dcSens", "De-click"], ["dnAmount", "Denoise"], ["target", "Loudness"], ["out", "Sortie"]].forEach(([id, label], i) => R.knob({ id, label, tip: T[id], cx: 160 + i * 120, cy: 268, d: 80 }));
+    } },
+  async mockState() { const ord = ["Clic > Bruit > EQ > Loud", "Bruit > Clic > EQ > Loud"];
+    const r = { order: [0,23,0,1,ord], dcOn: [0,1,1,1], dcSens: [0,1,.5,1], dnOn: [0,1,1,1], dnAmount: [0,30,8,1], dnSens: [0,1,.5,1], hum: [0,2,0,1,["Arrêt","50 Hz","60 Hz"]], eqOn: [0,1,1,1],
+      hp: [20,300,20,.4], low: [-12,12,0,1], lowmid: [-12,12,0,1], highmid: [-12,12,0,1], high: [-12,12,0,1], ldOn: [0,1,0,1], target: [-24,-6,-14,1], ceiling: [-6,0,-1,1], compare: [0,1,0,1], out: [-24,6,0,1] };
     const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },
   mock: () => Promise.resolve(null),
-  mockFb() { return { in: -20 + Math.random() * 2, out: -19 + Math.random() * 2, dn: -6 + Math.random(), cps: Math.random() * 3, lufs: -18, lg: 0, gr: 0 }; }
+  mockFb() { return { in: -13 + Math.random() * 2, out: -14 + Math.random() * 2, dn: 4.2, cps: .8, lufs: -15.2, lg: 1.2, gr: -.6 }; }
 };
-function drawPanel(c, w, h, f, pos) {
-  c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
-  const ink = RL.css("--scrInk"), b = order()[pos], on = RL.P(ONS[b]) > .5; f = f || {};
-  c.fillStyle = ink; c.globalAlpha = on ? 1 : .35; c.fillRect(0, 0, w, 4); c.globalAlpha = 1;
-  c.font = "800 14px " + RL.css("--ui"); c.textBaseline = "top"; c.fillText((pos + 1) + " · " + NAMES[b], 10, 10);
-  c.font = "700 12px " + RL.css("--ui"); c.textBaseline = "bottom";
-  const info = !on ? "BLOC COUPÉ" : b === 0 ? `${(f.cps || 0).toFixed(1)} clics / s` : b === 1 ? `réduction ${(f.dn || 0).toFixed(1)} dB` : b === 2 ? "100 · 400 · 3k · 10k Hz" : `${(f.lufs ?? -70).toFixed(1)} LUFS · GR ${(f.gr || 0).toFixed(1)} dB`;
-  c.fillText(info, 10, h - 8);
-}
-const hist = [[], []];
-function drawMeters(c, w, h, f) {
-  c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
-  const ink = RL.css("--scrInk"); c.fillStyle = ink; c.strokeStyle = ink;
-  if (f && f.in !== undefined) { hist[0].push(f.in); hist[1].push(f.out); hist.forEach(a => { while (a.length > 150) a.shift(); }); }
-  hist.forEach((a, k) => { c.lineWidth = 2; c.setLineDash(k ? [] : [4, 4]); c.globalAlpha = k ? 1 : .6; c.beginPath();
-    a.forEach((v, i) => { const x = w * i / 150, y = h - 8 - (h - 34) * Math.max(0, Math.min(1, (v + 60) / 60)); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); });
-  c.setLineDash([]); c.globalAlpha = 1; c.font = "700 12px " + RL.css("--ui"); c.textBaseline = "top";
-  c.fillText("ENTRÉE (pointillé) · SORTIE" + (RL.P("compare") > .5 ? " · ÉCOUTE : ORIGINAL" : ""), 10, 6);
-  c.textAlign = "right"; c.fillText(order().map(b => NAMES[b]).join(" → "), w - 10, 6); c.textAlign = "left";
-}
-RL.start(layout);
+RL2.start(layout);
 </script></body></html>
