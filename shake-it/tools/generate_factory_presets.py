@@ -247,8 +247,8 @@ for n, r, pu, d, dr, h, t, rs in [("Léa Analogique", 36, 0.75, 0.9, 0.10, 0.3, 
     presets.append(p(n, S4, "Moog", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), reso=rs, release=90.0, glide=80.0, output=4.0))
 for n, r, pu, d, dr, h, t in [("Emi Groove", 38, 0.0, 2.6, 0.0, 0.15, 6000), ("Survêtement Vert", 40, 0.0, 2.2, 0.05, 0.3, 11000), ("Pouce Funky", 37, 0.0, 1.8, 0.10, 0.25, 8000)]:
     presets.append(p(n, S5, "Pluck", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), release=120.0, glide=60.0, output=-2.0))
-for n, sname, g, dr, h, t, rel in [("Nova Sample", "808 20", 110, 0.1, 0.05, 16000, 200), ("Minuit Sample", "808 21", 140, 0.0, 0.0, 9000, 240),
-                                    ("Short Bleu", "Bass 02", 90, 0.15, 0.1, 15000, 180)]:
+for n, sname, g, dr, h, t, rel in [("Nova Sample", "808 20", 110, 0.1, 0.05, 16000, 200), ("Minuit Sample", "808 27", 140, 0.0, 0.0, 9000, 240),
+                                    ("Short Bleu", "Bass 04", 90, 0.15, 0.1, 15000, 180)]:
     idx = SIDX[sname]; rt = int(round(SAMPLES[idx][1]))
     presets.append(p(n, SECTIONS[5], "Sample", rt + 12 if rt < 30 else rt, sample=idx, sustain=1.0, decay=8.0, punch=0.0,
                      drive=dr, harm=h, tone=float(t), glide=float(g), release=float(rel), attack=0.5, output=-6.0))

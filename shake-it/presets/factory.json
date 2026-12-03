@@ -3847,7 +3847,7 @@
     "attack": 0.5,
     "release": 240.0,
     "sustain": 1.0,
-    "sample": 20,
+    "sample": 26,
     "model": 4
    }
   },
@@ -3872,7 +3872,7 @@
     "attack": 0.5,
     "release": 180.0,
     "sustain": 1.0,
-    "sample": 38,
+    "sample": 40,
     "model": 4
    }
   }
