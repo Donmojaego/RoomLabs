@@ -151,10 +151,10 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
     <div id="stages"><div class="label">Danseuse</div>
       <div id="stageRow">
         <div class="stg" data-d="0" title="Ceylon (short noir)"><b>CEYLON</b><i></i></div>
-        <div class="stg" data-d="1" title="Émeraude (survêtement vert)"><b>ÉMERAUDE</b><i></i></div>
-        <div class="stg" data-d="2" title="Platine (haut champagne, jupe noire)"><b>PLATINE</b><i></i></div>
+        <div class="stg" data-d="1" title="Emi (survêtement vert)"><b>EMI</b><i></i></div>
+        <div class="stg" data-d="2" title="Léa (haut champagne, jupe noire)"><b>LÉA</b><i></i></div>
         <div class="stg" data-d="3" title="Ambre (streetwear anthracite)"><b>AMBRE</b><i></i></div>
-        <div class="stg" data-d="4" title="Sienna (baggy orange)"><b>SIENNA</b><i></i></div>
+        <div class="stg" data-d="4" title="Cinéa (baggy orange)"><b>CINÉA</b><i></i></div>
         <div class="stg" data-d="5" title="Nova (brassière noire, short bleu)"><b>NOVA</b><i></i></div>
       </div>
     </div>
@@ -163,7 +163,6 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
     </div>
     <div id="vis">
       <button class="btn" data-vis="anime" title="Animation complète, 60 images/s">Animé</button>
-      <button class="btn" data-vis="reduit" title="Mouvement plus doux, 30 images/s">Réduit</button>
       <button class="btn" data-vis="statique" title="Pas d'animation">Statique</button>
     </div>
     <div id="meter"><div class="label">Sortie</div><div id="meterBar"><div id="meterFill"></div></div></div>
@@ -211,6 +210,7 @@ const fromNorm = (k, n) => { const d = PDEF[k]; return d.min + (d.max - d.min) *
 
 let presets = [], current = 0;
 const prefs = Object.assign({theme:"bronze", zoom:100, visual:"anime", outfit:0, outfitLock:false, anim:"auto"}, initPrefs);
+if (prefs.visual === "reduit") prefs.visual = "anime";   // mode Réduit supprimé (0.3.0)
 const NOTE = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const noteName = n => NOTE[n % 12] + (Math.floor(n / 12) - 1);
 const $ = s => document.querySelector(s);
@@ -269,10 +269,19 @@ function makeKnob(parent, id) {
 $("#adv").appendChild($("#advChoices"));
 
 function gesture(id, on) { if (NATIVE) call("gesture", id, on); }
+// Danseuse liée au preset / au modèle : Sub = Ceylon, Bass = Emi, Moog = Léa, 808 = Ambre (Trap Maison et 808 modernes = Cinéa), Samples = Nova
+let loadingPreset = false;
+function dancerFor(p) {
+  const m = Math.round(p ? p.params.model : P.model);
+  if (m === 1) return 0; if (m === 3) return 1; if (m === 2) return 2; if (m === 4) return 5;
+  if (p && (/trap maison/i.test(p.name) || /modernes/i.test(p.section))) return 4;
+  return 3;
+}
+function autoDancer(p) { if (prefs.outfitLock) return; const d = dancerFor(p); if (d !== (prefs.outfit | 0)) setPref("outfit", d); }
 function setParam(id, v, fromHost) {
   P[id] = v;
   if (knobs[id]) knobs[id].set(v);
-  if (id === "model") { document.querySelectorAll("[data-model]").forEach(b => b.classList.toggle("on", +b.dataset.model === Math.round(v))); $("#left").classList.toggle("smp", Math.round(v) === 4); scene.wake(); }
+  if (id === "model") { if (!fromHost && !loadingPreset) autoDancer(null); document.querySelectorAll("[data-model]").forEach(b => b.classList.toggle("on", +b.dataset.model === Math.round(v))); $("#left").classList.toggle("smp", Math.round(v) === 4); scene.wake(); }
   if (id === "sample") $("#smpName").textContent = SAMPLE_NAMES[Math.round(v)] || "";
   if (id === "glideMode") document.querySelectorAll("[data-gm]").forEach(b => b.classList.toggle("on", +b.dataset.gm === Math.round(v)));
   if (id === "driveType") document.querySelectorAll("[data-dt]").forEach(b => b.classList.toggle("on", +b.dataset.dt === Math.round(v)));
@@ -302,10 +311,10 @@ function showPreset() {
   keyboard.markRoot(p.root);
 }
 async function loadPreset(i) {
-  i = (i + presets.length) % presets.length; current = i;
+  i = (i + presets.length) % presets.length; current = i; loadingPreset = true;
   if (NATIVE) { const st = await call("loadPreset", i); applyState(st); }
   else { const v = presets[i].params; for (const k in v) setParam(k, v[k], true); synth.update(); }
-  showPreset();
+  loadingPreset = false; autoDancer(presets[i]); showPreset();
 }
 $("#prev").onclick = () => loadPreset(current - 1);
 $("#next").onclick = () => loadPreset(current + 1);
@@ -411,7 +420,7 @@ const dance = (() => {
     const k = model === 1 ? 80 : 140 - 70 * motion.g, c = model === 1 ? 7 : 4.5 + 3 * motion.g;
     const target = energy * .06;                     // le grave fait à peine plier les jambes
     const a = -k * (y - target) - c * v; v += a * dt; y += v * dt;
-    groove += dt * (1.2 + energy * .8) * (1 - .5 * motion.g);   // glide : groove plus lent
+    groove += dt * (1.2 + energy * .8) * (.75 + .6 * P.punch) * (1 + .5 * Math.min(1, P.glide / 500)) * (1 - .3 * motion.g);   // glide : groove plus lent
     sway += ((motion.g > .02 ? 1 : 0) - sway) * Math.min(1, dt * 3);
     // choix de la pose (avec hystérésis) + fondu court
     // le groove (énergie tenue) s'ajoute au rebond des attaques : amplitude progressive
@@ -425,7 +434,8 @@ const dance = (() => {
     const down = energy > .03 || hold > 0 ? 1 : 0;
     squat += (down - squat) * Math.min(1, dt * (down > squat ? 11 : 3.2));
     // mouvement du bassin de haut en bas : boucle de 12 images, plus rapide avec l'énergie, étirée par le glide
-    phase = (phase + dt * (1.5 + 1.6 * Math.min(1, energy)) * (1 - .45 * motion.g) * (model === 1 ? .8 : 1) * squat) % 1;
+    const tempo = (.75 + .6 * P.punch) * (1 + .5 * Math.min(1, P.glide / 500));   // plus de Punch ou de Glide = danse plus rapide
+    phase = (phase + dt * (1.5 + 1.6 * Math.min(1, energy)) * tempo * (1 - .3 * motion.g) * (model === 1 ? .8 : 1) * squat) % 1;
     // au repos (mode Animé) : elle se balance doucement, elle ne reste jamais figée
     idle = (idle + dt * .9) % 1;
     return {y: yd, energy, groove, pose, poseFrom, poseT, sway, squat, phase, idle};

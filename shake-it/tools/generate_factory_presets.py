@@ -232,8 +232,30 @@ for i, (n, sname, g, dr, h, t, rel) in enumerate(smp):
     presets.append(p(n, SECTIONS[5], "Sample", rt + 12 if rt < 30 else rt, outfit=i % 3, sample=idx, sustain=1.0, decay=8.0, punch=0.0,
                      drive=dr, harm=h, tone=float(t), glide=float(g), release=float(rel), attack=0.5, output=-6.0))
 
-assert len(presets) == 135, len(presets)
-assert len({x["name"] for x in presets}) == len(presets), "noms en double"
+# ---------------------------------------------------------------- v0.3.0 : +20 presets (danseuse choisie par le modèle dans l'interface)
+_o = len(presets)
+m3 = [("Cinéa Drill", 30, 0.85, 1.1, 0.35, "soft", 0.20, 16000, 70, 0), ("Baggy Orange", 29, 0.70, 1.6, 0.45, "fold", 0.30, 14000, 110, 1),
+      ("Toit de Bruxelles", 31, 0.90, 0.9, 0.25, "soft", 0.15, 18000, 60, 0), ("Glisse Moderne", 28, 0.65, 2.0, 0.55, "hard", 0.35, 13000, 160, 1),
+      ("Pointe Sèche", 33, 1.00, 0.45, 0.30, "hard", 0.25, 18000, 40, 1), ("Grave Cinéma", 26, 0.55, 2.6, 0.40, "soft", 0.45, 10000, 150, 1)]
+for n, r, pu, d, dr, dt, h, t, g, gm in m3:
+    presets.append(p(n, S2, "808", r, punch=pu, decay=d, drive=dr, driveType=dt, harm=h, tone=float(t), glide=float(g), glideMode=gm, release=180.0))
+for n, r, pu, d, dr, h, t, a in [("Ceylon Profond", 24, 0.10, 8.0, 0.0, 0.05, 3000, 4.0), ("Onde Lente", 26, 0.0, 7.5, 0.0, 0.0, 900, 10.0),
+                                  ("Sub Satin", 27, 0.15, 7.0, 0.10, 0.20, 5000, 3.0), ("Cale Profonde", 23, 0.25, 8.0, 0.20, 0.25, 8000, 2.0)]:
+    presets.append(p(n, S3, "Sub", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), attack=a, release=220.0, glide=100.0))
+for n, r, pu, d, dr, h, t, rs in [("Léa Analogique", 36, 0.75, 0.9, 0.10, 0.3, 1000, 0.55), ("Bulle Champagne", 38, 0.80, 0.6, 0.05, 0.2, 1400, 0.45),
+                                   ("Filtre Nerveux", 35, 0.90, 0.5, 0.25, 0.4, 600, 0.70), ("Moog Nocturne", 33, 0.40, 2.2, 0.0, 0.5, 800, 0.30)]:
+    presets.append(p(n, S4, "Moog", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), reso=rs, release=90.0, glide=80.0, output=4.0))
+for n, r, pu, d, dr, h, t in [("Emi Groove", 38, 0.0, 2.6, 0.0, 0.15, 6000), ("Survêtement Vert", 40, 0.0, 2.2, 0.05, 0.3, 11000), ("Pouce Funky", 37, 0.0, 1.8, 0.10, 0.25, 8000)]:
+    presets.append(p(n, S5, "Pluck", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), release=120.0, glide=60.0, output=-2.0))
+for n, sname, g, dr, h, t, rel in [("Nova Sample", "808 20", 110, 0.1, 0.05, 16000, 200), ("Minuit Sample", "808 21", 140, 0.0, 0.0, 9000, 240),
+                                    ("Short Bleu", "Bass 02", 90, 0.15, 0.1, 15000, 180)]:
+    idx = SIDX[sname]; rt = int(round(SAMPLES[idx][1]))
+    presets.append(p(n, SECTIONS[5], "Sample", rt + 12 if rt < 30 else rt, sample=idx, sustain=1.0, decay=8.0, punch=0.0,
+                     drive=dr, harm=h, tone=float(t), glide=float(g), release=float(rel), attack=0.5, output=-6.0))
+for x in presets[_o:]:
+    if x["params"]["model"] != 4: x["params"]["output"] = round(x["params"]["output"] - 3.0, 1)
+assert len(presets) == 155, len(presets)
+import collections as _c; _d = [k for k, v in _c.Counter(x["name"] for x in presets).items() if v > 1]; assert not _d, _d
 
 out = pathlib.Path(__file__).resolve().parent.parent / "presets" / "factory.json"
 out.write_text(json.dumps({"version": 1, "presets": presets}, ensure_ascii=False, indent=1), encoding="utf-8")

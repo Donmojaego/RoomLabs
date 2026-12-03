@@ -14,6 +14,15 @@ En attente :
 2. Test dans FL Studio et sur Mac M1 (son, glide, animation, 5 instances, F2).
 3. Tenues : 3 poses par tenue supplémentaire (même cadrage, même échelle).
 
+## v0.3.0 (03/12/2026)
+- Chaque preset choisit sa danseuse : Sub = Ceylon, Bass = Emi, Moog = Léa, 808 = Ambre, 808 modernes et « Trap Maison » = Cinéa, Samples = Nova (changer de modèle change aussi la danseuse).
+- Noms : Émeraude → Emi, Platine → Léa, Sienna → Cinéa.
+- Ambre recentrée et redétourée (traînées lumineuses retirées).
+- Mode Réduit supprimé (Animé / Statique) ; les anciennes sessions en Réduit s'ouvrent en Animé.
+- Plus de Punch ou de Glide = danse plus rapide.
+- +20 presets (155).
+- En attente : poses de dos des danseuses (face / dos selon le preset).
+
 ## v0.2.0 (01/12/2026)
 - Mode **SAMPLE** : 47 vrais samples 808 / basses (pack fourni par Ghislain), racine mesurée, transposition Hermite, glide et legato conservés. Choix ◀ ▶ ou liste sous les modèles. Sources : `samples/SOURCES.txt`.
 - **ADSR** complète : Attack (0–5 s), Decay, **Sustain** (nouveau, 0 % = son des presets existants), Release (jusqu'à 10 s).
