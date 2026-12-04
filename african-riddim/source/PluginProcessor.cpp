@@ -72,6 +72,7 @@ void AfricanProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     p.instrument = (int) rp[0]->load(); p.volumeDb = rp[1]->load(); p.attackMs = rp[2]->load(); p.releaseMs = rp[3]->load();
     p.octave = (int) rp[4]->load(); p.tune = std::round (rp[5]->load()); p.tone = rp[6]->load(); p.space = rp[7]->load(); p.velSens = rp[8]->load();
     if (p.instrument != lastInstrument) { if (lastInstrument >= 0) engine.allNotesOff(); lastInstrument = p.instrument; }
+    if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) if (guard.transportStopped (pos->getIsPlaying())) engine.allNotesOff();
     engine.setParams (p);
 
     float* l = buffer.getWritePointer (0);
@@ -82,9 +83,10 @@ void AfricanProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
         const int at = juce::jlimit (0, n, meta.samplePosition);
         if (at > at0) { engine.process (l + at0, r + at0, at - at0); at0 = at; }
         const auto m = meta.getMessage();
-        if (m.isNoteOn()) engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
-        else if (m.isNoteOff()) engine.noteOff (m.getNoteNumber());
-        else if (m.isAllNotesOff() || m.isAllSoundOff()) engine.allNotesOff();
+        if (m.isNoteOn()) { guard.noteOn (m.getNoteNumber()); engine.noteOn (m.getNoteNumber(), m.getFloatVelocity()); }
+        else if (m.isNoteOff()) { if (guard.noteOff (m.getNoteNumber())) engine.noteOff (m.getNoteNumber()); }
+        else if (m.isSustainPedalOn() || m.isSustainPedalOff()) guard.sustain (m.isSustainPedalOn(), [this] (int nn) { engine.noteOff (nn); });
+        else if (m.isAllNotesOff() || m.isAllSoundOff()) { guard.reset(); engine.allNotesOff(); }
         else if (m.isPitchWheel()) engine.pitchBend ((m.getPitchWheelValue() - 8192) / 8192.f * 2.f);
         else if (m.isControllerOfType (1)) engine.modWheel (m.getControllerValue() / 127.f);
     }

@@ -78,9 +78,10 @@ void ShakeItProcessor::readParams (shk::Params& p) const
 
 void ShakeItProcessor::handleMidi (const juce::MidiMessage& m)
 {
-    if (m.isNoteOn()) engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
-    else if (m.isNoteOff()) engine.noteOff (m.getNoteNumber());
-    else if (m.isAllNotesOff() || m.isAllSoundOff()) engine.allNotesOff();
+    if (m.isNoteOn()) { guard.noteOn (m.getNoteNumber()); engine.noteOn (m.getNoteNumber(), m.getFloatVelocity()); }
+    else if (m.isNoteOff()) { if (guard.noteOff (m.getNoteNumber())) engine.noteOff (m.getNoteNumber()); }
+    else if (m.isSustainPedalOn() || m.isSustainPedalOff()) guard.sustain (m.isSustainPedalOn(), [this] (int nn) { engine.noteOff (nn); });
+    else if (m.isAllNotesOff() || m.isAllSoundOff()) { guard.reset(); engine.allNotesOff(); }
 }
 
 void ShakeItProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -93,6 +94,7 @@ void ShakeItProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     shk::Params p;
     readParams (p);
     engine.setParams (p);
+    if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) if (guard.transportStopped (pos->getIsPlaying())) engine.allNotesOff();
 
     float* l = buffer.getWritePointer (0);
     float* r = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;

@@ -8,6 +8,7 @@
 // =============================================================================
 #include "engine/BassEngine.h"
 #include "engine/SampleTable.h"
+#include "NoteGuard.h"
 #include <fstream>
 #include <algorithm>
 #include <chrono>
@@ -119,6 +120,27 @@ int main (int argc, char** argv)
     std::snprintf (buf, sizeof buf, "\n%d presets, pire écart %.1f cents, crête max %.1f dBFS", (int) (sizeof presets / sizeof presets[0]), worstCents, worstPeak);
     rep += buf; rep += "\n\n## Comportement\n\n";
     line (presetFails == 0, "tous les presets : son présent, pas de NaN, crête ≤ 0 dBFS, justesse ±10 cents (±15 pour les samples), queue retombée" + std::string (presetFails ? " (" + std::to_string (presetFails) + " en échec)" : ""));
+
+    // ---------------------------------------------------------------- garde des notes (audit 04/12) : pédale CC64 + arrêt du transport
+    {
+        auto rms = [] (const std::vector<float>& b, int n) { double a = 0; for (int i = 0; i < n; ++i) a += (double) b[(size_t) i] * b[(size_t) i]; return std::sqrt (a / n); };
+        shk::BassEngine e; e.prepare (sr); auto q = toParams (presets[0]); q.sustain = 1; q.releaseMs = 50; e.setParams (q);
+        NoteGuard g; std::vector<float> b (24000);
+        g.sustain (true, [&] (int n) { e.noteOff (n); });
+        g.noteOn (36); e.noteOn (36, 1); e.render (b.data(), nullptr, 4800);
+        if (g.noteOff (36)) e.noteOff (36);
+        e.render (b.data(), nullptr, 12000); const double held = rms (b, 12000);
+        g.sustain (false, [&] (int n) { e.noteOff (n); });
+        e.render (b.data(), nullptr, 24000); const double after = rms (b, 4800 > 0 ? 24000 : 1);
+        std::vector<float> c (9600); e.render (c.data(), nullptr, 9600); const double tail = rms (c, 9600);
+        line (held > 0.01 && tail < 1e-4, "pédale de sustain : la note tient pédale enfoncée et s'arrête au relâchement");
+        (void) after;
+        shk::BassEngine e2; e2.prepare (sr); e2.setParams (q); NoteGuard g2;
+        g2.transportStopped (true); g2.noteOn (40); e2.noteOn (40, 1); e2.render (b.data(), nullptr, 4800);
+        if (g2.transportStopped (false)) e2.allNotesOff();
+        e2.render (b.data(), nullptr, 24000); e2.render (c.data(), nullptr, 9600);
+        line (rms (c, 9600) < 1e-4, "arrêt du transport : plus aucune note ne joue");
+    }
 
     // ---------------------------------------------------------------- glide
     {

@@ -1,4 +1,5 @@
 #pragma once
+#include "NoteGuard.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "engine/AfricanEngine.h"
@@ -50,6 +51,7 @@ private:
     afr::Engine engine;
     std::array<std::atomic<float>*, 9> rp {};
     int lastInstrument = -1;
+    NoteGuard guard;
     bool wasLicensed = true;
     juce::CriticalSection uiLock;
     juce::NamedValueSet projectUi;

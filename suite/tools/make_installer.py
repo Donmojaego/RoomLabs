@@ -60,6 +60,8 @@ w(f'Source: "{os.path.join(here, "..", "docs", "LISEZ-MOI.txt")}"; DestDir: "{{a
 w(f'Source: "{os.path.abspath(os.path.join(here, "..", "RAPPORT-TESTS.md"))}"; DestDir: "{{app}}"; Flags: ignoreversion skipifsourcedoesntexist')
 w("")
 w("[InstallDelete]")
+# 0.6.0 : « Reverb » renommé « 7Reverb » (même identifiant de plugin, les sessions se rouvrent) → retirer l'ancien bundle
+w('Type: filesandordirs; Name: "{commoncf64}\\VST3\\Room Labs Audio\\Reverb.vst3"')
 w("; un plugin décoché lors d'une mise à jour est retiré proprement (jamais les préférences)")
 for p in m["plugins"]:
     w(f'Type: filesandordirs; Name: "{{commoncf64}}\\VST3\\Room Labs Audio\\{p["name"]}.vst3"; Components: not {p["id"]}')

@@ -1,4 +1,5 @@
 #pragma once
+#include "NoteGuard.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "RLLicense.h"
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -60,6 +61,7 @@ public:
     void setProjectUi (const juce::String& key, const juce::var& value);
 
 private:
+    NoteGuard guard;
     void readParams (shk::Params&) const;
     void handleMidi (const juce::MidiMessage&);
 

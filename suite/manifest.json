@@ -28,7 +28,7 @@
     },
     {
       "id": "reverb",
-      "name": "Reverb",
+      "name": "7Reverb",
       "target": "Reverb",
       "description": "Réverbération Room / Hall / Plate, queue continue en bypass",
       "status": "prototype",

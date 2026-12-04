@@ -144,6 +144,9 @@ void Engine::process (float* const* io, int numCh, int n)
         const float dry = prm.bypass ? 1.f : std::cos (mixS * 1.5707963f), wet = std::sin (mixS * 1.5707963f) * (prm.bypass ? 1.f : 1.f);
         float ol = dl * dry + yl * wet, orr = dr * dry + yr * wet;
         if (! std::isfinite (ol) || ! std::isfinite (orr)) { ol = dl; orr = dr; tank[0].clear(); tank[1].clear(); }
+        // protection de sortie (audit 04/12) : transparente sous -1 dBFS, genou doux jusqu'à 0 dBFS → jamais de dépassement
+        auto guard = [] (float v) { const float a = std::abs (v); return a <= 0.891f ? v : std::copysign (0.891f + 0.109f * std::tanh ((a - 0.891f) / 0.109f), v); };
+        ol = guard (ol); orr = guard (orr);
         io[0][i] = ol; if (numCh > 1) io[1][i] = orr;
         aIn += (double) dl * dl; aWet += (double) yl * yl;
     }

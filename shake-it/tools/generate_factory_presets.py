@@ -255,6 +255,27 @@ for n, sname, g, dr, h, t, rel in [("Nova Sample", "808 20", 110, 0.1, 0.05, 160
 for x in presets[_o:]:
     if x["params"]["model"] != 4: x["params"]["output"] = round(x["params"]["output"] - 3.0, 1)
 assert len(presets) == 155, len(presets)
+# ---------------------------------------------------------------- v0.3.2 : +20 presets
+_o = len(presets)
+for n, r, pu, d, dr, dt, h, t, g, gm in [("Cinéa Nuit", 30, 0.8, 1.2, 0.3, "soft", 0.2, 15000, 80, 0), ("Orange Glide", 29, 0.7, 1.8, 0.4, "fold", 0.3, 13000, 140, 1),
+      ("Bruxelles Drill", 31, 0.95, 0.8, 0.35, "hard", 0.2, 17000, 50, 0), ("Trap Velours", 28, 0.6, 2.2, 0.3, "soft", 0.35, 12000, 120, 1),
+      ("Kick Glissé", 33, 1.0, 0.5, 0.25, "hard", 0.2, 18000, 60, 1), ("Grave Long", 26, 0.5, 2.8, 0.35, "soft", 0.4, 10000, 160, 1)]:
+    presets.append(p(n, S2, "808", r, punch=pu, decay=d, drive=dr, driveType=dt, harm=h, tone=float(t), glide=float(g), glideMode=gm, release=180.0))
+for n, r, pu, d, dr, h, t, a in [("Ceylon Lune", 24, 0.1, 8.0, 0.0, 0.05, 2500, 5.0), ("Onde Douce", 26, 0.0, 7.0, 0.0, 0.0, 1100, 8.0),
+                                  ("Sub Coton", 27, 0.15, 7.0, 0.1, 0.15, 4500, 3.0), ("Abysse", 23, 0.25, 8.0, 0.2, 0.2, 7000, 2.0)]:
+    presets.append(p(n, S3, "Sub", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), attack=a, release=220.0, glide=100.0))
+for n, r, pu, d, dr, h, t, rs in [("Léa Vintage", 36, 0.7, 1.0, 0.1, 0.3, 900, 0.5), ("Soie Moog", 38, 0.75, 0.7, 0.05, 0.2, 1300, 0.4),
+                                   ("Résonance Vive", 35, 0.9, 0.5, 0.2, 0.4, 700, 0.65), ("Moog Brume", 33, 0.45, 2.0, 0.0, 0.5, 850, 0.3)]:
+    presets.append(p(n, S4, "Moog", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), reso=rs, release=90.0, glide=80.0, output=4.0))
+for n, r, pu, d, dr, h, t in [("Emi Funk", 38, 0.0, 2.4, 0.0, 0.2, 7000), ("Basse Jogging", 40, 0.0, 2.0, 0.05, 0.3, 10000), ("Doigt Velours", 37, 0.0, 1.6, 0.1, 0.2, 8000)]:
+    presets.append(p(n, S5, "Pluck", r, punch=pu, decay=d, drive=dr, harm=h, tone=float(t), release=120.0, glide=60.0, output=-2.0))
+for n, sname, g, dr, h, t, rel in [("Nova Bleue", "808 20", 120, 0.1, 0.05, 15000, 200), ("Sample Minuit", "808 27", 130, 0.0, 0.0, 9500, 230), ("Short Nova", "Bass 04", 90, 0.1, 0.1, 14000, 180)]:
+    idx = SIDX[sname]; rt = int(round(SAMPLES[idx][1]))
+    presets.append(p(n, SECTIONS[5], "Sample", rt + 12 if rt < 30 else rt, sample=idx, sustain=1.0, decay=8.0, punch=0.0,
+                     drive=dr, harm=h, tone=float(t), glide=float(g), release=float(rel), attack=0.5, output=-6.0))
+for x in presets[_o:]:
+    if x["params"]["model"] != 4: x["params"]["output"] = round(x["params"]["output"] - 3.0, 1)
+assert len(presets) == 175, len(presets)
 import collections as _c; _d = [k for k, v in _c.Counter(x["name"] for x in presets).items() if v > 1]; assert not _d, _d
 
 out = pathlib.Path(__file__).resolve().parent.parent / "presets" / "factory.json"

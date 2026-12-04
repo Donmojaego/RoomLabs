@@ -1,5 +1,7 @@
 #!/bin/bash
 # Après installation : retire la quarantaine et rafraîchit le cache Audio Unit
+# 0.6.0 : « Reverb » renommé « 7Reverb » (même identifiant) → retirer les anciens bundles
+rm -rf "/Library/Audio/Plug-Ins/VST3/Room Labs Audio/Reverb.vst3" "/Library/Audio/Plug-Ins/Components/Reverb.component" 2>/dev/null
 xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/Room Labs Audio" 2>/dev/null
 for c in /Library/Audio/Plug-Ins/Components/*.component; do
   grep -q "com.roomlabs" "$c/Contents/Info.plist" 2>/dev/null && xattr -dr com.apple.quarantine "$c" 2>/dev/null

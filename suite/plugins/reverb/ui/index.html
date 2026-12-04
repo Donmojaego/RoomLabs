@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Reverb — Room Labs Audio</title></head>
+<html lang="fr"><head><meta charset="utf-8"><title>7Reverb — Room Labs Audio</title></head>
 <body>
 <script src="rl_license_ui.js"></script>
 <script src="rl2.js"></script>
@@ -32,7 +32,7 @@ const vuGet = f => [f.in ?? -60, f.wet ?? -60];
 const K = [["size", "Taille", "Dimension de l'espace"], ["decay", "Déclin", "Durée de la queue (RT60)"], ["predelay", "Pré-délai", "Écart avant la queue"],
   ["damp", "Amorti", "Coupe des aigus dans la queue"], ["lowcut", "Coupe-bas", "Allège le grave de l'effet"], ["width", "Largeur", "Mono à stéréo large"], ["mix", "Mix", "Dosage sec / effet"]];
 const layout = {
-  title: "Reverb", signature: "bois",
+  title: "7Reverb", signature: "bois",
   help: "Réverbération algorithmique. ROOM : petite pièce dense, HALL : grande salle, PLATE : plaque brillante (changement en fondu, sans clic). BYPASS coupe l'entrée de la réverbe mais laisse la queue s'éteindre. TAILLE, DÉCLIN (RT60), PRÉ-DÉLAI, AMORTI (aigus de la queue), COUPE-BAS, LARGEUR et MIX. L'écran montre la courbe de déclin et l'enveloppe mesurée. Vue : Signature → Studio noir → Pocket blanc, sans toucher au son. En Pocket, les réglages masqués gardent leur valeur.",
   formats: { size: pct, decay: v => v.toFixed(v < 10 ? 2 : 1) + " s", predelay: v => Math.round(v) + " ms", damp: hz, lowcut: hz, mix: pct, width: pct },
   full: { brand: [92, 46], title: [90, 60], tools: [640, 28],

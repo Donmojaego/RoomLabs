@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.5.1 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -115,7 +115,7 @@ rl_add_plugin(Noise NAME "Noise" CODE Nois PRODUCT vst/noise DIR noise FACE 960 
     SOURCES plugins/noise/NoiseProcessor.cpp plugins/noise/NoiseDSP.cpp
     CATEGORIES Fx Generator)
 
-rl_add_plugin(Reverb NAME "Reverb" CODE Rvrb PRODUCT vst/reverb DIR reverb FACE 960 540 KIT2 bois studio_noir pocket_blanc
+rl_add_plugin(Reverb NAME "7Reverb" CODE Rvrb PRODUCT vst/reverb DIR reverb FACE 960 540 KIT2 bois studio_noir pocket_blanc
     SOURCES plugins/reverb/ReverbProcessor.cpp plugins/reverb/ReverbDSP.cpp
     CATEGORIES Fx Reverb)
 
