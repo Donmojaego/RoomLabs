@@ -113,7 +113,33 @@ for n, r, model, br, glide, rel, cl, tone, mod in [
     add("Sub", n, r, model, bright=br, glide=float(glide), release=float(rel), clean=cl, tone=tone, mod=mod,
         decay=1500.0, sustain=0.85, attack=3.0, space=0.05, dream=0.0)
 
-assert len(presets) == 80 and len({p["name"] for p in presets}) == 80
+# ---- v0.1.4 : +20 presets
+for n, r, ch, br, mod, sp, dr, cl, rel in [
+    ("Cendre Bleue", 57, "m9", 0.3, 0.35, 0.55, 0.5, 0.45, 1300), ("Feutre Nocturne", 55, "maj7", 0.25, 0.3, 0.5, 0.45, 0.55, 1000),
+    ("Brume Matinale", 60, "", 0.35, 0.4, 0.6, 0.55, 0.5, 1200), ("Accord Fumant", 57, "m9", 0.4, 0.3, 0.45, 0.4, 0.5, 900),
+    ("Piano Volute", 62, "maj9", 0.45, 0.25, 0.4, 0.35, 0.6, 800)]:
+    add("Keys", n, r, "felt", bright=br, mod=mod, space=sp, dream=dr, clean=cl, release=float(rel), chord=ch,
+        decay=3500.0, sustain=0.0, attack=2.0, tone=0.75)
+for n, r, ch, br, trem, mod, sp, dr, cl in [
+    ("Rhodes Tabac", 57, "m9", 0.4, 0.35, 0.2, 0.35, 0.3, 0.55), ("Tine Fumée", 60, "maj7", 0.55, 0.25, 0.15, 0.3, 0.25, 0.6),
+    ("Rhodes Soul", 55, "9", 0.45, 0.45, 0.25, 0.3, 0.2, 0.5), ("Trémolo Doux", 62, "", 0.5, 0.6, 0.2, 0.35, 0.3, 0.55),
+    ("Rhodes Brumeux", 57, "m11", 0.35, 0.3, 0.3, 0.45, 0.45, 0.45)]:
+    add("Rhodes", n, r, "rhodes", bright=br, tremolo=trem, mod=mod, space=sp, dream=dr, clean=cl, chord=ch,
+        decay=2800.0, sustain=0.15, release=600.0, attack=2.0, tone=0.78)
+for n, r, model, att, rise, br, mod, sp, dr in [
+    ("Volute Montante", 60, "riser", 70, 6, 0.5, 0.35, 0.5, 0.6), ("Nappe de Cendres", 57, "pad", 1500, 4, 0.3, 0.45, 0.7, 0.8),
+    ("Tourbillon", 62, "riser", 40, 8, 0.6, 0.45, 0.45, 0.65), ("Velours Gris", 55, "pad", 2000, 4, 0.25, 0.5, 0.75, 0.85),
+    ("Dernière Bouffée", 60, "riser", 100, 5, 0.45, 0.3, 0.5, 0.55)]:
+    add("Risers", n, r, model, attack=float(att), rise=float(rise), bright=br, mod=mod, space=sp, dream=dr,
+        decay=2000.0, sustain=0.85, release=2500.0, clean=0.6, tone=0.7)
+for n, r, model, br, glide, rel, cl, tone, mod in [
+    ("Sub Cendré", 36, "sub", 0.2, 90, 320, 0.75, 0.5, 0.05), ("House Volute", 38, "house", 0.45, 30, 220, 0.5, 0.56, 0.1),
+    ("Glisse Abyssale", 34, "sub", 0.25, 180, 400, 0.7, 0.46, 0.12), ("Basse Tabac", 37, "house", 0.4, 40, 250, 0.55, 0.52, 0.1),
+    ("Sub Abyssal", 33, "sub", 0.12, 120, 380, 0.85, 0.42, 0.03)]:
+    add("Sub", n, r, model, bright=br, glide=float(glide), release=float(rel), clean=cl, tone=tone, mod=mod,
+        decay=1500.0, sustain=0.85, attack=3.0, space=0.05, dream=0.0)
+
+assert len(presets) == 100 and len({p["name"] for p in presets}) == 100
 root = pathlib.Path(__file__).resolve().parent.parent
 lv = root / "presets" / "levels.json"
 if lv.exists():

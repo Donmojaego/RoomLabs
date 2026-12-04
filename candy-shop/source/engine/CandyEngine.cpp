@@ -1,4 +1,5 @@
 #include "CandyEngine.h"
+static constexpr float kMasterTrim = 0.79432823f;   // -2 dB : sortie générale abaissée (01/12/2026)
 #include <algorithm>
 #include <cmath>
 
@@ -453,7 +454,7 @@ void CandyEngine::render (float* outL, float* outR, int n)
         float R = cr * dry + wr * spaceSm * 1.6f + dsum;
 
         levelSm += smA * (levelT - levelSm);
-        L *= levelSm; R *= levelSm;
+        L *= levelSm * kMasterTrim; R *= levelSm * kMasterTrim;   // master interne -2 dB (règle du 01/12/2026)
         auto safe = [] (float o) {
             const float a = std::abs (o);
             if (a > 0.9f) o = std::copysign (0.9f + 0.1f * std::tanh ((a - 0.9f) / 0.1f), o);

@@ -1,4 +1,5 @@
 #include "WindupEngine.h"
+static constexpr float kMasterTrim = 0.79432823f;   // -2 dB : sortie générale abaissée (01/12/2026)
 #include <algorithm>
 #include <cmath>
 
@@ -374,7 +375,7 @@ void WindupEngine::render (float* outL, float* outR, int n)
         }
 
         levelSm += smA * (levelT - levelSm);
-        l *= levelSm; r *= levelSm;
+        l *= levelSm * kMasterTrim; r *= levelSm * kMasterTrim;   // master interne -2 dB (règle du 01/12/2026)
         auto safe = [] (float o) { const float a = std::abs (o);
             if (a > 0.9f) o = std::copysign (0.9f + 0.1f * std::tanh ((a - 0.9f) / 0.1f), o);
             return std::isfinite (o) ? o : 0.f; };
