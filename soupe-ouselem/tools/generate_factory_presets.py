@@ -25,7 +25,7 @@ MODE = "soupe"
 
 def add(sachet, name, root, inst, fx, div, **kw):
     q = {"inst": INST.index(inst), "fx": FX.index(fx), "division": DIV.index(div), "reverseOn": 0, "stutterOn": 0,
-         "mix": 0.5, "feedback": 0.4, "stretch": 0.5, "tone": 0.0, "damp": 0.4, "space": 0.3, "level": -6.0,
+         "mix": 0.5, "feedback": 0.2, "stretch": 0.15, "tone": 0.0, "damp": 0.4, "space": 0.3, "level": -6.0,
          "attack": 20.0, "decay": 800.0, "sustain": 0.8, "release": 600.0, "brightness": 0.5, "tune": 0.0,
          "arpOn": 0, "arpMode": 0, "arpOct": 1}
     q.update({k: (float(v) if isinstance(v, float) else v) for k, v in kw.items()})

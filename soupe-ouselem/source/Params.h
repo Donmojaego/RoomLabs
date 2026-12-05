@@ -18,8 +18,8 @@ inline const std::vector<FloatDef>& floats()
         { "damp",       "Damp",        0.f,    1.f,   0.4f, 1.f,   "" },
         { "space",      "Space",       0.f,    1.f,   0.3f, 1.f,   "" },
         { "mix",        "Mix",         0.f,    1.f,   0.5f, 1.f,   "" },
-        { "feedback",   "Feedback",    0.f,  0.92f,   0.4f, 1.f,   "" },
-        { "stretch",    "Stretch",     0.f,    1.f,   0.5f, 1.f,   "" },
+        { "feedback",   "Feedback",    0.f,  0.92f,   0.2f, 1.f,   "" },   // 0.2 : départ 20 %
+        { "stretch",    "Stretch",     0.f,    1.f,   0.15f, 1.f,  "" },   // 0.2 : départ 15 %
         { "level",      "Level",     -36.f,   12.f,  -6.f,  1.f,   "dB" },
         { "attack",     "Attack",      0.f, 5000.f,  20.f,  0.3f,  "ms" },
         { "decay",      "Decay",       5.f, 5000.f, 800.f,  0.3f,  "ms" },

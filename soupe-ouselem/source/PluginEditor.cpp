@@ -18,6 +18,7 @@ juce::var UiPrefs::toVar() const
     o->setProperty ("theme", props->getValue ("theme", "soupe"));     // soupe | ramen (Mon petit ramen)
     o->setProperty ("zoom", props->getIntValue ("zoom", 100));
     o->setProperty ("visual", props->getValue ("visual", "anime"));   // anime | reduit | statique
+    o->setProperty ("notes", props->getBoolValue ("notes", false));   // annotations (bouton ?)
     return juce::var (o);
 }
 
