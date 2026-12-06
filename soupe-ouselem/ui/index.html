@@ -73,6 +73,11 @@ body.ramen #ramenNav{display:flex}
 .tsq.on span{color:#fff}
 #tpop{position:absolute;display:none;grid-template-columns:repeat(4,46px);gap:6px;padding:8px;border-radius:14px;background:#fff8f0;box-shadow:0 10px 26px #0005;z-index:40}
 #tpop.on{display:grid}
+.onoff{position:absolute;cursor:pointer;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font:800 12px inherit;letter-spacing:.08em;color:#fff;box-shadow:0 3px 8px #0004, inset 0 -3px 0 #0002}
+.onoff .lamp{width:9px;height:9px;border-radius:50%;background:#2b2b2b;box-shadow:inset 0 0 0 2px #0003}
+.onoff.on .lamp{background:#ff8a3d;box-shadow:0 0 8px #ff8a3d}
+.onoff.green{background:linear-gradient(#5f8a6b,#4b7558)}.onoff.green:not(.on){filter:saturate(.35) brightness(.9)}
+.onoff.red{background:linear-gradient(#e4572e,#c23f1d)}.onoff.red:not(.on){filter:grayscale(.85) brightness(1.05)}
 .ibtn{position:absolute;cursor:pointer}.ibtn img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #0004)}
 .chip{display:inline-block;margin:2px;padding:3px 8px;border-radius:12px;background:#e9dccf;color:var(--ink);font:700 12px inherit;cursor:pointer}.chip.on{background:var(--acc);color:#fff}
 #drawer{position:absolute;display:none;border-radius:22px;background:rgba(255,248,240,.96);box-shadow:0 10px 30px #6b2a1a44, inset 0 0 0 2px rgba(200,120,90,.35);z-index:30}
@@ -157,7 +162,7 @@ let SACH = { soupe: [], ramen: [] };   // noms des sachets par mode
 let FXS = ["Aucun","Reverse","Stutter","Répétitions","Découpage","Étirement","Filtre modulé","Grain Delay"];
 let DIVS = ["1/2","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T"];
 const P = {}; for (const k in PDEF) P[k] = PDEF[k].def;
-Object.assign(P, {inst:0, fx:7, division:2, reverseOn:0, stutterOn:0, arpOn:0, arpMode:0, arpOct:0});
+Object.assign(P, {inst:0, fx:7, division:2, reverseOn:0, stutterOn:0, arpOn:0, arpMode:0, arpOct:0, tempoOn:1, fxOn:1});
 const toN = (k, v) => { const d = PDEF[k]; return Math.pow((v - d.min) / (d.max - d.min), d.skew); };
 const fromN = (k, n) => { const d = PDEF[k]; return d.min + (d.max - d.min) * Math.pow(Math.min(1, Math.max(0, n)), 1 / d.skew); };
 
@@ -175,7 +180,7 @@ const EXTRA = {
   soupe: {prev:[525,170], next:[1010,170], save:[1304,87], gear:[1375,87], title:[470,40,1140,130], playBtn:[318,778], surprise:[1220,778],
           togPill:[[150,232,300,292],[150,372,300,432]]},
   ramen: {prev:null, next:null, save:[1273,66], gear:[1378,66], title:[470,25,1060,110], playBtn:[268,780], surprise:[1265,780],
-          togPill:[[140,195,340,268],[140,345,340,415]], nav:[96,436,440,488]}};
+          togPill:[[140,195,340,268],[140,345,340,415]], nav:[560,452,980,502]}};   // 0.2.1 : sélecteur de recette centré sur le bol, au-dessus des sachets
 
 function layout() {
   const t = prefs.theme === "ramen" ? "ramen" : "soupe", L = LAY[t], X = EXTRA[t];
@@ -274,6 +279,13 @@ function buildFront(t) {
   // 1. RETOUR / ÉTIREMENT
   const fb = document.createElement("div"); fb.className = "fbox"; box(fb, [1188, 176, 1436, 372]); fb.innerHTML = "<h4>EFFET · TEMPO</h4>"; f.appendChild(fb);
   fKnob(f, "feedback", 1252, 262, 40); fKnob(f, "stretch", 1372, 262, 40);
+  // 1b. interrupteur EFFET · TEMPO (vert, comme REVERSE)
+  const tg = document.createElement("div"); tg.className = "onoff green"; tg.id = "tempoTog"; box(tg, [1242, 126, 1382, 168]); tg.innerHTML = "<span>⏻ TEMPO</span><span class=\"lamp\"></span>";
+  tg.title = "Allumer / éteindre l'effet calé sur le tempo (Retour et Étirement)"; tg.onclick = () => setParam("tempoOn", P.tempoOn > .5 ? 0 : 1); f.appendChild(tg);
+  // 1c. interrupteur de l'effet FX (rouge, à côté de la Surprise du chef)
+  const xr = t === "ramen" ? [1316, 798, 1356, 838] : [1268, 796, 1308, 836];
+  const fo = document.createElement("div"); fo.className = "onoff red"; fo.id = "fxTog"; box(fo, xr); fo.innerHTML = "<span class=\"lamp\"></span>";
+  fo.title = "Allumer / éteindre l'effet FX (SYNC)"; fo.onclick = () => setParam("fxOn", P.fxOn > .5 ? 0 : 1); f.appendChild(fo);
   // 2. TEMPO
   const tp = document.createElement("div"); tp.className = "tpill"; tp.id = "tpill"; box(tp, [1258, 380, 1380, 424]); tp.title = "Division de l'effet calé sur le tempo";
   tp.innerHTML = `<img src="${IMG("tempo_on")}" alt=""><span></span> ▾`; f.appendChild(tp);
@@ -282,23 +294,22 @@ function buildFront(t) {
   pop.querySelectorAll(".tsq").forEach(q => q.onclick = e => { e.stopPropagation(); setParam("division", +q.dataset.i); pop.classList.remove("on"); });
   tp.onclick = e => { e.stopPropagation(); pop.classList.toggle("on"); };
   // 3. ARPÈGE
-  const ab = document.createElement("div"); ab.className = "fbox"; box(ab, [150, 442, 412, 560]); f.appendChild(ab);
-  ab.innerHTML = `<h4 style="padding-left:50px">ARPÈGE</h4><div style="text-align:center;margin-top:2px"><span class="chip" id="arpDir"></span></div>
-    <div style="text-align:center">${[1,2,3].map(o => `<span class="chip" data-oct="${o - 1}">${o} oct</span>`).join("")}</div>`;
+  const ab = document.createElement("div"); ab.className = "fbox"; box(ab, [150, 440, 412, 532]); f.appendChild(ab);
+  ab.innerHTML = `<h4 style="padding-left:50px">ARPÈGE</h4><div style="text-align:center;margin-top:3px;white-space:nowrap"><span class="chip" id="arpDir"></span>${[1,2,3].map(o => `<span class="chip" data-oct="${o - 1}">${o}</span>`).join("")}<span style="font:700 11px inherit"> oct</span></div>`;
   const ao = document.createElement("div"); ao.className = "ibtn"; ao.id = "arpBtn"; box(ao, [0, 0, 84, 36]); ao.title = "Arpège : marche / arrêt";
   ao.innerHTML = "<img alt=\"\">"; ab.appendChild(ao); ao.style.left = "8px"; ao.style.top = "4px";
   ao.onclick = () => setParam("arpOn", P.arpOn > .5 ? 0 : 1);
   ab.querySelector("#arpDir").onclick = () => setParam("arpMode", P.arpMode > .5 ? 0 : 1);
   ab.querySelectorAll("[data-oct]").forEach(c => c.onclick = () => setParam("arpOct", +c.dataset.oct));
   // 4. CUISINE
-  const cu = document.createElement("div"); cu.className = "ibtn"; cu.id = "cuisine"; box(cu, [1300, 716, 1460, 776]); cu.title = "Cuisine : réglages de l'instrument, sans quitter la page";
+  const cu = document.createElement("div"); cu.className = "ibtn"; cu.id = "cuisine"; box(cu, t === "ramen" ? [1300, 640, 1460, 700] : [1300, 716, 1460, 776]); cu.title = "Cuisine : réglages de l'instrument, sans quitter la page";
   cu.innerHTML = "<img alt=\"\">"; f.appendChild(cu);
   const dr = $("#drawer"); box(dr, [250, 520, 1290, 742]);
   const dk = $("#drk"); dk.innerHTML = "";
   ["master","attack","decay","sustain","release","brightness","tune","level"].forEach((id, i) => fKnob(dk, id, 74 + i * 128, 118, 40));
   cu.onclick = () => { dr.classList.toggle("on"); refreshFront(); };
   // 5. annotations
-  const hb = document.createElement("div"); hb.id = "helpBtn"; box(hb, [1228, 64, 1272, 108]); hb.textContent = "?"; hb.title = "Annotations : afficher / masquer les explications"; f.appendChild(hb);
+  const hb = document.createElement("div"); hb.id = "helpBtn"; box(hb, t === "ramen" ? [1160, 44, 1202, 86] : [1228, 64, 1272, 108]); hb.textContent = "?"; hb.title = "Annotations : afficher / masquer les explications"; f.appendChild(hb);
   hb.onclick = () => setPref("notes", !prefs.notes);
   document.addEventListener("click", () => pop.classList.remove("on"));
   refreshFront();
@@ -314,8 +325,9 @@ function refreshFront() {
   const tp = $("#tpill"); if (!tp) return;
   tp.querySelector("span").textContent = DIVS[Math.round(P.division)] || "";
   $("#tpop").querySelectorAll(".tsq").forEach(q => { const on = +q.dataset.i === Math.round(P.division); q.classList.toggle("on", on); q.querySelector("img").src = IMG(on ? "tempo_on" : "tempo_off"); });
+  { const a = $("#tempoTog"), b2 = $("#fxTog"); if (a) a.classList.toggle("on", P.tempoOn > .5); if (b2) b2.classList.toggle("on", P.fxOn > .5); }
   const ao = $("#arpBtn"); if (ao) ao.querySelector("img").src = IMG(P.arpOn > .5 ? "arpege_on" : "arpege_off");
-  const ad = $("#arpDir"); if (ad) ad.textContent = P.arpMode > .5 ? "▼ DESCENDANT" : "▲ MONTANT";
+  const ad = $("#arpDir"); if (ad) ad.textContent = P.arpMode > .5 ? "▼" : "▲"; ad.title = P.arpMode > .5 ? "Descendant" : "Montant";
   document.querySelectorAll("[data-oct]").forEach(c => c.classList.toggle("on", +c.dataset.oct === Math.round(P.arpOct)));
   const cu = $("#cuisine"); if (cu) cu.querySelector("img").src = IMG($("#drawer").classList.contains("on") ? "cuisine_ouverte" : "cuisine_fermee");
   const hb = $("#helpBtn"); if (hb) hb.classList.toggle("on", !!prefs.notes);
@@ -341,6 +353,7 @@ function setParam(id, v, fromHost) {
   P[id] = v;
   if (knobs[id]) knobs[id].draw();
   if (frontK[id]) frontK[id]();
+  if (id === "tempoOn" || id === "fxOn") { const a = $("#tempoTog"), b2 = $("#fxTog"); if (a) a.classList.toggle("on", P.tempoOn > .5); if (b2) b2.classList.toggle("on", P.fxOn > .5); }
   if (id === "division" || id === "arpOn" || id === "arpMode" || id === "arpOct") refreshFront();
   if (advKnobs[id]) advKnobs[id]();
   if (id === "reverseOn" || id === "stutterOn") { const l = $("#led_" + id); if (l) l.classList.toggle("on", v > .5); }

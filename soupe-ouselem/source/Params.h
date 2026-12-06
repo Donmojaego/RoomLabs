@@ -42,6 +42,8 @@ inline const std::vector<ChoiceDef>& choices()
         { "arpOn",     "Arp",        { "Off", "On" }, 0 },
         { "arpMode",   "Arp Mode",   { "Up", "Down" }, 0 },
         { "arpOct",    "Arp Octaves",{ "1", "2", "3" }, 0 },
+        { "tempoOn",   "Tempo FX",   { "Off", "On" }, 1 },   // 0.2.1 : interrupteur EFFET · TEMPO (Retour / Étirement)
+        { "fxOn",      "FX On",      { "Off", "On" }, 1 },   // 0.2.1 : interrupteur de l'effet FX (SYNC)
     };
     return c;
 }

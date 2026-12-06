@@ -67,9 +67,9 @@ private:
     std::vector<FactoryPreset> presets;
     juce::var info;
     soup::SoupEngine engine;
-    static constexpr std::array<const char*, 21> kIds { "inst", "fx", "division", "reverseOn", "stutterOn", "mix", "feedback", "stretch",
-        "tone", "damp", "space", "level", "attack", "decay", "sustain", "release", "brightness", "tune", "arpOn", "arpMode", "arpOct" };
-    std::array<std::atomic<float>*, 21> rp {};
+    static constexpr std::array<const char*, 23> kIds { "inst", "fx", "division", "reverseOn", "stutterOn", "mix", "feedback", "stretch",
+        "tone", "damp", "space", "level", "attack", "decay", "sustain", "release", "brightness", "tune", "arpOn", "arpMode", "arpOct", "tempoOn", "fxOn" };
+    std::array<std::atomic<float>*, 23> rp {};
 
     juce::CriticalSection uiLock;
     juce::NamedValueSet projectUi;

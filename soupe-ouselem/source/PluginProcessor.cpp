@@ -49,6 +49,8 @@ void SoupProcessor::readParams (soup::Params& p) const
     p.mix = v(); p.feedback = v(); p.stretch = v(); p.tone = v(); p.damp = v(); p.space = v(); p.levelDb = v();
     p.attackMs = v(); p.decayMs = v(); p.sustain = v(); p.releaseMs = v(); p.brightness = v(); p.tune = v();
     p.arpOn = v() > 0.5f; p.arpMode = (int) v(); p.arpOct = (int) v() + 1;
+    if (v() < 0.5f) { p.feedback = 0.f; p.stretch = 0.f; }     // EFFET · TEMPO éteint : plus de retour ni d'étirement
+    if (v() < 0.5f) p.fx = soup::Fx::None;                       // FX (SYNC) éteint : l'effet choisi est contourné
 }
 
 void SoupProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
