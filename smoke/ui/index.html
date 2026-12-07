@@ -59,6 +59,7 @@ body.vert #bg,body.vert .tint{filter:hue-rotate(112deg) saturate(.8)}
 #eyes{left:290px;top:84px;width:420px;height:200px;will-change:filter}
 #eyes img{position:absolute;left:0;width:420px;top:50%;transform:translateY(-50%);-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
 #eyesRed{opacity:0}
+#eyesOpen{opacity:0;transition:opacity 70ms linear}
 #haze{left:250px;top:70px;width:500px;height:240px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,200,190,.22),rgba(255,200,190,0) 70%);opacity:0;pointer-events:none}
 body.bleu #haze{background:radial-gradient(ellipse,rgba(190,220,255,.22),rgba(190,220,255,0) 70%)}
 body.vert #haze{background:radial-gradient(ellipse,rgba(190,255,215,.22),rgba(190,255,215,0) 70%)}
@@ -121,7 +122,7 @@ body.bleu #fx{filter:sepia(.45) hue-rotate(160deg) saturate(1.9) brightness(1.05
   <div id="shade" class="abs"></div>
 
   <div id="haze" class="abs"></div>
-  <div id="eyes" class="abs"><img id="eyesN" alt=""><img id="eyesRed" alt=""></div>
+  <div id="eyes" class="abs"><img id="eyesN" alt=""><img id="eyesOpen" alt=""><img id="eyesRed" alt=""></div>
   <img id="joint" class="abs" alt="">
   <canvas id="smoke" class="abs"></canvas>
   <canvas id="fx" class="abs"></canvas>
@@ -343,11 +344,14 @@ function applyState(st) { if (!st) return; const ps = st.params || {}; for (cons
 // =============================================================================
 function setPref(k, v) { prefs[k] = v; if (NATIVE) call("setPref", k, v); applyPrefs(); }
 function applyPrefs() {
+  if (typeof blink !== "undefined") setTimeout(() => blink.update(), 0);
   const th = THEME[prefs.theme] ? prefs.theme : "prune", T = THEME[th];
   document.body.className = th;
   $("#logo").src = ASSET(T.logo);
   const F = T.face, [fl, ft, fw, fh] = F.box; Object.assign($("#eyes").style, {left: fl + "px", top: ft + "px", width: fw + "px", height: fh + "px"});
-  $("#eyesN").src = ASSET(F.n); $("#eyesRed").src = ASSET(F.r); $$("#eyes img").forEach(i => i.style.width = fw + "px");
+  $("#eyesN").src = ASSET(F.n); $("#eyesRed").src = ASSET(F.r);
+  // 0.2.1 : yeux ouverts (même visage) qui clignent — calque aligné sur le visage du thème prune
+  const eo = $("#eyesOpen"); eo.dataset.ok = F.n === "yeux_normaux.webp" ? "1" : ""; if (eo.dataset.ok) eo.src = ASSET("yeux_ouverts.webp"); blink.update(); $$("#eyes img").forEach(i => i.style.width = fw + "px");
   Object.assign($("#haze").style, {left: fl - 40 + "px", top: ft - 14 + "px", width: fw + 80 + "px", height: fh + 28 + "px"});
   const j = $("#joint"), w = 330, h = w * T.ar; j.src = ASSET(T.joint);
   Object.assign(j.style, {width: w + "px", height: h + "px", left: TIP[0] - T.tip[0] * w + "px", top: TIP[1] - T.tip[1] * h + "px"});
@@ -598,6 +602,21 @@ function smokeAt(el, s = .6, dy = 0) {
 // Boucle d'animation unique : braise, fumée, yeux qui rougissent, brume.
 // Arrêt automatique 1 s après le silence ; mode Statique = aucune image animée.
 // =============================================================================
+// Clignement : yeux ouverts, fermeture brève (≈ 140 ms) toutes les 2,5 à 6 s ; double clignement de temps en temps.
+// Coût négligeable (un minuteur, aucune image redessinée) ; arrêté en mode Statique.
+const blink = (() => {
+  let tm = 0;
+  const eo = () => $("#eyesOpen");
+  function update() {
+    clearTimeout(tm); const e = eo(); if (!e) return;
+    const on = e.dataset.ok && prefs.visual !== "statique"; e.style.opacity = on ? "1" : "0"; if (on) schedule();
+  }
+  function schedule() { tm = setTimeout(close, 2500 + Math.random() * 3500); }
+  function close() { const e = eo(); if (!e || !e.dataset.ok || prefs.visual === "statique") return; e.style.opacity = "0";
+    setTimeout(() => { e.style.opacity = "1"; if (Math.random() < .18) setTimeout(() => { e.style.opacity = "0"; setTimeout(() => { e.style.opacity = "1"; schedule(); }, 130); }, 180); else schedule(); }, 140); }
+  return {update};
+})();
+
 const anim = (() => {
   let holdT = 0, running = false, last = 0, idle = 0, e = 0, red = 0, blurQ = -1, emberQ = -1, redQ = -1, hazeQ = -1;
   const ember = $("#ember"), eyesRed = $("#eyesRed"), eyes = $("#eyes"), haze = $("#haze");
