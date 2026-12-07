@@ -47,9 +47,10 @@ body.vert #bg,body.vert .tint{filter:hue-rotate(112deg) saturate(.8)}
 .bank:active{transform:translateY(1px) scale(.99)}
 
 /* accords */
-#chords{left:22px;top:470px;width:204px}
+#chords{left:18px;top:452px;width:222px}
 .lab{font-size:13px;letter-spacing:3px;color:var(--dim);font-weight:600;text-transform:uppercase}
-#chords .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+#chords .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:5px}
+#chords .chip{height:26px!important;line-height:26px!important;padding:0!important;font-size:12px!important;letter-spacing:0!important}
 .chip{height:34px;border-radius:17px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.3));color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 8px rgba(0,0,0,.35);transition:all .15s}
 .chip:hover{border-color:var(--acc)}
 .chip.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 55%,#000),color-mix(in srgb,var(--acc) 25%,#000));color:#fff;border-color:var(--acc);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 55%,transparent)}
@@ -63,7 +64,10 @@ body.bleu #haze{background:radial-gradient(ellipse,rgba(190,220,255,.22),rgba(19
 body.vert #haze{background:radial-gradient(ellipse,rgba(190,255,215,.22),rgba(190,255,215,0) 70%)}
 #joint{pointer-events:none}
 #ember{width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,160,1) 0,rgba(255,120,40,.85) 22%,rgba(255,60,20,.35) 48%,rgba(255,40,10,0) 72%);mix-blend-mode:screen;opacity:.3;pointer-events:none;will-change:opacity,transform}
-#fx{left:230px;top:60px;width:540px;height:530px;pointer-events:none}
+#fx{left:230px;top:60px;width:540px;height:530px;pointer-events:none;filter:sepia(.55) hue-rotate(-28deg) saturate(2.3) brightness(1.05)}
+/* 0.2 : la fumée du joint prend la couleur du layout (prune = rougeâtre, vert = verdâtre, bleu = bleutée) */
+body.vert #fx{filter:sepia(.5) hue-rotate(60deg) saturate(2.1) brightness(1.05)}
+body.bleu #fx{filter:sepia(.45) hue-rotate(160deg) saturate(1.9) brightness(1.05)}
 #smoke{left:0;top:0;width:1000px;height:640px;pointer-events:none}
 
 /* molettes */
@@ -172,19 +176,20 @@ const PDEF = {
   tone:{min:0,max:1,def:.7,skew:1,fmt:pct,label:"TONE"}, space:{min:0,max:1,def:.3,skew:1,fmt:pct,label:"SPACE"},
   mod:{min:0,max:1,def:.3,skew:1,fmt:pct,label:"MOD"}, dream:{min:0,max:1,def:.2,skew:1,fmt:pct,label:"DREAM"},
   clean:{min:0,max:1,def:.5,skew:1,fmt:pct,label:"CLEAN"}, level:{min:-30,max:12,def:-6,skew:1,fmt:v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB",label:"Niveau preset"},
-  master:{min:-24,max:6,def:0,skew:1,fmt:v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB",label:"MASTER"},
+  mood:{min:0,max:1,def:0,skew:1,fmt:pct,label:"MOOD"},
+  master:{min:-24,max:12,def:0,skew:1,fmt:v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB",label:"MASTER"},
   attack:{min:0,max:5000,def:5,skew:.3,fmt:ms,label:"Attaque"}, decay:{min:5,max:8000,def:1500,skew:.3,fmt:ms,label:"Decay"},
   sustain:{min:0,max:1,def:.6,skew:1,fmt:pct,label:"Tenue"}, release:{min:5,max:12000,def:500,skew:.3,fmt:ms,label:"Relâchement"},
   bright:{min:0,max:1,def:.5,skew:1,fmt:pct,label:"Couleur"}, tremolo:{min:0,max:1,def:0,skew:1,fmt:pct,label:"Trémolo"},
   rise:{min:.5,max:16,def:4,skew:.5,fmt:v => v.toFixed(1) + " s",label:"Montée"}, glide:{min:0,max:1000,def:80,skew:.4,fmt:ms,label:"Glisse"},
   tune:{min:-24,max:24,def:0,skew:1,fmt:v => (v > 0 ? "+" : "") + v.toFixed(1) + " st",label:"Accordage"}};
 const MODELS = ["Rhodes","Piano feutré","Nappe","Riser","Sub","Basse house"];
-const CHORDS = ["Off","m9","maj9","m11","9","maj7"];
+const CHORDS = ["Off","m9","maj9","m11","9","maj7","Maj","m","m7","7","13","m7♭5","7♭9"];
 const P = {model:0, chord:0}; for (const k in PDEF) P[k] = PDEF[k].def;
 const toN = (k, v) => { const d = PDEF[k]; return Math.pow(clamp((v - d.min) / (d.max - d.min), 0, 1), d.skew); };
 const fromN = (k, n) => { const d = PDEF[k]; return d.min + (d.max - d.min) * Math.pow(clamp(n, 0, 1), 1 / d.skew); };
 
-let presets = [], current = 0, bank = 0, BANKS = ["Keys","Rhodes","Risers","Sub"];
+let presets = [], current = 0, bank = 0, BANKS = ["Keys","Rhodes","Synthés","Pads","Risers","Sub"];
 const prefs = Object.assign({theme:"prune", zoom:100, visual:"anime"}, initPrefs);
 const NOTE = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const FACE_WIDE = {n:"yeux_normaux.webp", r:"yeux_rouges.webp", box:[290, 84, 420, 200]};
@@ -262,8 +267,8 @@ function segment(parent, id, label, names) {
 // =============================================================================
 function build() {
   // banques : pastilles de la maquette (repos / allumée) + libellé lisible
-  const bimg = ["btn_keys.webp","btn_rhodes.webp","btn_risers.webp","btn_sub.webp"];
-  BANKS.forEach((b, i) => { const el = document.createElement("div"); el.className = "abs bank"; el.dataset.i = i; el.style.top = 86 + i * 94 + "px";
+  const bimg = ["btn_keys.webp","btn_rhodes.webp","btn_keys.webp","btn_rhodes.webp","btn_risers.webp","btn_sub.webp"];
+  BANKS.forEach((b, i) => { const el = document.createElement("div"); el.className = "abs bank"; el.dataset.i = i; el.style.top = 84 + i * 60 + "px"; el.style.transform = "scale(.7)"; el.style.transformOrigin = "left top";
     el.innerHTML = `<img class="lo tint" src="${ASSET(bimg[i] === "btn_risers.webp" ? "btn_keys.webp" : bimg[i])}" alt=""><img class="hi tint" src="${ASSET("btn_risers.webp")}" alt=""><b>${b.toUpperCase()}</b>`;
     el.addEventListener("click", () => { selectBank(i, true); smokeAt(el, .9, 10); }); $("#banks").appendChild(el); });
   // accords
@@ -271,13 +276,14 @@ function build() {
     el.addEventListener("click", () => { gesture("chord", true); setParam("chord", i); gesture("chord", false); smokeAt(el, .5, 4); }); g.appendChild(el); });
   ui.chord = v => $$("#chords .chip").forEach(c => c.classList.toggle("on", +c.dataset.i === Math.round(v)));
   // molettes : MOD en grand, les quatre autres autour
-  knob("mod", 868, 178, 168, "knob_tone.webp");
+  knob("mood", 868, 178, 168, "knob_tone.webp");   // 0.2 : MOD devient MOOD (macro planante) ; MOD reste dans le panneau Son
+  knob("master", 722, 414, 70, "knob_clean.webp");   // 0.2 : MASTER visible, indépendant des presets
   knob("tone", 812, 352, 92, "knob_tone.webp"); knob("space", 926, 352, 92, "knob_space.webp");
   knob("dream", 812, 486, 92, "knob_dream.webp"); knob("clean", 926, 486, 92, "knob_clean.webp");
   // panneau Son
   const sr = $("#soundRows");
   segment(sr, "model", "Modèle", MODELS);
-  ["master","attack","decay","sustain","release","bright","tremolo","rise","glide","tune","level"].forEach(k => slider(sr, k));
+  ["mod","attack","decay","sustain","release","bright","tremolo","rise","glide","tune","level"].forEach(k => slider(sr, k));
   ui.chord(P.chord);
   // clavier (C2 à B4, 3 octaves)
   const kb = $("#keys"), whites = [], W = 956 / 21; let wi = 0;
@@ -415,7 +421,7 @@ const fxSprite = (() => {
     for (let i = 0; i < n; i++) add(50 + 60 * vel + 10 * Math.min(4, notes), 40 + 50 * vel + 8 * Math.min(4, notes), Math.min(1, .72 + .3 * vel)); }
   function step(dt, rate, t, amt) {
     acc += rate * dt; while (acc >= 1) { add(24 + 30 * Math.min(1, fbk.e), 28 + 22 * fbk.e, .25 + .45 * Math.min(1, fbk.e * 1.2)); acc -= 1; }
-    const cap = amt < 1 ? 36 : amt > 1 ? 170 : 80; if (parts.length > cap) parts.splice(0, parts.length - cap);
+    const cap = amt < 1 ? 36 : amt > 1.6 ? 240 : amt > 1 ? 170 : 80; if (parts.length > cap) parts.splice(0, parts.length - cap);
     const r = cv.width / W; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     if (!spr) return;
     const released = fbk.k === 0;
@@ -593,7 +599,7 @@ function smokeAt(el, s = .6, dy = 0) {
 // Arrêt automatique 1 s après le silence ; mode Statique = aucune image animée.
 // =============================================================================
 const anim = (() => {
-  let running = false, last = 0, idle = 0, e = 0, red = 0, blurQ = -1, emberQ = -1, redQ = -1, hazeQ = -1;
+  let holdT = 0, running = false, last = 0, idle = 0, e = 0, red = 0, blurQ = -1, emberQ = -1, redQ = -1, hazeQ = -1;
   const ember = $("#ember"), eyesRed = $("#eyesRed"), eyes = $("#eyes"), haze = $("#haze");
   function paintStatic() { ember.style.opacity = ".35"; ember.style.transform = ""; eyesRed.style.opacity = "0"; eyes.style.filter = ""; haze.style.opacity = "0"; blurQ = emberQ = redQ = hazeQ = -1; }
   function wake() {
@@ -625,7 +631,9 @@ const anim = (() => {
     fx.step(dt, rate, t, amt);
     // fumée du joint : beaucoup quand on joue, encore plus avec plusieurs notes (débit proportionnel aux notes tenues)
     const k = Math.min(6, fbk.k || 0);
-    if (fx !== tipSmoke) tipSmoke.step(dt, k > 0 ? (10 + 10 * k) * amt : (e > .03 ? 6 * e * amt : 0), t, 1.5);
+    holdT = k > 0 ? holdT + dt : 0;   // 0.2 : plus la note est tenue, plus le panache du joint s'épaissit (jusqu'à ×4 en ~4 s)
+    const grow = 1 + Math.min(3, holdT * 0.75);
+    if (fx !== tipSmoke) tipSmoke.step(dt, k > 0 ? (10 + 10 * k) * grow * amt : (e > .03 ? 6 * e * amt : 0), t, 1.5 * Math.min(2, 1 + holdT * .25));
     perf.sample(performance.now() - t0, fx.count);
     const quiet = e < .004 && Math.abs(red - ti) < .004 && ti < .004 && !fx.busy() && !tipSmoke.busy() && performance.now() - fbk.at > 200;
     if ((quiet && t - idle > 1000) || document.hidden) { running = false; perf.idle(); return; }

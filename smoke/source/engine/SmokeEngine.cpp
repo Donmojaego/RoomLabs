@@ -23,7 +23,9 @@ inline double polyBlep (double t, double dt)
     if (t > 1.0 - dt) { t = (t - 1.0) / dt; return t * t + t + t + 1.0; }
     return 0.0;
 }
-const int chordIv[6][5] = { { 0, -1, -1, -1, -1 }, { 0, 3, 7, 10, 14 }, { 0, 4, 7, 11, 14 }, { 0, 3, 10, 14, 17 }, { 0, 4, 10, 14, -1 }, { 0, 4, 7, 11, -1 } };
+// Off, m9, maj9, m11, 9, maj7 (ordre historique) puis 0.2 : majeur, mineur, m7, 7, 13, m7♭5, 7♭9
+const int chordIv[13][5] = { { 0, -1, -1, -1, -1 }, { 0, 3, 7, 10, 14 }, { 0, 4, 7, 11, 14 }, { 0, 3, 10, 14, 17 }, { 0, 4, 10, 14, -1 }, { 0, 4, 7, 11, -1 },
+                             { 0, 4, 7, -1, -1 }, { 0, 3, 7, -1, -1 }, { 0, 3, 7, 10, -1 }, { 0, 4, 7, 10, -1 }, { 0, 4, 10, 14, 21 }, { 0, 3, 6, 10, -1 }, { 0, 4, 10, 13, -1 } };
 } // namespace
 
 void SmokeEngine::prepare (double sampleRate, int)
@@ -48,7 +50,7 @@ void SmokeEngine::reset()
     heldCount = 0; follower = wetFollow = 0; toneL1 = toneL2 = toneR1 = toneR2 = 0;
 }
 
-void SmokeEngine::setParams (const Params& p) { prm = p; prm.chord = std::clamp (prm.chord, 0, 5); }
+void SmokeEngine::setParams (const Params& p) { prm = p; prm.chord = std::clamp (prm.chord, 0, 12); }
 int SmokeEngine::activeVoices() const { int n = 0; for (auto& v : voices) n += v.active; return n; }
 
 // ---------------------------------------------------------------------------
@@ -296,7 +298,14 @@ void SmokeEngine::render (float* outL, float* outR, int n)
         {
             pre[(size_t) preW] = (l + r) * 0.5f * 0.03f;
             int rp = preW - (int) ((0.005 + 0.09 * dreamSm) * sr); while (rp < 0) rp += preSz;
-            const float in = pre[(size_t) rp]; preW = (preW + 1) % preSz;
+            float in = pre[(size_t) rp]; preW = (preW + 1) % preSz;
+            // MOOD : entrée de réverbe filtrée (graves allégés ~180 Hz, aigus adoucis ~6 kHz) pour garder un panache léger
+            moodSm += smA * (prm.mood - moodSm);
+            if (moodSm > 0.001f) {
+                rvLp += (float) (1.0 - std::exp (-twoPi * 6000.0 / sr)) * (in - rvLp);
+                rvHp += (float) (1.0 - std::exp (-twoPi * 180.0 / sr)) * (rvLp - rvHp);
+                in += moodSm * ((rvLp - rvHp) - in);
+            }
             const float fbk = 0.80f + 0.185f * dreamSm, damp = 0.35f - 0.25f * dreamSm;
             float rl = 0, rr = 0;
             for (int c = 0; c < 8; ++c)
@@ -314,6 +323,7 @@ void SmokeEngine::render (float* outL, float* outR, int n)
             const float wet = std::min (1.f, spaceSm + 0.5f * dreamSm) * 1.5f;
             const float wa = 0.5f * (std::abs (rl) + std::abs (rr)) * wet;
             wetFollow += (wa > wetFollow ? upA : downA) * (wa - wetFollow);
+            { const float m = 0.5f * (rl + rr), sd = 0.5f * (rl - rr) * (1.f + 0.8f * moodSm); rl = m + sd; rr = m - sd; }   // MOOD : réverbe plus large
             l = l * (1 - 0.3f * spaceSm) + rl * wet; r = r * (1 - 0.3f * spaceSm) + rr * wet;
         }
 

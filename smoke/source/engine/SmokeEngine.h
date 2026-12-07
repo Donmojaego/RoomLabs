@@ -24,6 +24,7 @@ struct Params
     float mod = 0.3f;         // dérive de hauteur + chorus
     float dream = 0.2f;       // longueur des queues
     float clean = 0.5f;       // 0 = saturation douce, 1 = propre
+    float mood = 0.f;         // 0.2 : macro planante (0 = neutre)
     float levelDb = -6.f;
     float attackMs = 5.f, decayMs = 1500.f, sustain = 0.6f, releaseMs = 500.f;
     float bright = 0.5f;      // couleur de l'instrument
@@ -88,6 +89,6 @@ private:
     std::array<Comb, 8> combL, combR; std::array<AllPass, 4> apL, apR;
     std::vector<float> pre; int preW = 0;
     float toneL1 = 0, toneL2 = 0, toneR1 = 0, toneR2 = 0;
-    float follower = 0, wetFollow = 0, levelSm = 0.5f, spaceSm = 0.3f, dreamSm = 0.2f, toneSm = 0.7f, toneA = 0.5f;
+    float moodSm = 0, rvHp = 0, rvLp = 0, follower = 0, wetFollow = 0, levelSm = 0.5f, spaceSm = 0.3f, dreamSm = 0.2f, toneSm = 0.7f, toneA = 0.5f;
 };
 } // namespace smk

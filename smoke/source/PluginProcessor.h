@@ -65,9 +65,9 @@ private:
     std::vector<FactoryPreset> presets;
     juce::var info;
     smk::SmokeEngine engine;
-    static constexpr std::array<const char*, 17> kIds { "model", "tone", "space", "mod", "dream", "clean", "level", "attack", "decay",
-        "sustain", "release", "bright", "tremolo", "rise", "glide", "chord", "tune" };
-    std::array<std::atomic<float>*, 17> rp {};
+    static constexpr std::array<const char*, 18> kIds { "model", "tone", "space", "mod", "dream", "clean", "level", "attack", "decay",
+        "sustain", "release", "bright", "tremolo", "rise", "glide", "chord", "tune", "mood" };
+    std::array<std::atomic<float>*, 18> rp {};
 
     juce::CriticalSection uiLock;
     juce::NamedValueSet projectUi;

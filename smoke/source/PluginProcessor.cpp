@@ -46,7 +46,15 @@ void SmokeProcessor::readParams (smk::Params& p) const
     p.model = (smk::Model) juce::jlimit (0, (int) smk::Model::Count - 1, (int) v());
     p.tone = v(); p.space = v(); p.mod = v(); p.dream = v(); p.clean = v(); p.levelDb = v();
     p.attackMs = v(); p.decayMs = v(); p.sustain = v(); p.releaseMs = v(); p.bright = v(); p.tremolo = v();
-    p.riseS = v(); p.glideMs = v(); p.chord = (int) v(); p.tune = v();
+    p.riseS = v(); p.glideMs = v(); p.chord = (int) v(); p.tune = v(); p.mood = v();
+    // MOOD (0.2) : à 0 rien ne change ; en montant, plus d'espace et de queue, aigus adoucis, son plus propre,
+    // et une baisse de niveau interne progressive (0 / -3 / -6 / -9 dB à 0 / 33 / 66 / 100 %) pour rester doux. Le MASTER ne bouge pas.
+    const float md = juce::jlimit (0.f, 1.f, p.mood);
+    p.space = p.space + (0.95f - p.space) * md * (p.space < 0.95f ? 1.f : 0.f);
+    p.dream = p.dream + (0.72f - p.dream) * md * (p.dream < 0.72f ? 1.f : 0.f);   // queue longue mais pas trop
+    p.tone  = p.tone * (1.f - 0.35f * md);
+    p.clean = p.clean + (1.f - p.clean) * 0.8f * md;
+    p.levelDb -= 9.f * md;
 }
 
 void SmokeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -75,7 +83,7 @@ void SmokeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     if (at0 < n) engine.render (l + at0, r ? r + at0 : nullptr, n - at0);
     midi.clear();
     // volume général (0 dB par défaut ; les presets sont calibrés au même niveau)
-    if (masterDb) { const float mg = juce::Decibels::decibelsToGain (masterDb->load() - 2.f); /* -2 dB internes (règle du 01/12/2026) */ buffer.applyGainRamp (0, buffer.getNumSamples(), lastMaster, mg); lastMaster = mg; }
+    if (masterDb) { const float mg = juce::Decibels::decibelsToGain (masterDb->load() - 6.f); /* -6 dB internes : -2 (01/12) puis -4 sur tous les presets (07/12) */ buffer.applyGainRamp (0, buffer.getNumSamples(), lastMaster, mg); lastMaster = mg; }
     // licence : sans licence valide (une fois Moonbase configuré), silence avec un fondu court
     if (! license.allowed()) { if (wasLicensed) buffer.applyGainRamp (0, buffer.getNumSamples(), 1.f, 0.f); else buffer.clear(); wasLicensed = false; }
     else wasLicensed = true;

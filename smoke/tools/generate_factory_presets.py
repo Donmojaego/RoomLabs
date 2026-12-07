@@ -4,8 +4,8 @@ Règle maison : chaque nouvelle version ajoute au moins 20 presets."""
 import json, pathlib
 
 MODELS = {"rhodes": 0, "felt": 1, "pad": 2, "riser": 3, "sub": 4, "house": 5}
-CHORDS = {"": 0, "m9": 1, "maj9": 2, "m11": 3, "9": 4, "maj7": 5}
-BANKS = ["Keys", "Rhodes", "Risers", "Sub"]
+CHORDS = {"": 0, "m9": 1, "maj9": 2, "m11": 3, "9": 4, "maj7": 5, "Maj": 6, "m": 7, "m7": 8, "7": 9, "13": 10, "m7b5": 11, "7b9": 12}
+BANKS = ["Keys", "Rhodes", "Synthés", "Pads", "Risers", "Sub"]
 NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 presets = []
 
@@ -139,7 +139,32 @@ for n, r, model, br, glide, rel, cl, tone, mod in [
     add("Sub", n, r, model, bright=br, glide=float(glide), release=float(rel), clean=cl, tone=tone, mod=mod,
         decay=1500.0, sustain=0.85, attack=3.0, space=0.05, dream=0.0)
 
-assert len(presets) == 100 and len({p["name"] for p in presets}) == 100
+
+# ---- v0.2 : banque SYNTHÉS (20 synthés doux R&B 80 → modernes, dont 5+ avec accord) et banque PADS (15 nappes douces)
+for n, r, ch, att, dec, sus, br, mod, sp, dr, cl in [
+    ("Rose Sweet Night", 60, "maj9", 8, 1600, 0.55, 0.45, 0.35, 0.45, 0.35, 0.7), ("Sexy Mood", 57, "m9", 10, 1800, 0.6, 0.4, 0.4, 0.5, 0.4, 0.75),
+    ("Rise Feel", 60, "maj7", 15, 2000, 0.65, 0.5, 0.3, 0.45, 0.4, 0.7), ("Velvet 85", 57, "m7", 6, 1400, 0.5, 0.55, 0.45, 0.35, 0.25, 0.65),
+    ("Minuit Néon", 55, "m11", 12, 1900, 0.6, 0.45, 0.4, 0.5, 0.45, 0.7), ("Satin 87", 60, "", 6, 1300, 0.5, 0.55, 0.35, 0.3, 0.2, 0.7),
+    ("Synthé Soie", 60, "", 10, 1500, 0.55, 0.5, 0.3, 0.35, 0.25, 0.75), ("Brillant Doux", 62, "", 5, 1200, 0.45, 0.65, 0.25, 0.3, 0.2, 0.8),
+    ("Quiet Storm", 57, "", 12, 1700, 0.6, 0.4, 0.4, 0.45, 0.35, 0.75), ("Slow Jam 92", 57, "", 8, 1500, 0.55, 0.45, 0.45, 0.4, 0.3, 0.7),
+    ("Néo Lueur", 60, "", 10, 1600, 0.6, 0.5, 0.35, 0.4, 0.35, 0.75), ("Lead Plume", 64, "", 4, 1100, 0.6, 0.55, 0.3, 0.3, 0.25, 0.75),
+    ("Cristal 2000", 62, "", 6, 1300, 0.5, 0.6, 0.25, 0.35, 0.3, 0.8), ("Vapeur Rose", 60, "", 15, 1800, 0.65, 0.4, 0.4, 0.5, 0.45, 0.7),
+    ("Synthé Chambre", 57, "", 8, 1400, 0.55, 0.45, 0.3, 0.3, 0.2, 0.8), ("Nuit Chaude", 55, "", 12, 1800, 0.6, 0.35, 0.45, 0.45, 0.4, 0.7),
+    ("Pluie Analogique", 60, "", 6, 1200, 0.45, 0.5, 0.5, 0.4, 0.3, 0.65), ("Lumière Basse", 55, "", 10, 1600, 0.55, 0.35, 0.35, 0.4, 0.35, 0.75),
+    ("Douceur 2020", 60, "", 8, 1500, 0.55, 0.5, 0.3, 0.4, 0.35, 0.8), ("Cœur Synthé", 57, "", 10, 1600, 0.6, 0.45, 0.35, 0.45, 0.4, 0.75)]:
+    add("Synthés", n, r, "pad", attack=float(att), decay=float(dec), sustain=sus, release=700.0, bright=br, mod=mod, space=sp, dream=dr, clean=cl, chord=ch, tone=0.72)
+for n, r, att, br, mod, sp, dr in [
+    ("Nappe Satin", 57, 1200, 0.3, 0.4, 0.6, 0.7), ("Ciel Rose", 60, 1500, 0.35, 0.45, 0.65, 0.75), ("Coton", 55, 1800, 0.25, 0.35, 0.6, 0.7),
+    ("Aube Douce", 60, 1000, 0.4, 0.35, 0.55, 0.65), ("Voile", 57, 2000, 0.3, 0.5, 0.7, 0.8), ("Lagon", 60, 1400, 0.35, 0.4, 0.6, 0.7),
+    ("Nuage Lent", 55, 2200, 0.25, 0.45, 0.7, 0.8), ("Brume Chaude", 57, 1600, 0.3, 0.4, 0.65, 0.75), ("Plume", 62, 900, 0.4, 0.3, 0.5, 0.6),
+    ("Halo", 60, 1300, 0.35, 0.5, 0.65, 0.75), ("Sous la Voix", 57, 1500, 0.25, 0.3, 0.55, 0.65), ("Velours Bleu", 55, 1700, 0.3, 0.4, 0.6, 0.7),
+    ("Dernière Lueur", 57, 1900, 0.3, 0.45, 0.7, 0.8), ("Lune Pâle", 60, 1600, 0.35, 0.4, 0.65, 0.75), ("Souffle Doux", 57, 1400, 0.3, 0.35, 0.6, 0.7)]:
+    add("Pads", n, r, "pad", attack=float(att), decay=3000.0, sustain=0.85, release=2500.0, bright=br, mod=mod, space=sp, dream=dr, clean=0.8, tone=0.65)
+assert len(presets) == 135 and len({p["name"] for p in presets}) == 135
+# 0.2 : la liste des basses commence par « Hip-Hop Moelleux » (demande du 07/12)
+_hh = next(i for i, x in enumerate(presets) if x["name"] == "Hip-Hop Moelleux")
+_first_sub = next(i for i, x in enumerate(presets) if x["section"] == "Sub")
+presets.insert(_first_sub, presets.pop(_hh))
 root = pathlib.Path(__file__).resolve().parent.parent
 lv = root / "presets" / "levels.json"
 if lv.exists():

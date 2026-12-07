@@ -13,12 +13,13 @@ struct ChoiceDef { const char* id; const char* name; std::vector<const char*> ch
 inline const std::vector<FloatDef>& floats()
 {
     static const std::vector<FloatDef> f {
-        { "master",  "Master",    -24.f,    6.f,    0.f,  1.f,   "dB" },   // volume général (hors presets), 0 dB par défaut
+        { "master",  "Master",    -24.f,   12.f,    0.f,  1.f,   "dB" },   // 0.2 : marge +12 dB   // volume général (hors presets), 0 dB par défaut
         { "tone",    "Tone",       0.f,     1.f,    0.7f, 1.f,  "" },
         { "space",   "Space",      0.f,     1.f,    0.3f, 1.f,  "" },
         { "mod",     "Mod",        0.f,     1.f,    0.3f, 1.f,  "" },
         { "dream",   "Dream",      0.f,     1.f,    0.2f, 1.f,  "" },
         { "clean",   "Clean",      0.f,     1.f,    0.5f, 1.f,  "" },
+        { "mood",    "Mood",       0.f,     1.f,    0.f,  1.f,  "" },   // 0.2 : macro planante (Tone/Space/Dream/Clean + réverbe filtrée), -9 dB à fond, hors presets
         { "level",   "Level",    -30.f,    12.f,   -6.f,  1.f,  "dB" },
         { "attack",  "Attack",     0.f,  5000.f,    5.f,  0.3f, "ms" },
         { "decay",   "Decay",      5.f,  8000.f, 1500.f,  0.3f, "ms" },
@@ -37,7 +38,7 @@ inline const std::vector<ChoiceDef>& choices()
 {
     static const std::vector<ChoiceDef> c {
         { "model", "Model", { "Rhodes", "Felt Piano", "Pad", "Riser", "Sub", "House Bass" }, 0 },
-        { "chord", "Chord", { "Off", "m9", "maj9", "m11", "9", "maj7" }, 0 },
+        { "chord", "Chord", { "Off", "m9", "maj9", "m11", "9", "maj7", "Maj", "m", "m7", "7", "13", "m7b5", "7b9" }, 0 },
     };
     return c;
 }
