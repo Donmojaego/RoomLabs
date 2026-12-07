@@ -1,4 +1,5 @@
 #pragma once
+#include "BootyFx.h"
 #include "NoteGuard.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "RLLicense.h"
@@ -20,6 +21,8 @@ public:
     rl::License license;                        // Moonbase (réglages : licensing.json)
     bool wasLicensed = true;
     std::atomic<float>* masterDb = nullptr; float lastMaster = 1.f;   // volume général
+    std::atomic<float>* fxS = nullptr; std::atomic<float>* fxT = nullptr; std::atomic<float>* fxSh = nullptr;
+    shk::BootyFx booty;
     ShakeItProcessor();
     ~ShakeItProcessor() override = default;
 

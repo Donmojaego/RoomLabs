@@ -82,6 +82,11 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
 #adv{position:absolute;left:8px;top:50px;width:212px;height:232px;overflow:hidden;display:none;grid-template-columns:1fr 1fr 1fr;row-gap:2px;align-content:start}
 #licBox{grid-column:1/4}#adv .knob svg{width:52px;height:52px}#adv .knob .kl{font-size:9px;letter-spacing:.06em}#adv .knob .kv{font-size:10px}
 #advChoices{grid-column:1/4;display:flex;flex-direction:column;gap:6px;padding:6px}
+#adv{overflow-y:auto!important}
+#fxHead{grid-column:1/4;margin:8px 6px 2px;font:800 11px/1 inherit;letter-spacing:.14em;color:var(--acc,#e7b46a)}
+.fxc{display:flex;flex-direction:column;align-items:center}
+.fxc img{width:62px;height:42px;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.18);transition:transform .2s}
+.fxc small{font-size:9px;opacity:.75;text-align:center;line-height:1.15;margin-top:2px}
 .seg{display:flex;gap:4px;align-items:center}.seg .label{width:58px}.seg .btn{flex:1;height:24px;padding:0 4px;font-size:11px}
 #stages{position:absolute;left:14px;top:288px;width:200px}
 #stageRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px}
@@ -201,6 +206,9 @@ const PDEF = {
   attack: {min:0,   max:5000,  def:1,     skew:.25,  fmt:v => v < 1000 ? v.toFixed(v < 10 ? 1 : 0) + " ms" : (v/1000).toFixed(2) + " s", label:"ATTACK"},
   release:{min:5,   max:10000, def:120,   skew:.3,   fmt:v => v < 1000 ? Math.round(v) + " ms" : (v/1000).toFixed(2) + " s", label:"RELEASE"},
   sustain:{min:0,   max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"SUSTAIN"},
+  fxString:{min:0, max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"STRING"},
+  fxTanga: {min:0, max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"TANGA"},
+  fxShorty:{min:0, max:1,     def:0,     skew:1,    fmt:v => Math.round(v*100) + " %", label:"SHORTY"},
 };
 const P = {}; for (const k in PDEF) P[k] = PDEF[k].def;
 P.model = 0; P.glideMode = 1; P.driveType = 0; P.sample = 0;
@@ -267,6 +275,15 @@ function makeKnob(parent, id) {
 ["tune","glide","punch","decay","drive","master"].forEach(id => makeKnob($("#knobs"), id));
 ["attack","sustain","release","harm","tone","reso"].forEach(id => makeKnob($("#adv"), id));
 $("#adv").appendChild($("#advChoices"));
+// 0.4 — EFFETS (version complète) : STRING destructeur, TANGA stéréo/doubleur, SHORTY gros grave + respiration.
+// L'image suit le réglage (5 tailles : très petit → très grand).
+{ const h = document.createElement("div"); h.id = "fxHead"; h.textContent = "EFFETS"; $("#adv").appendChild(h);
+  const FXI = {fxString:["string","Destructeur rythmique"], fxTanga:["tanga","Basse stéréo, doubleur"], fxShorty:["shorty","Gros grave, respiration"]};
+  for (const id in FXI) { const c = document.createElement("div"); c.className = "fxc"; c.innerHTML = `<img id="img_${id}" alt="" title="${FXI[id][1]}">`; $("#adv").appendChild(c); }
+  for (const id in FXI) { const c = document.createElement("div"); c.className = "fxc"; $("#adv").appendChild(c); makeKnob(c, id); const sm = document.createElement("small"); sm.textContent = FXI[id][1]; c.appendChild(sm); }
+  window.fxImg = id => { const e = document.getElementById("img_" + id); if (e) e.src = `assets/fx_${FXI[id][0]}_${Math.min(4, Math.floor(P[id] * 5))}.webp`; };
+  Object.keys(FXI).forEach(fxImg);
+}
 
 function gesture(id, on) { if (NATIVE) call("gesture", id, on); }
 // Danseuse liée au preset / au modèle : Sub = Ceylon, Bass = Emi, Moog = Léa, 808 = Ambre (Trap Maison et 808 modernes = Cinéa), Samples = Nova
@@ -285,6 +302,7 @@ function autoDancer(p) {
 function setParam(id, v, fromHost) {
   P[id] = v;
   if (knobs[id]) knobs[id].set(v);
+  if (id.startsWith("fx") && window.fxImg) fxImg(id);
   if (id === "model") { if (!fromHost && !loadingPreset) autoDancer(null); document.querySelectorAll("[data-model]").forEach(b => b.classList.toggle("on", +b.dataset.model === Math.round(v))); $("#left").classList.toggle("smp", Math.round(v) === 4); scene.wake(); }
   if (id === "sample") $("#smpName").textContent = SAMPLE_NAMES[Math.round(v)] || "";
   if (id === "glideMode") document.querySelectorAll("[data-gm]").forEach(b => b.classList.toggle("on", +b.dataset.gm === Math.round(v)));

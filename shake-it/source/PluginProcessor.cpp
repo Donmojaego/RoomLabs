@@ -41,6 +41,7 @@ ShakeItProcessor::ShakeItProcessor()
     }
     if (! presets.empty()) loadPreset (0);
     masterDb = state.getRawParameterValue ("master");
+    fxS = state.getRawParameterValue ("fxString"); fxT = state.getRawParameterValue ("fxTanga"); fxSh = state.getRawParameterValue ("fxShorty");
     license.start();
 }
 
@@ -53,6 +54,7 @@ bool ShakeItProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 void ShakeItProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.prepare (sampleRate);      // seule allocation : la corde pincée, ici, hors temps réel
+    booty.prepare (sampleRate);
     keyboard.reset();
 }
 
@@ -107,6 +109,10 @@ void ShakeItProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     }
     if (pos < n) engine.render (l + pos, r ? r + pos : nullptr, n - pos);
     midi.clear();
+    // effets Avancé : STRING / TANGA / SHORTY (calés sur le tempo de l'hôte)
+    { double bpm = 120, ppq = -1;
+      if (auto* ph = getPlayHead()) if (auto ps = ph->getPosition()) { if (auto b = ps->getBpm()) bpm = *b; if (ps->getIsPlaying()) if (auto q = ps->getPpqPosition()) ppq = *q; }
+      booty.process (l, r, n, fxS ? fxS->load() : 0.f, fxT ? fxT->load() : 0.f, fxSh ? fxSh->load() : 0.f, bpm, ppq); }
     // volume général (0 dB par défaut ; les presets sont calibrés au même niveau)
     if (masterDb) { const float mg = juce::Decibels::decibelsToGain (masterDb->load() - 3.f); /* -3 dB internes (01/12/2026) */ buffer.applyGainRamp (0, buffer.getNumSamples(), lastMaster, mg); lastMaster = mg; }
     // licence : sans licence valide (une fois Moonbase configuré), silence avec un fondu court

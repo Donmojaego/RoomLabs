@@ -276,6 +276,21 @@ for n, sname, g, dr, h, t, rel in [("Nova Bleue", "808 20", 120, 0.1, 0.05, 1500
 for x in presets[_o:]:
     if x["params"]["model"] != 4: x["params"]["output"] = round(x["params"]["output"] - 3.0, 1)
 assert len(presets) == 175, len(presets)
+# ---------------------------------------------------------------- v0.4.0 : +20 presets (variantes calibrées des familles existantes)
+_o = len(presets)
+for n, r, pu, d, dr, dt, g in [("Twerk Lourd", 30, 0.9, 1.4, 0.35, "soft", 90), ("Tanga Glide", 29, 0.7, 2.0, 0.3, "soft", 160), ("Shorty Boom", 28, 1.0, 1.0, 0.4, "hard", 60),
+      ("String Drill", 31, 0.95, 0.7, 0.3, "hard", 50), ("Nuit Twerk", 27, 0.6, 2.4, 0.3, "soft", 140), ("Booty Bass", 30, 0.8, 1.6, 0.45, "fold", 100),
+      ("Bounce Rapide", 32, 1.0, 0.6, 0.25, "hard", 40), ("Glisse Profonde", 26, 0.5, 2.6, 0.3, "soft", 180)]:
+    presets.append(p(n, S2, "808", r, punch=pu, decay=d, drive=dr, driveType=dt, harm=0.25, tone=15000.0, glide=float(g), glideMode=1, release=180.0))
+for n, r, pu, d, t in [("Sub Velouté", 24, 0.1, 7.5, 3000), ("Sub Respire", 26, 0.15, 7.0, 4000), ("Grave Doux", 25, 0.05, 8.0, 2000), ("Sub Club", 27, 0.25, 6.5, 6000)]:
+    presets.append(p(n, S3, "Sub", r, punch=pu, decay=d, drive=0.1, harm=0.1, tone=float(t), attack=3.0, release=220.0, glide=100.0))
+for n, r, pu, d, t, rs in [("Moog Shake", 36, 0.8, 0.8, 1100, 0.5), ("Filtre Danse", 35, 0.85, 0.6, 800, 0.6), ("Moog Rond", 34, 0.5, 1.8, 900, 0.35), ("Acide Doux", 37, 0.9, 0.5, 1300, 0.7)]:
+    presets.append(p(n, S4, "Moog", r, punch=pu, decay=d, drive=0.1, harm=0.3, tone=float(t), reso=rs, release=90.0, glide=80.0, output=4.0))
+for n, r, d, t in [("Pluck Booty", 38, 2.2, 7000), ("Basse Hanches", 40, 1.8, 9000), ("Pouce Shake", 37, 2.0, 8000), ("Rebond Funk", 39, 1.6, 10000)]:
+    presets.append(p(n, S5, "Pluck", r, punch=0.0, decay=d, drive=0.05, harm=0.25, tone=float(t), release=120.0, glide=60.0, output=-2.0))
+for x in presets[_o:]:
+    x["params"]["output"] = round(x["params"]["output"] - 3.0, 1)
+assert len(presets) == 195, len(presets)
 import collections as _c; _d = [k for k, v in _c.Counter(x["name"] for x in presets).items() if v > 1]; assert not _d, _d
 
 out = pathlib.Path(__file__).resolve().parent.parent / "presets" / "factory.json"

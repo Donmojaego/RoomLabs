@@ -9,6 +9,7 @@
 #include "engine/BassEngine.h"
 #include "engine/SampleTable.h"
 #include "NoteGuard.h"
+#include "BootyFx.h"
 #include <fstream>
 #include <algorithm>
 #include <chrono>
@@ -120,6 +121,17 @@ int main (int argc, char** argv)
     std::snprintf (buf, sizeof buf, "\n%d presets, pire écart %.1f cents, crête max %.1f dBFS", (int) (sizeof presets / sizeof presets[0]), worstCents, worstPeak);
     rep += buf; rep += "\n\n## Comportement\n\n";
     line (presetFails == 0, "tous les presets : son présent, pas de NaN, crête ≤ 0 dBFS, justesse ±10 cents (±15 pour les samples), queue retombée" + std::string (presetFails ? " (" + std::to_string (presetFails) + " en échec)" : ""));
+
+    // ---------------------------------------------------------------- effets Avancé (07/12) : silence → silence, à fond → jamais au-dessus de 0 dBFS, valeurs finies
+    {
+        shk::BootyFx fx; fx.prepare (sr); std::vector<float> L (48000, 0.f), R (48000, 0.f);
+        fx.process (L.data(), R.data(), 48000, 1, 1, 1, 120, 0); float pk = 0; for (float v : L) pk = std::max (pk, std::abs (v));
+        line (pk < 1e-6f, "effets STRING/TANGA/SHORTY : silence en entrée = silence en sortie");
+        for (int i = 0; i < 48000; ++i) L[(size_t) i] = R[(size_t) i] = 0.95f * (float) std::sin (i * 0.0105);
+        fx.process (L.data(), R.data(), 48000, 1, 1, 1, 120, 0); bool fin = true; pk = 0;
+        for (int i = 0; i < 48000; ++i) { fin = fin && std::isfinite (L[(size_t) i]) && std::isfinite (R[(size_t) i]); pk = std::max ({ pk, std::abs (L[(size_t) i]), std::abs (R[(size_t) i]) }); }
+        line (fin && pk <= 1.f, "effets à fond sur un sinus fort : crête ≤ 0 dBFS, aucune valeur invalide");
+    }
 
     // ---------------------------------------------------------------- garde des notes (audit 04/12) : pédale CC64 + arrêt du transport
     {

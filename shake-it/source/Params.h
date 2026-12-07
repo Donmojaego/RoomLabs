@@ -19,6 +19,9 @@ inline const std::vector<FloatDef>& floats()
 {
     static const std::vector<FloatDef> f {
         { "master",  "Master",    -24.f,   12.f,    0.f,  1.f,   "dB" },   // volume général (hors presets), 0 dB par défaut
+        { "fxString", "String",     0.f,    1.f,    0.f,  1.f,   "" },     // 0.4 : effets Avancé (hors presets) — destructeur rythmique
+        { "fxTanga",  "Tanga",      0.f,    1.f,    0.f,  1.f,   "" },     // stéréo + doubleur
+        { "fxShorty", "Shorty",     0.f,    1.f,    0.f,  1.f,   "" },     // gros grave prolongé + respiration
         { "tune",    "Tune",        -24.f,   24.f,     0.f,  1.f,   "st" },
         { "glide",   "Glide",         0.f, 1000.f,   120.f,  0.45f, "ms" },
         { "punch",   "Punch",         0.f,    1.f,    0.5f,  1.f,   "" },
