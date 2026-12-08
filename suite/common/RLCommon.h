@@ -83,6 +83,11 @@ public:
         readExtraState (t);
         for (auto* k : { "ui", "version" }) t.removeProperty (k, nullptr);
         state.replaceState (t);
+        // paramètres à crans (bool / choix) : on réaligne la valeur normalisée sur la valeur restaurée (pluginval niveau 7)
+        for (auto* prm : getParameters())
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm))
+                if (auto* raw = state.getRawParameterValue (r->getParameterID()))
+                    if (std::abs (r->getValue() - r->convertTo0to1 (raw->load())) > 1e-6f) r->setValueNotifyingHost (r->convertTo0to1 (raw->load()));
     }
     virtual void writeExtraState (juce::ValueTree&) {}
     virtual void readExtraState (const juce::ValueTree&) {}

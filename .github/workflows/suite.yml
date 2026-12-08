@@ -78,7 +78,7 @@ jobs:
           $txt = (Get-Content RAPPORT-TESTS.md -Raw -Encoding UTF8) -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'
           if ($code -ne 0) { Write-Output "::error title=Tests audio::$txt"; exit 1 } else { Write-Output "::notice title=Tests audio::$txt" }
 
-      - name: Validation hôte VST3 (pluginval niveau 5)
+      - name: Validation hôte VST3 (pluginval niveau 7)
         id: pv
         shell: pwsh
         continue-on-error: true
@@ -87,11 +87,11 @@ jobs:
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
           $manifest = Get-Content manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 5)`n"
+          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 7)`n"
           $fail = $false
           foreach ($p in $manifest.plugins) {
             $vst = "build\$($p.target)_artefacts\Release\VST3\$($p.name).vst3"
-            $r = Start-Process $exe.FullName -ArgumentList '--strictness-level 5','--timeout-ms 240000',"`"$vst`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "pv-$($p.id).txt" -RedirectStandardError "pv-$($p.id)-err.txt"
+            $r = Start-Process $exe.FullName -ArgumentList '--strictness-level 7','--timeout-ms 300000',"`"$vst`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "pv-$($p.id).txt" -RedirectStandardError "pv-$($p.id)-err.txt"
             $lines = ((Get-Content "pv-$($p.id).txt" -Raw) + (Get-Content "pv-$($p.id)-err.txt" -Raw)) -split "`r?`n" | Where-Object { $_ -ne '' }
             if ($r.ExitCode -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] $($p.name)"; Write-Output "::error title=pluginval $($p.name)::$(($lines | Select-Object -Last 60) -join '%0A')" }
             else { Add-Content RAPPORT-TESTS.md "- [OK] $($p.name) : chargement, état, traitement à plusieurs fréquences/blocs, interface"; Write-Output "::notice title=pluginval $($p.name)::OK" }
