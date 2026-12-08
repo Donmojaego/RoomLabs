@@ -62,16 +62,19 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
+          $ErrorActionPreference = 'Continue'
           $fail = $false
           foreach ($P in 'L7','L701') {
             & $exe.FullName --strictness-level 7 --timeout-ms 300000 --validate "build\${P}_artefacts\Release\VST3\$P.vst3" *> "pv-$P.txt"
             $code = $LASTEXITCODE
             $out = Get-Content "pv-$P.txt" -Raw -ErrorAction SilentlyContinue
+            Write-Output "===== pluginval $P (code $code) ====="; Get-Content "pv-$P.txt" -Tail 30 -ErrorAction SilentlyContinue
             Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 7`n"
             if ($code -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $code"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
             else { Add-Content RAPPORT-TESTS.md "- [OK] niveau 7 réussi (chargement, état, fréquences et tailles de bloc multiples, automation, interface)" }
           }
           if ($fail) { exit 1 }
+          exit 0
       - name: Installeurs (Inno Setup)
         shell: pwsh
         run: |
