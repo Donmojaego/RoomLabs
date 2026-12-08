@@ -64,10 +64,11 @@ jobs:
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
           $fail = $false
           foreach ($P in 'L7','L701') {
-            $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 7','--timeout-ms 300000',"`"build\${P}_artefacts\Release\VST3\$P.vst3`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "pv-$P.txt" -RedirectStandardError "pv-$P-err.txt"
-            $out = (Get-Content "pv-$P.txt" -Raw) + (Get-Content "pv-$P-err.txt" -Raw)
+            & $exe.FullName --strictness-level 7 --timeout-ms 300000 --validate "build\${P}_artefacts\Release\VST3\$P.vst3" *> "pv-$P.txt"
+            $code = $LASTEXITCODE
+            $out = Get-Content "pv-$P.txt" -Raw -ErrorAction SilentlyContinue
             Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 7`n"
-            if ($p.ExitCode -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $($p.ExitCode)"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
+            if ($code -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $code"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
             else { Add-Content RAPPORT-TESTS.md "- [OK] niveau 7 réussi (chargement, état, fréquences et tailles de bloc multiples, automation, interface)" }
           }
           if ($fail) { exit 1 }
