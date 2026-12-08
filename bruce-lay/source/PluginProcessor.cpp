@@ -117,6 +117,11 @@ void BruceProcessor::setStateInformation (const void* data, int size)
     auto x = getXmlFromBinary (data, size); if (! x) return; auto t = juce::ValueTree::fromXml (*x); if (! t.hasType (state.state.getType())) return;
     ui = juce::JSON::parse (t.getProperty ("ui", "{}").toString()); currentPreset = (int) t.getProperty ("preset", 0);
     t.removeProperty ("ui", nullptr); t.removeProperty ("preset", nullptr); state.replaceState (t);
+    // les paramètres à crans (bool, choix) gardent sinon leur valeur normalisée intermédiaire quand la valeur réelle ne change pas
+    for (auto* prm : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm))
+            if (auto* raw = state.getRawParameterValue (r->getParameterID()))
+                if (std::abs (r->getValue() - r->convertTo0to1 (raw->load())) > 1e-6f) r->setValueNotifyingHost (r->convertTo0to1 (raw->load()));
 }
 juce::AudioProcessorEditor* BruceProcessor::createEditor() { return new BruceEditor (*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new BruceProcessor(); }
