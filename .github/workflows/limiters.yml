@@ -54,7 +54,7 @@ jobs:
         run: |
           & build/Release/LimiterEngineTest.exe RAPPORT-TESTS.md
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: pluginval niveau 5 (L7 et L701)
+      - name: pluginval niveau 7 (L7 et L701)
         id: pv
         shell: pwsh
         continue-on-error: true
@@ -64,11 +64,11 @@ jobs:
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
           $fail = $false
           foreach ($P in 'L7','L701') {
-            $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 5','--timeout-ms 300000',"`"build\${P}_artefacts\Release\VST3\$P.vst3`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "pv-$P.txt" -RedirectStandardError "pv-$P-err.txt"
+            $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 7','--timeout-ms 300000',"`"build\${P}_artefacts\Release\VST3\$P.vst3`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "pv-$P.txt" -RedirectStandardError "pv-$P-err.txt"
             $out = (Get-Content "pv-$P.txt" -Raw) + (Get-Content "pv-$P-err.txt" -Raw)
-            Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 5`n"
+            Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 7`n"
             if ($p.ExitCode -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $($p.ExitCode)"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
-            else { Add-Content RAPPORT-TESTS.md "- [OK] niveau 5 réussi (chargement, état, fréquences et tailles de bloc multiples, automation, interface)" }
+            else { Add-Content RAPPORT-TESTS.md "- [OK] niveau 7 réussi (chargement, état, fréquences et tailles de bloc multiples, automation, interface)" }
           }
           if ($fail) { exit 1 }
       - name: Installeurs (Inno Setup)
@@ -119,7 +119,7 @@ jobs:
         run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - name: Compilation
         run: cmake --build build --config Release --target L7_VST3 L7_AU L7_Standalone L701_VST3 L701_AU L701_Standalone --parallel -- -quiet
-      - name: auval + pluginval niveau 5 (AU et VST3)
+      - name: auval + pluginval niveau 7 (AU et VST3)
         run: |
           curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pv.zip -d pv
           PV=$(find pv -name pluginval -type f -perm +111 | head -1)
@@ -136,7 +136,7 @@ jobs:
             if auval -v aufx $C Rmlb > auval-$P.txt 2>&1; then echo "- [OK] $P auval" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $P auval" >> RAPPORT-MAC.md; echo "::error title=auval $P::$(tail -n 30 auval-$P.txt | awk '{printf "%s%%0A", $0}')"; fi
             for F in VST3 AU; do
               if [ $F = VST3 ]; then T="build/${P}_artefacts/Release/VST3/$P.vst3"; else T="$HOME/Library/Audio/Plug-Ins/Components/$P.component"; fi
-              if "$PV" --strictness-level 5 --timeout-ms 300000 --validate "$T" > pv-$P-$F.txt 2>&1; then echo "- [OK] $P $F pluginval niveau 5" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $P $F pluginval niveau 5" >> RAPPORT-MAC.md; echo "::error title=pluginval $P $F::$(tail -n 30 pv-$P-$F.txt | awk '{printf "%s%%0A", $0}')"; fi
+              if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv-$P-$F.txt 2>&1; then echo "- [OK] $P $F pluginval niveau 7" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $P $F pluginval niveau 7" >> RAPPORT-MAC.md; echo "::error title=pluginval $P $F::$(tail -n 30 pv-$P-$F.txt | awk '{printf "%s%%0A", $0}')"; fi
             done
           done
           cat RAPPORT-MAC.md
