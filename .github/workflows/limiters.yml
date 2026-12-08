@@ -61,12 +61,18 @@ jobs:
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
-          $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
+          Get-ChildItem pv -Recurse | Select-Object -First 15 | ForEach-Object { Write-Output "pv: $($_.FullName) $($_.Length)" }
+          $exe = Get-ChildItem pv -Recurse -Include *.exe | Select-Object -First 1
+          if (-not $exe) { Write-Output "::error title=pluginval::exécutable introuvable dans l'archive"; exit 1 }
+          $exe = $exe.FullName; Write-Output "pluginval = $exe"
           $ErrorActionPreference = 'Continue'
           $fail = $false
           foreach ($P in 'L7','L701') {
-            & $exe.FullName --strictness-level 7 --timeout-ms 300000 --validate "build\${P}_artefacts\Release\VST3\$P.vst3" *> "pv-$P.txt"
-            $code = $LASTEXITCODE
+            $vst = (Resolve-Path "build\${P}_artefacts\Release\VST3\$P.vst3").Path
+            $log = Join-Path (Get-Location) "pv-$P.txt"; $err = Join-Path (Get-Location) "pv-$P-err.txt"
+            $pr = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',"`"$vst`"") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError $err
+            $code = $pr.ExitCode
+            if (Test-Path $err) { Get-Content $err | Add-Content $log }
             $out = Get-Content "pv-$P.txt" -Raw -ErrorAction SilentlyContinue
             Write-Output "===== pluginval $P (code $code) ====="; Get-Content "pv-$P.txt" -Tail 30 -ErrorAction SilentlyContinue
             Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 7`n"
