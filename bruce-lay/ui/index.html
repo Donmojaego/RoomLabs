@@ -1,21 +1,30 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Bruce Lay — Room Labs Audio</title>
 <style>
-:root{--acc:#e8c26a;--ink:#f6e7c1;--sub:#c9a95a;--hi:#ffd77a;--panel:#1b1712;--line:#6d5a32}
-body.rouge{--acc:#e0483c;--ink:#f6e3cf;--sub:#e06a4f;--hi:#ff7a5a;--panel:#1e1412;--line:#6e2a22}
-body.arcade{--acc:#ff8a1e;--ink:#ffe7c9;--sub:#ff9a3a;--hi:#ffb347;--panel:#1a120c;--line:#7a3e12}
+:root{--btnimg:url(bl_laser_btn.webp);--btnTx:#f6e7c1;--acc:#e8c26a;--ink:#f6e7c1;--sub:#c9a95a;--hi:#ffd77a;--panel:#1b1712;--line:#6d5a32}
+body.rouge{--btnimg:url(bl_rouge_btn.webp);--btnTx:#3a160e;--acc:#e0483c;--ink:#f6e3cf;--sub:#e06a4f;--hi:#ff7a5a;--panel:#1e1412;--line:#6e2a22}
+body.arcade{--btnimg:url(bl_arcade_btn.webp);--btnTx:#ffd9b0;--acc:#ff8a1e;--ink:#ffe7c9;--sub:#ff9a3a;--hi:#ffb347;--panel:#1a120c;--line:#7a3e12}
 html,body{margin:0;height:100%;background:#0b0a09;overflow:hidden;font-family:"Segoe UI",system-ui,Helvetica,Arial,sans-serif;user-select:none;color:var(--ink)}
 #stage{position:absolute;left:0;top:0;width:1586px;height:992px;transform-origin:0 0}
 #bg{position:absolute;left:0;top:0;width:1586px;height:992px}
 .a{position:absolute}
 img.btn{position:absolute;cursor:pointer;transition:filter .12s,opacity .12s}
+.pb{position:absolute;box-sizing:border-box;border-style:solid;border-width:16px 20px;border-image:var(--btnimg) 32% 22% fill stretch;display:flex;align-items:center;justify-content:center;
+ font-weight:900;font-size:19px;letter-spacing:.06em;color:var(--btnTx);cursor:pointer;transition:filter .12s;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.08)}
+.pb:hover{filter:brightness(1.18)}
+.pb.on{color:var(--hi);filter:drop-shadow(0 0 9px var(--hi)) brightness(1.1);text-shadow:0 0 8px var(--hi)}
+body.rouge .pb.on{color:#b3261e;text-shadow:none}
+.pb.off{filter:brightness(.72)}
+.sw{position:absolute;cursor:pointer}
+.kcap{position:absolute;pointer-events:none;transform-origin:50% 50%}
 img.btn.off{filter:brightness(.55) saturate(.7)}
 img.btn.on{filter:drop-shadow(0 0 10px var(--hi)) brightness(1.12)}
 img.btn:hover{filter:brightness(1.25)}
 .patch{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.04em;pointer-events:none;color:#f6e7c1;border-radius:6px}
-#title{left:96px;top:38px;font-size:64px;font-weight:900;letter-spacing:.02em;line-height:1;color:#fff;text-shadow:0 3px 8px #000}
+#title{left:96px;top:40px;font-size:58px;font-weight:900;letter-spacing:.02em;line-height:1;color:#fff;text-shadow:0 3px 8px #000}
 #sub{left:98px;top:104px;font-size:24px;font-weight:800;letter-spacing:.12em;color:var(--sub)}
-#logo{left:500px;top:42px;height:84px;cursor:pointer;opacity:.95;filter:drop-shadow(0 2px 6px #000)}
+#logo{left:478px;top:56px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.14em;line-height:1.35;color:var(--ink);text-shadow:0 2px 4px #000}
+#logo i{display:block;width:26px;height:46px;background:var(--hi);-webkit-mask:url(bl_tube.webp) center/contain no-repeat;mask:url(bl_tube.webp) center/contain no-repeat;filter:drop-shadow(0 0 6px rgba(0,0,0,.6))}
 #pname{left:792px;top:62px;width:330px;height:52px;border:2px solid var(--line);border-radius:10px;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden}
 #pcat{left:792px;top:118px;width:330px;text-align:center;font-size:16px;font-weight:700;letter-spacing:.14em;color:var(--sub)}
 #tempo{left:232px;top:196px;font-size:26px;font-weight:800;color:var(--sub);display:flex;align-items:baseline;gap:14px}
@@ -30,14 +39,15 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
 .kh:focus-visible{box-shadow:0 0 0 3px var(--hi)}
 .tile{position:absolute;cursor:ns-resize}
 .tile img{width:100%;height:100%;display:block;pointer-events:none}
-.tile .fill{position:absolute;left:10%;right:10%;bottom:7%;height:5px;border-radius:3px;background:var(--hi);transform-origin:left center}
+.tile .num{position:absolute;left:0;right:0;bottom:9%;text-align:center;font-size:15px;font-weight:900;color:var(--btnTx);pointer-events:none}
+.tile .fill{position:absolute;left:14%;right:14%;bottom:3%;height:5px;border-radius:3px;background:var(--hi);transform-origin:left center}
 .tile .fx{position:absolute;right:6px;top:4px;font-size:13px;font-weight:900;color:#111;background:var(--hi);border-radius:4px;padding:0 4px}
 .tnum{position:absolute;width:86px;text-align:center;font-size:20px;font-weight:800;color:var(--ink);text-shadow:0 2px 4px #000;pointer-events:none}
 .sl{position:absolute;height:28px;cursor:ew-resize}
 .sl .tr{position:absolute;left:0;right:0;top:12px;height:5px;border-radius:3px;background:rgba(255,255,255,.15)}
 .sl .fi{position:absolute;left:0;top:12px;height:5px;border-radius:3px;background:var(--acc)}
 .sl .tx{position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:16px;font-weight:700;color:var(--sub)}
-#lrlink{left:950px;top:882px;font-size:24px;font-weight:800;letter-spacing:.06em}
+#lrlink{left:1130px;top:882px;font-size:24px;font-weight:800;letter-spacing:.06em}
 #rbox{left:1060px;top:640px;width:460px;height:200px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.35)}
 #rbox .h{position:absolute;left:16px;top:10px;font-size:16px;font-weight:800;letter-spacing:.12em;color:var(--sub)}
 #plist{position:absolute;left:792px;top:118px;width:420px;max-height:640px;overflow:auto;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px;display:none;z-index:20;box-shadow:0 10px 30px #000}
@@ -51,7 +61,7 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
  <img id="bg" alt="">
  <canvas id="fxc" width="1586" height="992"></canvas>
  <div class="a" id="title">BRUCE LAY</div><div class="a" id="sub">DELAY</div>
- <img class="a" id="logo" src="bl_logo.webp" alt="Room Labs Audio" title="Room Labs Audio — licence">
+ <div class="a" id="logo" title="Room Labs Audio — licence"><i></i><span>ROOM LABS<br>AUDIO</span></div>
  <div class="a" id="pname" title="Liste des presets">—</div><div class="a" id="pcat"></div>
  <div class="a" id="tempo"><span>BPM</span><b id="bpm">120.0</b><span id="div" title="Division (glisser / molette)">1/8</span><span id="tms"></span></div>
  <div class="a" id="lrlink">L/R LINK</div>
@@ -90,30 +100,28 @@ const fmt = {time: v => v < 1000 ? Math.round(v) + " ms" : (v / 1000).toFixed(2)
 // ------------------------------------------------------------------ skins (le personnage et son animation ne changent jamais)
 const SKINS = ["laser", "rouge", "arcade"]; let SK = "laser", META = null;
 const IMG = (n) => "bl_" + SK + "_" + n + ".webp";
-function setSkin(s, save) { SK = s; document.body.className = s; $("#bg").src = "bl_" + s + "_bg.webp"; document.querySelectorAll("[data-a]").forEach(e => e.src = IMG(e.dataset.a)); if (save) { call("setUi", {layout: s}); call("setPref", "layout", s); } paintPatches(); drawKnobs(); }
+function setSkin(s, save) { SK = s; document.body.className = s; $("#bg").src = "bl_" + s + "_bg.webp"; document.querySelectorAll("[data-a]").forEach(e => e.src = IMG(e.dataset.a)); if (save) { call("setUi", {layout: s}); call("setPref", "layout", s); } drawKnobs(); }
 
 // ------------------------------------------------------------------ construction de l'interface
 const UI = $("#ui");
 function img(asset, x, y, w, h, cls) { const e = document.createElement("img"); e.dataset.a = asset; e.className = "btn " + (cls || ""); Object.assign(e.style, {left: x + "px", top: y + "px", width: w + "px", height: h + "px"}); UI.appendChild(e); return e; }
 function div(cls, x, y, w, h, txt) { const e = document.createElement("div"); e.className = cls; Object.assign(e.style, {left: x + "px", top: y + "px"}); if (w) e.style.width = w + "px"; if (h) e.style.height = h + "px"; if (txt != null) e.textContent = txt; UI.appendChild(e); return e; }
 const patches = [];   // texte natif posé sur un bouton dont le libellé gravé ne convient pas
-function patch(btn, x, y, w, h, txt) { const p = div("patch", x, y, w, h, txt); p.dataset.on = btn; patches.push(p); return p; }
-function paintPatches() { if (!META) return; patches.forEach(p => p.style.background = META.skins[SK][p.dataset.on].center); }
-function toggleBtn(asset, id, x, y, w, h, tip, val) {
-  const e = img(asset, x, y, w, h); e.title = tip; e.onclick = () => setP(id, val === undefined ? (P[id] > .5 ? 0 : 1) : val);
+function pb(label, x, y, w, h, tip) { const e = div("pb", x, y, w, h, label); if (tip) e.title = tip; e.setAttribute("role", "button"); return e; }
+function toggleBtn(label, id, x, y, w, h, tip, val) {
+  const e = pb(label, x, y, w, h); e.title = tip; e.onclick = () => setP(id, val === undefined ? (P[id] > .5 ? 0 : 1) : val);
   listeners.push(k => { if (k === id || k === "*") { const on = val === undefined ? P[id] > .5 : Math.round(P[id]) === val; e.classList.toggle("on", on); e.classList.toggle("off", !on); } }); return e; }
 // bande haute
-img("button_layout", 1306, 58, 186, 62).onclick = () => setSkin(SKINS[(SKINS.indexOf(SK) + 1) % 3], true);
+pb("LAYOUT", 1306, 58, 186, 62).onclick = () => setSkin(SKINS[(SKINS.indexOf(SK) + 1) % 3], true);
 UI.lastChild.title = "LAYOUT : change l'apparence (le son et Bruce restent identiques)";
-img("button_preset_prev", 630, 60, 150, 56).onclick = () => loadPreset(cur - 1);
-img("button_preset_next", 1134, 60, 150, 56).onclick = () => loadPreset(cur + 1);
-toggleBtn("button_sync", "sync", 82, 192, 130, 50, "SYNC : temps calé sur le tempo de l'hôte (sinon réglage libre en ms)");
+pb("◀ PRESET", 622, 60, 158, 56, "Preset précédent").onclick = () => loadPreset(cur - 1);
+pb("PRESET ▶", 1134, 60, 158, 56, "Preset suivant").onclick = () => loadPreset(cur + 1);
+toggleBtn("SYNC", "sync", 82, 190, 136, 54, "SYNC : temps calé sur le tempo de l'hôte (sinon réglage libre en ms)");
 // carreaux d'écho (8)
-const TX = 775, TW = 86, TH = 76, TG = 9, TY = 372; const tiles = [];
+const TX = 775, TW = 86, TH = 89, TG = 9, TY = 360; const tiles = [];
 for (let i = 0; i < 8; i++) {
-  const t = div("tile", TX + i * (TW + TG), TY, TW, TH); t.innerHTML = `<img data-a="echo_tile"><div class="fill"></div><div class="fx">FX</div>`;
+  const t = div("tile", TX + i * (TW + TG), TY, TW, TH); t.innerHTML = `<img data-a="tile${i + 1}"><div class="num">ECHO ${i + 1}</div><div class="fill"></div><div class="fx">FX</div>`;
   t.title = "Répétition " + (i + 1) + " — clic : nombre de répétitions · glisser : niveau · clic droit : envoi vers les effets";
-  div("tnum", TX + i * (TW + TG), TY + TH + 8, TW, 0, String(i + 1));
   tiles.push(t);
   t.onpointerdown = e => { if (e.button !== 0) return; t.setPointerCapture(e.pointerId); const id = "tap" + (i + 1), y0 = e.clientY, v0 = P[id], s = scale(); let moved = false; gesture(id, true);
     t.onpointermove = m => { const d = (y0 - m.clientY) / s; if (Math.abs(d) > 3) moved = true; if (moved) { setP(id, clamp(v0 + d / 120, 0, 1)); tip(m, "Répétition " + (i + 1) + " : " + Math.round(P[id] * 100) + " %"); } };
@@ -123,10 +131,10 @@ for (let i = 0; i < 8; i++) {
 listeners.push(k => { if (/^(tap|fx|taps|\*)/.test(k)) tiles.forEach((t, i) => { const on = i < P.taps; t.style.opacity = on ? 1 : .28;
   t.querySelector(".fill").style.transform = `scaleX(${P["tap" + (i + 1)]})`; t.querySelector(".fx").style.display = on && P["fx" + (i + 1)] > .5 && (P.eqOn + P.pitchOn + P.verbOn + P.stutOn) > 0 ? "block" : "none"; }); });
 // effets
-const FXB = [["button_eq", "eqOn", "EQ : passe-haut + passe-bas sur les répétitions FX", [["eqLow", "LO"], ["eqHigh", "HI"]]],
-  ["button_pitch", "pitchOn", "PITCH : transposition des répétitions FX", [["pitch", "PITCH"]]],
-  ["button_reverb", "verbOn", "REVERB : petite réverbération sur les répétitions FX", [["verb", "REVERB"]]],
-  ["button_stutter", "stutOn", "STUTTER : hachage rythmique calé sur le tempo", [["stutDiv", "RATE"]]]];
+const FXB = [["EQ", "eqOn", "EQ : passe-haut + passe-bas sur les répétitions FX", [["eqLow", "LO"], ["eqHigh", "HI"]]],
+  ["PITCH", "pitchOn", "PITCH : transposition des répétitions FX", [["pitch", "PITCH"]]],
+  ["REVERB", "verbOn", "REVERB : petite réverbération sur les répétitions FX", [["verb", "REVERB"]]],
+  ["STUTTER", "stutOn", "STUTTER : hachage rythmique calé sur le tempo", [["stutDiv", "RATE"]]]];
 FXB.forEach(([a, id, tipT, sls], i) => {
   const x = 787 + i * 182; toggleBtn(a, id, x, 518, 168, 56, tipT);
   sls.forEach(([sid, lab], j) => slider(sid, lab, x + 6 + j * (156 / sls.length + 0), 618, 156 / sls.length - 8));
@@ -143,13 +151,14 @@ function slider(id, lab, x, y, w) {
 }
 // potards
 const KNOBS = [["time", "TIME", 182], ["feedback", "FEEDBACK", 373], ["predelay", "PRE-DELAY", 563], ["mix", "MIX", 753], ["output", "OUTPUT", 944]];
-const KR = 56, KY = 740; const kAsset = {time: "knob_time", feedback: "knob_feedback", predelay: "knob_pre_delay", mix: "knob_mix", output: "knob_output", timeR: "knob_time", feedbackR: "knob_feedback"};
+const KR = 62, KY = 736; const kAsset = {time: "knob_time", feedback: "knob_feedback", predelay: "knob_pre_delay", mix: "knob_mix", output: "knob_output", timeR: "knob_time", feedbackR: "knob_feedback"};
 const KL = [];
 function knob(id, label, cx, cy, r) {
-  const face = img(kAsset[id], cx - r, cy - r, 2 * r, 2 * r); face.classList.remove("btn"); face.style.position = "absolute"; face.style.pointerEvents = "none";
+  const face = document.createElement("img"); face.dataset.a = "knob"; face.className = "a"; Object.assign(face.style, {left: (cx - r) + "px", top: (cy - r) + "px", width: 2 * r + "px", height: 2 * r + "px", pointerEvents: "none"}); UI.appendChild(face);
+  const cap = document.createElement("img"); cap.dataset.a = "knobcap"; cap.className = "kcap"; Object.assign(cap.style, {left: (cx - r) + "px", top: (cy - r) + "px", width: 2 * r + "px", height: 2 * r + "px"}); UI.appendChild(cap);
   const h = div("kh", cx - r, cy - r, 2 * r, 2 * r); h.tabIndex = 0; h.setAttribute("role", "slider"); h.setAttribute("aria-label", label);
   div("kl", cx - 80, cy + r + 8, 0, 0, label); const v = div("kv", cx - 80, cy + r + 34, 0, 0, "");
-  KL.push({id, cx, cy, r, v, h});
+  KL.push({id, cx, cy, r, v, h, cap});
   const val = () => id === "time" && P.sync > .5 ? DIVS[Math.round(P.div)] : id === "timeR" && P.sync > .5 ? DIVS[Math.round(P.divR)] : fmt[id](P[id]);
   const realId = () => (id === "time" || id === "timeR") && P.sync > .5 ? (id === "time" ? "div" : "divR") : id;
   const nOf = () => { const r2 = realId(); return r2 === "div" || r2 === "divR" ? P[r2] / 16 : toN(id, P[id]); };
@@ -173,12 +182,15 @@ $("#tapsV").onclick = () => setP("taps", P.taps % 8 + 1);
 listeners.push(k => { if (k === "taps" || k === "*") $("#tapsV").textContent = Math.round(P.taps);
   if (k === "link" || k === "mode" || k === "*") { const act = P.link < .5 && Math.round(P.mode) === 0; KL.filter(o => o.id.endsWith("R")).forEach(o => { o.h.style.opacity = act ? 1 : .25; o.h.style.pointerEvents = act ? "auto" : "none"; }); drawKnobs(); } });
 // bande basse : modes + link
-toggleBtn("button_stereo", "mode", 111, 866, 186, 60, "STEREO : gauche et droite traitées séparément", 0);
-toggleBtn("button_pingpong", "mode", 316, 866, 186, 60, "PING-PONG : les répétitions alternent gauche / droite", 1);
-toggleBtn("button_mono", "mode", 521, 866, 186, 60, "MONO : entrée et répétitions en mono", 2);
-const ms = toggleBtn("button_mono", "mode", 726, 866, 186, 60, "MONO → STÉRÉO : source mono, répétitions réparties dans l'espace", 3); const msp = patch("button_mono", 740, 880, 158, 32, "MONO → ST"); listeners.push(k => { if (k === "mode" || k === "*") msp.style.filter = Math.round(P.mode) === 3 ? "" : "brightness(.55)"; });
-const lk = toggleBtn("button_link_on", "link", 1345, 866, 166, 60, "L/R LINK : gauche et droite partagent les mêmes réglages (activé par défaut)");
-const lkp = patch("button_link_on", 1360, 880, 136, 32, "LINK OFF"); listeners.push(k => { if (k === "link" || k === "*") lkp.style.display = P.link > .5 ? "none" : "flex"; });
+toggleBtn("STEREO", "mode", 111, 866, 186, 60, "STEREO : gauche et droite traitées séparément", 0);
+toggleBtn("PING-PONG", "mode", 316, 866, 186, 60, "PING-PONG : les répétitions alternent gauche / droite", 1);
+toggleBtn("MONO", "mode", 521, 866, 186, 60, "MONO : entrée et répétitions en mono", 2);
+toggleBtn("MONO → ST", "mode", 726, 866, 186, 60, "MONO → STÉRÉO : source mono, répétitions réparties dans l'espace", 3);
+// L/R LINK : interrupteur en relief (ON / OFF)
+const sw = document.createElement("img"); sw.className = "sw"; Object.assign(sw.style, {left: "1300px", top: "846px", width: "86px", height: "96px", objectFit: "contain"}); UI.appendChild(sw);
+sw.title = "L/R LINK : gauche et droite partagent les mêmes réglages (activé par défaut)"; sw.onclick = () => setP("link", P.link > .5 ? 0 : 1);
+const swTx = div("a", 1396, 880, 130, 0, ""); swTx.style.cssText += "font-size:22px;font-weight:900;letter-spacing:.06em";
+listeners.push(k => { if (k === "link" || k === "*") { sw.dataset.a = P.link > .5 ? "sw_on" : "sw_off"; sw.src = IMG(sw.dataset.a); swTx.textContent = P.link > .5 ? "LINK ON" : "LINK OFF"; swTx.style.color = P.link > .5 ? "var(--hi)" : "var(--ink)"; } });
 // division au-dessus de la bande tempo
 $("#div").onwheel = e => { e.preventDefault(); setP("div", clamp(Math.round(P.div) - Math.sign(e.deltaY), 0, 16)); };
 $("#div").onpointerdown = e => { const y0 = e.clientY, d0 = P.div; gesture("div", true); const mv = m => setP("div", clamp(Math.round(d0 - (m.clientY - y0) / 18), 0, 16));
@@ -188,13 +200,9 @@ let hostBpm = 120; function updTempo() { $("#bpm").textContent = hostBpm.toFixed
 
 // ------------------------------------------------------------------ aiguilles des potards (dessinées : la graduation ne tourne pas)
 const kc = $("#kc"), kx = kc.getContext("2d");
-function drawKnobs() { kx.clearRect(0, 0, 1586, 992); const col = getComputedStyle(document.body).getPropertyValue("--ink").trim(), dot = getComputedStyle(document.body).getPropertyValue("--acc").trim();
+function drawKnobs() {
   for (const o of KL) { const n = (o.id === "time" || o.id === "timeR") && P.sync > .5 ? P[o.id === "time" ? "div" : "divR"] / 16 : toN(o.id, P[o.id]);
-    const a = Math.PI * .75 + n * Math.PI * 1.5, act = !o.id.endsWith("R") || (P.link < .5 && Math.round(P.mode) === 0);
-    kx.globalAlpha = act ? 1 : .3; kx.strokeStyle = col; kx.lineWidth = o.r * .09; kx.lineCap = "round"; kx.shadowColor = "#000"; kx.shadowBlur = 4;
-    kx.beginPath(); kx.moveTo(o.cx, o.cy); kx.lineTo(o.cx + Math.cos(a) * o.r * .66, o.cy + Math.sin(a) * o.r * .66); kx.stroke();
-    kx.fillStyle = dot; kx.beginPath(); kx.arc(o.cx, o.cy, o.r * .13, 0, 7); kx.fill(); kx.shadowBlur = 0; }
-  kx.globalAlpha = 1; }
+    o.cap.style.transform = `rotate(${-135 + 270 * n}deg)`; const act = !o.id.endsWith("R") || (P.link < .5 && Math.round(P.mode) === 0); o.cap.style.opacity = act ? 1 : .35; } }
 listeners.push(() => drawKnobs());
 
 // ------------------------------------------------------------------ presets
@@ -264,7 +272,7 @@ addEventListener("resize", fit); fit();
     PRESETS = [{cat: "Clean", name: "Bruce Classic"}];
     let t = 0; setInterval(() => { t++; const taps = new Array(8).fill(0); const k = t % 12; if (k < 5) taps[k] = .5 * Math.pow(.7, k); onFb({taps, bpm: 120, period: 250}); }, 66);
   }
-  listeners.forEach(f => f("*")); showPreset(); paintPatches(); drawKnobs();
+  listeners.forEach(f => f("*")); showPreset(); drawKnobs();
   if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "Bruce Lay", version: init("version") || ""});
   requestAnimationFrame(anim);
 })();
