@@ -13,7 +13,7 @@ int main(int argc,char**argv){
     for(int pass=0;pass<6;++pass){ p.slot[pass%3].module=(pass*7)%4; p.slot[(pass+1)%3].on=pass%2; e.setParams(p); std::vector<float> a=L,b=R; run(e,a,b,333); for(float v:a){ if(!std::isfinite(v)) fin=false; pk=std::max(pk,std::fabs(v)); } }
     ok(fin,"changements de modules : sortie finie"); ok(pk<=2.f,"crête bornée"); }
   { Engine e; e.prepare(48000,1024); Params p; p.slot[0].module=Reverb; p.slot[0].b=.6f; e.setParams(p); e.reset(); std::vector<float> L(48000,0.f),R(48000,0.f); L[10]=R[10]=1; run(e,L,R,256);
-    p.slot[0].on=false; e.setParams(p); std::vector<float> a(24000,0.f),b(24000,0.f); run(e,a,b,256); double t=0; for(float v:a) t+=std::fabs(v); ok(t>1e-3,"Reverb en OFF : la queue continue"); }
+    p.slot[0].on=false; e.setParams(p); std::vector<float> a(24000,0.f),b(24000,0.f); run(e,a,b,256); double t=0; for(float v:a) t+=std::fabs(v); std::printf("     queue OFF : %g\n",t); ok(t>1e-3,"Reverb en OFF : la queue continue"); }
   { std::array<int,16> s1,s2; remixPattern(3,.6f,s1); remixPattern(3,.6f,s2); ok(s1==s2,"motif Remix reproductible"); }
   if(argc>1){ if(FILE*f=std::fopen(argv[1],"a")){ std::fprintf(f,"\n## 7 Room Rack\n%s\n",fails?"ÉCHEC":"Tous les tests passent"); std::fclose(f);} }
   return fails?1:0; }

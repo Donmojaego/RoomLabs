@@ -16,7 +16,7 @@ Plugins de cette version
 
 Vues (édition 2)
   Bouton en haut à droite : Signature → Studio noir → Pocket blanc → Signature.
-  Signature : Noise vert anodisé, 7Reverb bois, Noise Tools et 7th Surgical Labs graphite.
+  Signature : Noise vert anodisé, 7Reverb (layouts Spatial clair et Creative sombre), Noise Tools et 7th Surgical Labs graphite.
   Pocket blanc : fenêtre plus petite avec les commandes essentielles ; les autres réglages gardent leur valeur.
   Le son, les automations, le bypass et les presets ne changent pas. La vue est enregistrée avec le projet.
 

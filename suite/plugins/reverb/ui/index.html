@@ -1,60 +1,362 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>7Reverb — Room Labs Audio</title></head>
-<body>
+<html lang="fr"><head><meta charset="utf-8"><title>7Reverb — Room Labs Audio</title>
+<style>
+:root{--bg:#efeeea;--panel:#f7f6f2;--ink:#1d1f1e;--sub:#4a4d4b;--line:#d9d8d2;--acc:#9ad43a;--accD:#6da71c;--btn:#fbfbf8;--btnB:#cfcfc8;--scr1:#a9b1a4;--scr2:#d6dbd2;--knob1:#ffffff;--knob2:#cfcfca;--knobInk:#2b2d2c;--vuOff:#cfd2cb}
+body.creative{--bg:#1d1f24;--panel:#24262c;--ink:#f1f1f3;--sub:#c8c9cf;--line:#3a3c44;--acc:#ff6f61;--accD:#d14b40;--btn:#2b2d34;--btnB:#454852;--scr1:#14161b;--scr2:#1b1d23;--knob1:#4a4d55;--knob2:#1c1e23;--knobInk:#f0f0f2;--vuOff:#3b3e46}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color:var(--ink);user-select:none}
+#stage{position:absolute;left:0;top:0;width:840px;height:680px;transform-origin:0 0;background:var(--panel);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+header{position:absolute;left:24px;right:24px;top:14px;height:48px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#logo{height:30px;margin-right:10px;cursor:pointer}
+.brand{font-size:14px;letter-spacing:.22em;font-weight:600;color:var(--sub)}
+.sep{width:1px;height:30px;background:var(--line);margin:0 26px}
+.title{flex:1;text-align:center;font-size:34px;font-weight:800;font-style:italic;letter-spacing:-.01em;margin-right:150px}
+#menuBtn{font-size:26px;font-weight:800;cursor:pointer;padding:0 8px;line-height:20px;letter-spacing:2px;background:none;border:0;color:var(--ink)}
+.row{position:absolute;left:24px;right:24px;display:flex;align-items:center;gap:12px}
+.lbl{font-size:14px;font-weight:700;letter-spacing:.08em;color:var(--sub);min-width:92px}
+#presetBox{flex:0 0 420px;margin-left:70px;height:38px;border:1px solid var(--btnB);border-radius:20px;background:var(--btn);display:flex;align-items:center;justify-content:space-between;padding:0 8px}
+#presetBox button{background:none;border:0;color:var(--ink);font-size:20px;width:34px;height:32px;cursor:pointer;border-radius:16px}
+#presetBox button:hover{background:rgba(127,127,127,.15)}
+#pName{flex:1;text-align:center;font-size:16px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;border:1px solid var(--btnB);border-radius:9px;overflow:hidden;background:var(--btn)}
+.seg button{background:none;border:0;border-right:1px solid var(--btnB);color:var(--ink);font-size:14px;font-weight:600;padding:0 14px;height:34px;cursor:pointer;letter-spacing:.02em}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#16210a;box-shadow:inset 0 0 0 2px var(--accD)}
+body.creative .seg button.on{color:#fff;background:linear-gradient(180deg,#ff8a74,#e9584a)}
+body.creative #lay button.on{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ff7a8a,0 0 10px rgba(80,230,230,.45)}
+.vsep{width:1px;height:34px;background:var(--line);margin:0 4px}
+#scr{position:absolute;left:24px;top:192px;width:792px;height:276px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 40% 40%,var(--scr2),var(--scr1));box-shadow:inset 0 2px 10px rgba(0,0,0,.18)}
+#cv{position:absolute;left:0;top:0;width:792px;height:276px}
+#legend{position:absolute;right:20px;top:58px;font-size:13px;font-weight:600;color:#fff;line-height:30px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+#legend i{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:10px;vertical-align:-2px}
+body.creative #legend{display:none}
+#ctl{position:absolute;left:24px;right:24px;top:486px;height:180px}
+.k{position:absolute;text-align:center;outline:none}
+.k .nm{white-space:nowrap;font-size:14px;font-weight:700;letter-spacing:.03em;color:var(--ink)}
+.k .v{font-size:14px;font-weight:600;margin-top:4px;color:var(--ink)}
+.k canvas{display:block;margin:6px auto 0;cursor:ns-resize}
+.k:focus-visible canvas{outline:2px dashed var(--acc);outline-offset:3px;border-radius:50%}
+.vu{position:absolute;width:12px;top:34px;height:104px;display:flex;flex-direction:column-reverse;gap:3px}
+.vu b{flex:1;border-radius:2px;background:var(--vuOff)}
+.dv{position:absolute;top:10px;width:1px;height:150px;background:var(--line)}
+#menu{position:absolute;right:22px;top:58px;width:300px;background:var(--panel);border:1px solid var(--btnB);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:10px;display:none;z-index:20;font-size:14px}
+#menu .it{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+#menu .it:hover{background:rgba(127,127,127,.15)}
+#menu .tg{font-weight:700;color:var(--accD)}
+#menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+#menu input[type=range]{width:130px}
+#plist{position:absolute;left:186px;top:110px;width:420px;max-height:460px;overflow:auto;background:var(--panel);border:1px solid var(--btnB);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:8px;display:none;z-index:20}
+#plist .g{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--sub);padding:8px 10px 4px}
+#plist .p{font-size:14px;padding:7px 12px;border-radius:8px;cursor:pointer}
+#plist .p:hover,#plist .p.on{background:var(--acc);color:#111}
+#tip{position:absolute;display:none;background:#000d;color:#fff;font-size:13px;padding:5px 9px;border-radius:6px;pointer-events:none;z-index:30}
+#licBox{position:absolute;left:240px;top:120px;z-index:25;display:none;background:var(--panel);border:1px solid var(--btnB);border-radius:12px;padding:12px;width:380px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+</style></head><body>
+<div id="stage">
+ <header>
+  <img id="logo" src="rv_logo.webp" alt="Room Labs Audio" title="Room Labs Audio">
+  <span class="brand">ROOM LABS AUDIO</span><span class="sep"></span>
+  <span class="title">7Reverb</span>
+  <button id="menuBtn" aria-label="Menu" title="Réglages">•••</button>
+ </header>
+ <div class="row" style="top:76px"><span class="lbl">PRESETS</span>
+  <div id="presetBox"><button id="pPrev" aria-label="Preset précédent">‹</button><span id="pName" role="button" tabindex="0">—</span><button id="pNext" aria-label="Preset suivant">›</button></div></div>
+ <div class="row" style="top:132px"><span class="lbl">ALGORITHM</span>
+  <div class="seg" id="algo" role="radiogroup" aria-label="Algorithme"></div>
+  <span class="vsep" style="margin-left:14px"></span><span class="lbl" style="min-width:64px;margin-left:8px">LAYOUT</span>
+  <div class="seg" id="lay"><button data-l="spatial">SPATIAL</button><button data-l="creative">CREATIVE</button></div></div>
+ <div id="scr"><canvas id="cv" width="1584" height="552"></canvas>
+  <div id="legend"><div><i style="background:#fff"></i>SOURCE</div><div><i style="background:#c8ef7a"></i>EARLY</div><div><i style="background:#9ad43a"></i>REVERB</div></div></div>
+ <div id="ctl"></div>
+ <div id="menu"></div>
+ <div id="plist"></div>
+ <div id="licBox"></div>
+ <div id="tip"></div>
+</div>
 <script src="rl_license_ui.js"></script>
-<script src="rl2.js"></script>
 <script>
 "use strict";
-// Reverb — édition 2 : Signature bois (écran central de visualisation) / Studio noir / Pocket blanc.
-// Mêmes paramètres et identifiants : type, size, decay, predelay, damp, lowcut, mix, width, freeze.
-const pct = v => Math.round(v * 100) + " %";
-const hz = v => v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz";
-const TYPES = ["ROOM", "HALL", "PLATE"];
-function screen(c, w, h, f) {
-  const R = RL2, s = document.querySelector("#stage"), cs = n => getComputedStyle(s).getPropertyValue(n).trim();
-  const ink = cs("--scrInk"), grid = cs("--grid");
-  c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, w, h);
-  const dec = R.P("decay"), pre = R.P("predelay") / 1000, span = Math.max(1, dec * 1.2 + pre);
-  const x0 = 12, y0 = h - 22, gw = w - 24, gh = h - 50;
-  c.strokeStyle = grid; c.lineWidth = 1;
-  for (let i = 0; i <= 6; i++) { const y = y0 - gh * i / 6; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + gw, y); c.stroke(); }
-  if (f && f.env) { c.fillStyle = ink; c.globalAlpha = .35; const bw = gw / f.env.length;
-    f.env.forEach((v, i) => { const a = Math.min(1, Math.max(0, (20 * Math.log10(v + 1e-6) + 60) / 60)) * gh; c.fillRect(x0 + i * bw, y0 - a, Math.max(1, bw - 1), a); }); }
-  c.globalAlpha = 1; c.strokeStyle = ink; c.lineWidth = 2.5; c.shadowColor = ink; c.shadowBlur = 8; c.beginPath();
-  for (let i = 0; i <= 120; i++) { const t = span * i / 120, x = x0 + gw * i / 120;
-    const dB = t < pre ? -60 : Math.max(-60, -60 * (t - pre) / dec); const y = y0 - gh * (dB + 60) / 60; i ? c.lineTo(x, y) : c.moveTo(x, y); }
-  c.stroke(); c.shadowBlur = 0;
-  c.fillStyle = ink; c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top";
-  c.fillText(TYPES[Math.round(R.P("type"))] + (R.P("freeze") > .5 ? " · BYPASS (queue)" : "") + "  ·  RT60 " + dec.toFixed(2) + " s", 8, 6);
-  c.textBaseline = "bottom"; c.fillText("0 s", x0, h - 3); c.textAlign = "right"; c.fillText(span.toFixed(1) + " s", x0 + gw, h - 3); c.textAlign = "left";
+const $ = s => document.querySelector(s);
+const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
+const call = NATIVE ? (() => { let n = 0; const pend = new Map();
+  window.__JUCE__.backend.addEventListener("__juce__complete", ({promiseId, result}) => { const f = pend.get(promiseId); if (f) { pend.delete(promiseId); f(result); } });
+  return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : (async () => null);
+const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ------------------------------------------------------------------ paramètres (mêmes identifiants qu'avant)
+let RANGES = {type:[0,3,1,1,["Room","Hall","Plate","Chamber"]], size:[0,1,.6,1], decay:[.1,30,2.4,.3], predelay:[0,250,20,.4], damp:[1000,20000,7000,.4],
+  lowcut:[20,600,120,.5], mix:[0,1,.3,1], width:[0,1.5,1,1], freeze:[0,1,0,1], input:[-24,12,0,1], output:[-24,12,0,1]};
+const P = {}; for (const k in RANGES) P[k] = RANGES[k][2];
+const toN = (id, v) => { const [a, b, , s] = RANGES[id]; return Math.pow(clamp((v - a) / (b - a), 0, 1), s); };
+const fromN = (id, t) => { const [a, b, , s] = RANGES[id]; return a + (b - a) * Math.pow(clamp(t, 0, 1), 1 / s); };
+const gesture = (id, on) => NATIVE && call("gesture", id, on);
+function setP(id, v, fromHost) { P[id] = v; if (!fromHost && NATIVE) call("setParam", id, v); refreshCtl(id); if (!fromHost) markPreset(); }
+const ALGOS = ["HALL", "ROOM", "PLATE", "CHAMBER"], ALGO_IDX = {HALL:1, ROOM:0, PLATE:2, CHAMBER:3};
+const fmt = {
+  input: v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB", output: v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB",
+  predelay: v => Math.round(v) + " ms", decay: v => v.toFixed(v < 10 ? 2 : 1) + " s",
+  size: v => Math.round((0.45 + 1.1 * v) * 100) + " %", damp: v => v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz",
+  width: v => Math.round(v * 100) + " %", mix: v => Math.round(v * 100) + " %", lowcut: v => Math.round(v) + " Hz"};
+
+// ------------------------------------------------------------------ presets d'usine (ne touchent jamais INPUT / OUTPUT)
+const PRESETS = [
+ ["Init", [["Default","HALL",.6,2.4,20,7000,120,.3,1]]],
+ ["Studio", [["Studio Room","ROOM",.45,.9,12,8500,140,.22,1], ["Vocal Booth","ROOM",.2,.45,4,9000,180,.18,.8], ["Live Room","ROOM",.65,1.4,18,7500,120,.25,1.1], ["Drum Room","ROOM",.55,.8,6,8000,90,.2,1.2], ["Tight Ambience","ROOM",.3,.35,0,10000,200,.15,1]]],
+ ["Hall", [["Concert Hall","HALL",.75,3.2,30,7200,110,.3,1.2], ["Dream Hall","HALL",.9,5.6,25,7800,100,.45,1.4], ["Cathedral","HALL",1,9,45,5500,80,.4,1.3], ["Vocal Hall","HALL",.6,2.2,40,9000,160,.25,1.1], ["Strings Hall","HALL",.8,3.8,22,6500,90,.32,1.25], ["Infinite Space","HALL",1,30,60,6000,120,.55,1.5]]],
+ ["Plate", [["Classic Plate","PLATE",.5,1.8,15,11000,150,.25,1], ["Vocal Plate","PLATE",.55,2.4,35,12000,180,.22,1.1], ["Snare Plate","PLATE",.4,1.2,0,13000,200,.2,1.2], ["Dark Plate","PLATE",.6,2.8,20,4500,140,.25,1], ["Shimmer Plate","PLATE",.7,4.5,30,16000,250,.3,1.4]]],
+ ["Chamber", [["Echo Chamber","CHAMBER",.55,1.6,10,8000,120,.25,1], ["Vintage Chamber","CHAMBER",.5,2,15,6000,150,.28,.9], ["Wide Chamber","CHAMBER",.7,2.6,20,8500,110,.3,1.5], ["Small Chamber","CHAMBER",.3,1,8,9500,160,.2,1]]],
+ ["Creative", [["Ambient Wash","HALL",1,12,80,5000,200,.6,1.5], ["Lo-Fi Room","ROOM",.35,1.1,5,2500,300,.3,.6], ["Pre-Delay Slap","PLATE",.4,1.5,120,10000,180,.3,1.2], ["Mono Room","ROOM",.4,1,10,8000,120,.25,0]]]];
+const FLAT = []; PRESETS.forEach(([g, l]) => l.forEach(p => FLAT.push({g, name:p[0], v:{type:ALGO_IDX[p[1]], size:p[2], decay:p[3], predelay:p[4], damp:p[5], lowcut:p[6], mix:p[7], width:p[8]}})));
+let curPreset = 0, presetDirty = false, applying = false;
+function applyPreset(i) {
+  curPreset = (i + FLAT.length) % FLAT.length; const pr = FLAT[curPreset]; applying = true;
+  for (const k in pr.v) setP(k, pr.v[k]);
+  applying = false; presetDirty = false; call("setPref", "preset", pr.name); showPreset();
 }
-const vuGet = f => [f.in ?? -60, f.wet ?? -60];
-const K = [["size", "Taille", "Dimension de l'espace"], ["decay", "Déclin", "Durée de la queue (RT60)"], ["predelay", "Pré-délai", "Écart avant la queue"],
-  ["damp", "Amorti", "Coupe des aigus dans la queue"], ["lowcut", "Coupe-bas", "Allège le grave de l'effet"], ["width", "Largeur", "Mono à stéréo large"], ["mix", "Mix", "Dosage sec / effet"]];
-const layout = {
-  title: "7Reverb", signature: "bois",
-  help: "Réverbération algorithmique. ROOM : petite pièce dense, HALL : grande salle, PLATE : plaque brillante (changement en fondu, sans clic). BYPASS coupe l'entrée de la réverbe mais laisse la queue s'éteindre. TAILLE, DÉCLIN (RT60), PRÉ-DÉLAI, AMORTI (aigus de la queue), COUPE-BAS, LARGEUR et MIX. L'écran montre la courbe de déclin et l'enveloppe mesurée. Vue : Signature → Studio noir → Pocket blanc, sans toucher au son. En Pocket, les réglages masqués gardent leur valeur.",
-  formats: { size: pct, decay: v => v.toFixed(v < 10 ? 2 : 1) + " s", predelay: v => Math.round(v) + " ms", damp: hz, lowcut: hz, mix: pct, width: pct },
-  full: { brand: [92, 46], title: [90, 60], tools: [640, 28],
-    build(R) {
-      TYPES.forEach((t, i) => R.button({ id: "type", value: i, label: t, x: 372 + i * 92, y: 74, w: 88, h: 34, tip: "Type de réverbération : " + t.toLowerCase() }));
-      R.button({ id: "freeze", label: "BYPASS", x: 652, y: 74, w: 120, h: 34, tip: "Coupe l'entrée de la réverbe, la queue continue" });
-      R.screen({ x: 110, y: 127, w: 670, h: 174, draw: screen });
-      R.vu({ x: 801, y: 127, w: 58, h: 174, get: vuGet });
-      K.forEach(([id, label, tip], i) => R.knob({ id, label, tip, cx: 150 + i * 110, cy: 380, d: 92 }));
-    } },
-  pocket: { title: [46, 26], titleSize: 22, tools: [430, 24],
-    build(R) {
-      R.button({ id: "type", choice: true, names: () => TYPES, label: "", x: 196, y: 26, w: 110, h: 28, tip: "Type de réverbération", menuTitle: "TYPE" });
-      R.button({ id: "freeze", label: "BYP", x: 312, y: 26, w: 76, h: 28, tip: "Coupe l'entrée, la queue continue" });
-      R.screen({ x: 110, y: 93, w: 428, h: 110, compact: true, draw: screen });
-      R.vu({ x: 549, y: 93, w: 31, h: 110, compact: true, get: vuGet });
-      [["size", "Taille"], ["decay", "Déclin"], ["damp", "Amorti"], ["mix", "Mix"]].forEach(([id, label], i) => R.knob({ id, label, cx: 160 + i * 120, cy: 268, d: 80, tip: K.find(k => k[0] === id)[2] }));
-    } },
-  async mockState() { const r = { type: [0,2,1,1,["Room","Hall","Plate"]], size: [0,1,.6,1], decay: [.1,30,2.4,.3], predelay: [0,250,20,.5], damp: [1000,20000,7000,.4], lowcut: [20,600,120,.5], mix: [0,1,.3,1], width: [0,1,1,1], freeze: [0,1,0,1] };
-    const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },
-  mock: () => Promise.resolve(null),
-  mockFb() { const env = []; for (let i = 0; i < 48; i++) env.push(.3 * Math.exp(-i / 14) * (.8 + Math.random() * .4)); return { in: -14 + Math.random() * 2, wet: -20, env }; }
-};
-RL2.start(layout);
+function markPreset() { if (applying) return; const pr = FLAT[curPreset]; if (!pr) return;
+  presetDirty = Object.keys(pr.v).some(k => Math.abs(P[k] - pr.v[k]) > 1e-3 * Math.max(1, Math.abs(pr.v[k]))); showPreset(); }
+function showPreset() { $("#pName").textContent = FLAT[curPreset].name + (presetDirty ? " *" : ""); }
+$("#pPrev").onclick = () => applyPreset(curPreset - 1); $("#pNext").onclick = () => applyPreset(curPreset + 1);
+$("#pName").onclick = () => { const L = $("#plist"); if (L.style.display === "block") { L.style.display = "none"; return; }
+  L.innerHTML = ""; PRESETS.forEach(([g, l]) => { const h = document.createElement("div"); h.className = "g"; h.textContent = g.toUpperCase(); L.appendChild(h);
+    l.forEach(p => { const d = document.createElement("div"); const i = FLAT.findIndex(f => f.name === p[0]); d.className = "p" + (i === curPreset ? " on" : ""); d.textContent = p[0]; d.onclick = () => { applyPreset(i); L.style.display = "none"; }; L.appendChild(d); }); });
+  L.style.display = "block"; };
+
+// ------------------------------------------------------------------ algorithme / layout
+ALGOS.forEach(a => { const b = document.createElement("button"); b.textContent = a; b.setAttribute("role", "radio"); b.onclick = () => setP("type", ALGO_IDX[a]); $("#algo").appendChild(b); });
+let LAYOUT = "spatial";
+function setLayout(l, save) { LAYOUT = l; document.body.classList.toggle("creative", l === "creative");
+  document.querySelectorAll("#lay button").forEach(b => b.classList.toggle("on", b.dataset.l === l)); if (save) call("setPref", "layout", l); drawAllKnobs(); }
+document.querySelectorAll("#lay button").forEach(b => b.onclick = () => setLayout(b.dataset.l, true));
+
+// ------------------------------------------------------------------ potards (dessinés en natif)
+const KN = [["input","INPUT",86,true],["predelay","PRE-DELAY",58],["decay","DECAY",58],["size","SIZE",58],["damp","TONE",58],["width","WIDTH",58],["mix","MIX",58],["output","OUTPUT",86,true]];
+const KX = [76, 222, 302, 382, 462, 542, 622, 716];
+const KCOL = {predelay:"#ff6b5e", decay:"#ff7a8c", size:"#d66bff", damp:"#9b7bff", width:"#3fd8e0", mix:"#48e3c4", input:"#ff7a5c", output:"#3fe0c8"};
+const knobs = {};
+KN.forEach(([id, name, d, big], i) => {
+  const el = document.createElement("div"); el.className = "k"; el.tabIndex = 0; el.setAttribute("role", "slider"); el.setAttribute("aria-label", name);
+  const W = d + 24; el.style.left = (KX[i] - W / 2) + "px"; el.style.top = big ? "0px" : "10px"; el.style.width = W + "px";
+  el.innerHTML = `<div class="nm">${name}</div><canvas width="${W * 2}" height="${W * 2}" style="width:${W}px;height:${W}px"></canvas><div class="v"></div>`;
+  $("#ctl").appendChild(el); knobs[id] = {el, cv: el.querySelector("canvas"), v: el.querySelector(".v"), W, d, big};
+  const cv = knobs[id].cv;
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); gesture(id, true); const y0 = e.clientY, t0 = toN(id, P[id]), s = stageScale();
+    cv.onpointermove = m => { const t = clamp(t0 - (m.clientY - y0) / s / (m.shiftKey ? 900 : 180), 0, 1); setP(id, fromN(id, t)); tipAt(m, fmt[id](P[id])); };
+    cv.onpointerup = () => { cv.onpointermove = null; gesture(id, false); $("#tip").style.display = "none"; }; };
+  cv.ondblclick = () => setP(id, RANGES[id][2]);
+  cv.onwheel = e => { e.preventDefault(); setP(id, fromN(id, clamp(toN(id, P[id]) - Math.sign(e.deltaY) * (e.shiftKey ? .005 : .02), 0, 1))); };
+  el.onkeydown = e => { const st = e.shiftKey ? .005 : .02; if (e.key === "ArrowUp" || e.key === "ArrowRight") setP(id, fromN(id, toN(id, P[id]) + st));
+    else if (e.key === "ArrowDown" || e.key === "ArrowLeft") setP(id, fromN(id, toN(id, P[id]) - st)); else return; e.preventDefault(); };
+});
+// vumètres et séparateurs
+const VU = {};
+[["in", 4], ["out", 776]].forEach(([k, x]) => { const v = document.createElement("div"); v.className = "vu"; v.style.left = x + "px"; for (let i = 0; i < 14; i++) v.appendChild(document.createElement("b")); $("#ctl").appendChild(v); VU[k] = [...v.children]; });
+[176, 668].forEach(x => { const d = document.createElement("div"); d.className = "dv"; d.style.left = x + "px"; $("#ctl").appendChild(d); });
+function css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+function drawKnob(id) {
+  const k = knobs[id]; if (!k) return; const c = k.cv.getContext("2d"), S = 2, W = k.W * S, cx = W / 2, cy = W / 2, R = k.d * S / 2;
+  c.clearRect(0, 0, W, W); const t = toN(id, P[id]), a0 = Math.PI * .75, a1 = a0 + Math.PI * 1.5 * t, cre = LAYOUT === "creative";
+  const acc = cre ? KCOL[id] : css("--acc");
+  // piste + arc de valeur
+  c.lineCap = "round"; c.lineWidth = (k.big ? 6 : 5) * S; c.strokeStyle = cre ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.1)";
+  c.beginPath(); c.arc(cx, cy, R + 5 * S, a0, a0 + Math.PI * 1.5); c.stroke();
+  if (cre) { c.shadowColor = acc; c.shadowBlur = 10 * S; }
+  c.strokeStyle = acc; c.beginPath(); c.arc(cx, cy, R + 5 * S, a0, a1); c.stroke(); c.shadowBlur = 0;
+  // corps métallique
+  const g = c.createRadialGradient(cx - R * .35, cy - R * .45, R * .1, cx, cy, R);
+  g.addColorStop(0, css("--knob1")); g.addColorStop(1, css("--knob2"));
+  c.fillStyle = g; c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 8 * S; c.shadowOffsetY = 3 * S; c.beginPath(); c.arc(cx, cy, R - 2 * S, 0, 7); c.fill();
+  c.shadowBlur = 0; c.shadowOffsetY = 0; c.strokeStyle = cre ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.18)"; c.lineWidth = 1.2 * S; c.stroke();
+  // index
+  c.strokeStyle = css("--knobInk"); c.lineWidth = 2.6 * S; c.beginPath();
+  c.moveTo(cx + Math.cos(a1) * R * .25, cy + Math.sin(a1) * R * .25); c.lineTo(cx + Math.cos(a1) * R * .78, cy + Math.sin(a1) * R * .78); c.stroke();
+}
+function drawAllKnobs() { for (const id in knobs) drawKnob(id); }
+function refreshCtl(id) {
+  if (knobs[id]) { drawKnob(id); knobs[id].v.textContent = fmt[id](P[id]); knobs[id].el.setAttribute("aria-valuetext", fmt[id](P[id])); }
+  if (id === "type") [...$("#algo").children].forEach(b => { const on = ALGO_IDX[b.textContent] === Math.round(P.type); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  if (id === "freeze" || id === "lowcut") buildMenu();
+}
+
+// ------------------------------------------------------------------ menu ••• (réglages secondaires, licence, liens)
+let reduced = false;
+function buildMenu() {
+  const m = $("#menu");
+  m.innerHTML = `<div class="it" id="mBy">BYPASS (la queue continue)<span class="tg">${P.freeze > .5 ? "ON" : "OFF"}</span></div>
+   <div class="it">LOW CUT (effet)<span><input type="range" id="mLc" min="0" max="1" step="0.001" value="${toN("lowcut", P.lowcut)}"> <b id="mLcV">${fmt.lowcut(P.lowcut)}</b></span></div>
+   <div class="it" id="mRed">Animation réduite<span class="tg">${reduced ? "ON" : "OFF"}</span></div><hr>
+   <div class="it" id="mZ">Taille de la fenêtre<span>${[80,100,120,150].map(z => `<a data-z="${z}" style="padding:0 4px;cursor:pointer;text-decoration:underline">${z}%</a>`).join("")}</span></div>
+   <div class="it" id="mLic">Licence</div><div class="it" id="mWeb">roomlabsaudio.com/plugins</div>
+   <div style="font-size:12px;color:var(--sub);padding:6px 10px">7Reverb ${init("version") || ""} · © ℗ 2026 Room Labs Audio</div>`;
+  $("#mBy").onclick = () => setP("freeze", P.freeze > .5 ? 0 : 1);
+  $("#mLc").onpointerdown = () => gesture("lowcut", true); $("#mLc").onpointerup = () => gesture("lowcut", false);
+  $("#mLc").oninput = e => { P.lowcut = fromN("lowcut", +e.target.value); if (NATIVE) call("setParam", "lowcut", P.lowcut); $("#mLcV").textContent = fmt.lowcut(P.lowcut); markPreset(); };
+  $("#mRed").onclick = () => { reduced = !reduced; call("setPref", "reduced", reduced); buildMenu(); };
+  m.querySelectorAll("[data-z]").forEach(a => a.onclick = () => call("setPref", "zoom", +a.dataset.z));
+  $("#mLic").onclick = () => { m.style.display = "none"; const b = $("#licBox"); b.style.display = b.style.display === "block" ? "none" : "block"; };
+  $("#mWeb").onclick = () => call("openUrl", "https://roomlabsaudio.com/plugins");
+}
+$("#menuBtn").onclick = e => { e.stopPropagation(); const m = $("#menu"); m.style.display = m.style.display === "block" ? "none" : "block"; };
+$("#logo").onclick = () => { const b = $("#licBox"); b.style.display = b.style.display === "block" ? "none" : "block"; };
+document.addEventListener("pointerdown", e => { if (!$("#menu").contains(e.target) && e.target !== $("#menuBtn")) $("#menu").style.display = "none";
+  if (!$("#plist").contains(e.target) && e.target !== $("#pName")) $("#plist").style.display = "none"; });
+function stageScale() { return $("#stage").getBoundingClientRect().width / 840; }
+function tipAt(m, t) { const r = $("#stage").getBoundingClientRect(), s = stageScale(), e = $("#tip"); e.textContent = t; e.style.display = "block"; e.style.left = ((m.clientX - r.left) / s + 18) + "px"; e.style.top = ((m.clientY - r.top) / s - 30) + "px"; }
+function fit() { const s = Math.min(innerWidth / 840, innerHeight / 680); $("#stage").style.transform = `scale(${s})`; }
+addEventListener("resize", fit); fit();
+
+// ------------------------------------------------------------------ télémétrie → enveloppes visuelles (pilotées par le temps)
+const T = {in: -120, inPk: -120, wet: -120, wetL: -120, wetR: -120, out: -120, outPk: -120, wetPk: -120};
+const ENV = {in: 0, wet: 0, wetL: 0, wetR: 0, out: 0, act: false, lastHit: 0, hold: -120};
+const THR_ON = -58, THR_OFF = -64;          // seuil d'activité avec hystérésis (dBFS)
+const lin = d => d <= -90 ? 0 : clamp((d + 60) / 60, 0, 1);    // -60..0 dBFS → 0..1
+function onFb(f) { Object.assign(T, f); }
+function follow(cur, target, dt, att, rel) { const tau = target > cur ? att : rel; return cur + (target - cur) * (1 - Math.exp(-dt / tau)); }
+const sprites = {};
+["ring01_lime_inner","ring02_cyan_inner","ring03_coral_inner","ring04_lime_medium","ring05_cyan_medium","ring06_coral_medium","ring07_lime_widearc","ring08_cyan_widearc","ring09_violet_widearc","ring10_lime_diffuse","ring11_blue_diffuse","ring12_coral_diffuse",
+ "wave01_coral_transient","wave02_blue_transient","wave03_violet_transient","wave04_coral_midtail","wave05_blue_midtail","wave06_violet_midtail","wave07_coral_longtail","wave08_blue_longtail","wave09_cyan_longtail","wave10_red_fineharmonics","wave11_blue_fineharmonics","wave12_violet_cyan_diffuse"]
+ .forEach(n => { const im = new Image(); im.src = "rv_" + n + ".webp"; sprites[n] = im; });
+const events = [];            // réflexions / ondes en cours (créées uniquement par le son réel)
+const cv = $("#cv"), ctx = cv.getContext("2d"), CW = 792, CH = 276;
+ctx.scale(2, 2);
+const parts = Array.from({length: 150}, (_, i) => ({u: Math.random(), v: Math.random(), w: Math.random(), s: .4 + Math.random(), ph: Math.random() * 6.28}));
+let last = performance.now(), clock = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  // enveloppes : attaque ~20 ms, retombée ~250 ms ; le wet suit la traîne MESURÉE
+  ENV.in = follow(ENV.in, lin(Math.max(T.in, T.inPk - 6)), dt, .02, .25);
+  ENV.wet = follow(ENV.wet, lin(T.wet), dt, .03, .3); ENV.wetL = follow(ENV.wetL, lin(T.wetL), dt, .03, .3); ENV.wetR = follow(ENV.wetR, lin(T.wetR), dt, .03, .3);
+  ENV.out = follow(ENV.out, lin(Math.max(T.out, T.outPk - 3)), dt, .015, .3);
+  const lvl = Math.max(T.in, T.inPk - 3); ENV.act = ENV.act ? lvl > THR_OFF : lvl > THR_ON;
+  // transitoire : la crête dépasse l'enveloppe lente de +6 dB → nouvelle impulsion (jamais en silence)
+  ENV.hold = Math.max(ENV.hold - dt * 40, T.inPk > -90 ? T.in : -120);
+  if (ENV.act && T.inPk > THR_ON && T.inPk > ENV.hold + 6 && now - ENV.lastHit > 110) { ENV.lastHit = now; spawn(lin(T.inPk)); }
+  else if (ENV.act && now - ENV.lastHit > 420) { ENV.lastHit = now; spawn(lin(T.inPk) * .6); }   // son tenu : relance douce tant que le son entre
+  const wetActive = ENV.wet > .004 || events.length;
+  if (wetActive || ENV.act) clock += dt * (reduced ? .35 : 1);
+  vu(VU.in, ENV.in, Math.max(T.in, T.inPk - 3)); vu(VU.out, ENV.out, Math.max(T.out, T.outPk - 3));
+  ctx.clearRect(0, 0, CW, CH);
+  (LAYOUT === "spatial" ? drawSpatial : drawCreative)(dt, now);
+  requestAnimationFrame(frame);
+}
+function spawn(amp) {
+  const pre = P.predelay / 1000, sz = 0.45 + 1.1 * P.size, n = reduced ? 2 : 4, gap = .02 + .045 * sz;
+  for (let i = 0; i < n; i++) events.push({t: -(pre + i * gap), amp: amp * Math.pow(.72, i), k: i, life: clamp(.5 + P.decay * .22, .6, 3.2), seed: Math.random()});
+  if (events.length > 60) events.splice(0, events.length - 60);
+}
+function vu(bars, e, dbv) { const lit = Math.round(clamp((dbv + 60) / 60, 0, 1) * bars.length), cre = LAYOUT === "creative";
+  bars.forEach((b, i) => { const on = i < lit; b.style.background = on ? (i >= 12 ? "#ff4d3d" : i >= 10 ? "#ffc23d" : cre ? (i < 6 ? "#3fe0c8" : "#4fd0ff") : css("--acc")) : css("--vuOff"); }); }
+const toneT = () => clamp((Math.log(P.damp) - Math.log(1000)) / (Math.log(20000) - Math.log(1000)), 0, 1);
+
+// ---- SPATIAL : pièce 3D, source, réflexions en arcs, champ diffus
+function drawSpatial(dt) {
+  const sz = 0.45 + 1.1 * P.size, wid = P.width / 1.5, mixV = Math.sqrt(P.mix), tone = toneT();
+  // dimensions de la pièce selon SIZE
+  const fw = 600 + 60 * (sz - 1), fh = 190 + 30 * (sz - 1), fx = 40 - 20 * (sz - 1), fy = CH - 26;
+  const bx = 250 - 40 * (sz - 1), by = 38, bw = 380 + 60 * (sz - 1), bh = 150 + 22 * (sz - 1);
+  const near = [[fx, fy], [fx + fw, fy], [fx + fw, fy - fh], [fx, fy - fh]];
+  const back = [[bx, by + bh], [bx + bw, by + bh], [bx + bw, by], [bx, by]];
+  ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.shadowColor = "rgba(40,60,20,.35)"; ctx.shadowBlur = 3;
+  const poly = p => { ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke(); };
+  ctx.globalAlpha = .9; poly(back); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(...near[i]); ctx.lineTo(...back[i]); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(...near[0]); ctx.lineTo(...near[1]); ctx.stroke(); ctx.globalAlpha = .35; poly(near.slice(0)); ctx.globalAlpha = .9;
+  // grille du sol
+  ctx.globalAlpha = .25; for (let i = 1; i < 8; i++) { const t = i / 8; ctx.beginPath(); ctx.moveTo(near[0][0] + (near[1][0] - near[0][0]) * t, near[0][1]); ctx.lineTo(back[0][0] + (back[1][0] - back[0][0]) * t, back[0][1]); ctx.stroke(); }
+  for (let i = 1; i < 5; i++) { const t = i / 5, l = lerp2(near[0], back[0], t), r = lerp2(near[1], back[1], t); ctx.beginPath(); ctx.moveTo(...l); ctx.lineTo(...r); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  // source
+  const sx = 150 - 20 * (sz - 1), sy = 205, glow = ENV.in;
+  ctx.save(); ctx.shadowColor = "#d8ff9a"; ctx.shadowBlur = 8 + 30 * glow; ctx.fillStyle = `rgba(240,255,210,${.55 + .45 * glow})`;
+  const cs = 16 + 6 * glow; ctx.fillRect(sx - cs / 2, sy - cs / 2, cs, cs); ctx.restore();
+  // réflexions : arcs qui partent de la source vers le fond de la pièce
+  const ringSet = tone > .82 ? ["ring02_cyan_inner","ring05_cyan_medium","ring08_cyan_widearc"] : tone > .3 ? ["ring01_lime_inner","ring04_lime_medium","ring07_lime_widearc"] : ["ring03_coral_inner","ring06_coral_medium","ring12_coral_diffuse"];
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]; e.t += dt * (reduced ? .5 : 1);
+    if (e.t < 0) continue;
+    const u = e.t / e.life; if (u >= 1) { events.splice(i, 1); continue; }
+    const im = sprites[ringSet[e.k % 3]]; if (!im.complete || !im.naturalWidth) continue;
+    const dist = u * (bx + bw * .9 - sx), h = (34 + 150 * u * (0.6 + 0.4 * sz)) , w = h * (.32 + .25 * wid);
+    const a = e.amp * (1 - u) * (.35 + .65 * mixV) * Math.min(1, e.t * 20);
+    ctx.globalAlpha = clamp(a * 1.6, 0, 1); ctx.drawImage(im, sx + dist - w / 2, sy - h / 2 - 20 * u, w, h);
+  }
+  ctx.globalAlpha = 1;
+  // champ diffus (queue mesurée) : particules dans la pièce, écartées selon WIDTH, luminosité selon TONE
+  const wetA = clamp(ENV.wet * 1.6, 0, 1) * (.25 + .75 * mixV);
+  if (wetA > .01) {
+    const col = tone > .5 ? [200, 255, 120] : [190, 230, 110], bal = clamp((ENV.wetL - ENV.wetR) * 3, -1, 1);
+    for (const p of parts) {
+      const d = p.w, px = sx + 40 + (bx + bw - sx - 40) * (0.25 + 0.75 * d) + Math.sin(clock * .6 + p.ph) * 6;
+      const spread = (p.v - .5) * (40 + 120 * wid) * (0.5 + d), py = sy - 30 * d + spread * .6 + bal * 8 * (p.v - .5);
+      const al = wetA * (.25 + .75 * Math.abs(Math.sin(clock * 1.3 * p.s + p.ph))) * (0.4 + 0.6 * tone + 0.2);
+      ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${clamp(al, 0, 1)})`; ctx.beginPath(); ctx.arc(px, py, 1 + 1.4 * p.s, 0, 7); ctx.fill();
+    }
+    // mur du fond qui s'illumine avec la queue
+    const gg = ctx.createLinearGradient(bx + bw - 60, 0, bx + bw, 0); gg.addColorStop(0, "rgba(160,230,60,0)"); gg.addColorStop(1, `rgba(170,240,70,${.55 * wetA})`);
+    ctx.fillStyle = gg; ctx.fillRect(bx + bw - 60, by, 60, bh);
+  }
+}
+const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+// ---- CREATIVE : traîne de lignes colorées + ondes déclenchées par les transitoires
+function drawCreative(dt) {
+  const tone = toneT(), wid = P.width / 1.5, mixV = Math.sqrt(P.mix), sz = 0.45 + 1.1 * P.size;
+  const wetA = clamp(ENV.wet * 1.7, 0, 1) * (.3 + .7 * mixV), excite = ENV.in;
+  const x0 = 24, x1 = CW - 20, base = CH * .62, preX = x0 + clamp(P.predelay / 250, 0, 1) * 90;
+  const decayW = clamp(Math.log(1 + P.decay) / Math.log(31), .08, 1);
+  const g = ctx.createLinearGradient(x0, 0, x1, 0);
+  g.addColorStop(0, `hsl(${2 + 10 * tone},95%,${55 + 10 * tone}%)`); g.addColorStop(.38, `hsl(${300 - 20 * tone},85%,62%)`); g.addColorStop(1, `hsl(${185 - 10 * (1 - tone)},90%,${50 + 15 * tone}%)`);
+  const lines = reduced ? 10 : 22, amp = (16 + 110 * wetA + 40 * excite) * (0.7 + 0.3 * sz);
+  ctx.strokeStyle = g; ctx.lineWidth = 1.1;
+  for (let k = 0; k < lines; k++) {
+    const kk = k / (lines - 1), off = (kk - .5) * (10 + 50 * wid);
+    ctx.globalAlpha = (.12 + .6 * wetA) * (1 - Math.abs(kk - .5) * .9);
+    ctx.beginPath();
+    for (let x = x0; x <= x1; x += 6) {
+      const u = (x - x0) / (x1 - x0), rise = x < preX ? 0 : 1 - Math.exp(-(x - preX) / 18);
+      const env = rise * Math.exp(-u / (decayW * .55)) ;
+      const rip = Math.sin(u * (14 + 8 * tone) - clock * 2.2 + k * .35) * (4 + 10 * tone) * (1 - u) * wetA;
+      const y = base - env * amp * (1 - .35 * kk) + off * u * 1.4 + rip;
+      x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // ondes et étincelles : seulement les impulsions réellement produites par le son
+  const wv = tone > .6 ? ["wave02_blue_transient","wave05_blue_midtail","wave09_cyan_longtail"] : tone > .3 ? ["wave03_violet_transient","wave06_violet_midtail","wave12_violet_cyan_diffuse"] : ["wave01_coral_transient","wave04_coral_midtail","wave07_coral_longtail"];
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]; e.t += dt * (reduced ? .5 : 1); if (e.t < 0) continue;
+    const u = e.t / e.life; if (u >= 1) { events.splice(i, 1); continue; }
+    const im = sprites[wv[e.k % 3]]; if (!im.complete || !im.naturalWidth) continue;
+    const w = 220 + 260 * decayW, h = w * im.naturalHeight / im.naturalWidth * (0.8 + 0.6 * wid);
+    const x = preX - 20 + u * (x1 - preX) * .8, y = base - 40 - e.k * 14 * (wid + .3) + (e.seed - .5) * 30;
+    ctx.globalAlpha = clamp(e.amp * (1 - u) * 1.8 * (.3 + .7 * mixV), 0, 1); ctx.drawImage(im, x, y - h / 2, w * (1 - .3 * u), h);
+  }
+  ctx.globalAlpha = 1;
+  if (wetA > .02) for (const p of parts) { const px = x0 + p.u * (x1 - x0), py = base - 80 * p.v * (1 - p.u) - 20 + Math.sin(clock + p.ph) * 4;
+    ctx.fillStyle = `hsla(${190 - 160 * (1 - p.u)},90%,75%,${wetA * .5 * p.s * (1 - p.u * .6)})`; ctx.fillRect(px, py, 1.6, 1.6); }
+}
+
+// ------------------------------------------------------------------ démarrage
+(async () => {
+  if (NATIVE) {
+    const st = await call("getState");
+    if (st && st.ranges) for (const k in st.ranges) RANGES[k] = st.ranges[k];
+    if (st && st.params) Object.assign(P, st.params);
+    const ui = (st && st.ui) || {}; const pr = init("prefs") || {};
+    setLayout(ui.layout || "spatial", false);
+    reduced = !!ui.reduced;
+    const i = FLAT.findIndex(f => f.name === ui.preset); curPreset = i >= 0 ? i : 0;
+    window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) setP(k, o[k], true); markPreset(); });
+    window.__JUCE__.backend.addEventListener("fb", onFb);
+  } else {
+    setLayout(new URLSearchParams(location.search).get("l") || "spatial", false); curPreset = FLAT.findIndex(f => f.name === "Studio Room"); applyPreset(curPreset);
+    // aperçu hors plugin : signal de démonstration (rythme simple) pour voir l'animation
+    let n = 0; setInterval(() => { n++; const hit = n % 18 === 0; const tail = Math.max(-120, -14 - (n % 18) * 2.2);
+      onFb({in: hit ? -12 : (n % 18 < 6 ? -20 : -120), inPk: hit ? -4 : (n % 18 < 6 ? -14 : -120), wet: tail, wetL: tail, wetR: tail - 1, out: tail + 2, outPk: hit ? -6 : tail + 6}); }, 33);
+  }
+  for (const k in P) refreshCtl(k); refreshCtl("type"); buildMenu(); markPreset(); showPreset();
+  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "7Reverb", version: init("version") || ""});
+  requestAnimationFrame(frame);
+})();
 </script></body></html>

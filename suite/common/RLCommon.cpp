@@ -137,7 +137,7 @@ void Editor::applyFace()
 {
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) faceW / faceH);
     setResizeLimits (faceW * 6 / 10, faceH * 6 / 10, faceW * 2, faceH * 2);
-    applyZoom (prefs->file().getIntValue ("zoom_" + proc.product.replace ("/", "_"), faceW >= 900 ? 100 : 120));
+    applyZoom (prefs->file().getIntValue ("zoom_" + proc.product.replace ("/", "_"), faceW >= 800 ? 100 : 120));
 }
 
 juce::var Editor::stateForUi() const
