@@ -37,6 +37,7 @@ public:
 private:
     float p (const char* id) const { return state.getRawParameterValue (id)->load (std::memory_order_relaxed); }
     std::vector<float> scratch[2];
+    std::atomic<float>* tapP[bl::kTaps] {}; std::atomic<float>* fxP[bl::kTaps] {};   // pointeurs mis en cache : aucune chaîne créée dans processBlock
     bool licOk = true;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BruceProcessor)
 };

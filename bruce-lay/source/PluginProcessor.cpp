@@ -44,6 +44,7 @@ BruceProcessor::BruceProcessor()
       state (*this, nullptr, "BruceLay", layout())
 {
     license.start();
+    for (int i = 0; i < bl::kTaps; ++i) { tapP[i] = state.getRawParameterValue ("tap" + juce::String (i + 1)); fxP[i] = state.getRawParameterValue ("fx" + juce::String (i + 1)); }
 }
 
 bool BruceProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -72,7 +73,7 @@ void BruceProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer
     bl::Params q; q.sync = p ("sync") > .5f; q.div = (int) p ("div"); q.divR = (int) p ("divR"); q.timeMs = p ("time"); q.timeRMs = p ("timeR");
     q.bpm = hostBpm.load(); q.feedback = p ("feedback"); q.feedbackR = p ("feedbackR"); q.predelayMs = p ("predelay"); q.mix = p ("mix"); q.outputDb = p ("output");
     q.mode = (int) p ("mode"); q.link = p ("link") > .5f; q.tapsOn = (int) p ("taps");
-    for (int i = 0; i < bl::kTaps; ++i) { q.tapLevel[(size_t) i] = p (("tap" + juce::String (i + 1)).toRawUTF8()); q.tapFx[(size_t) i] = p (("fx" + juce::String (i + 1)).toRawUTF8()) > .5f; }
+    for (int i = 0; i < bl::kTaps; ++i) { q.tapLevel[(size_t) i] = tapP[i]->load (std::memory_order_relaxed); q.tapFx[(size_t) i] = fxP[i]->load (std::memory_order_relaxed) > .5f; }
     q.eqOn = p ("eqOn") > .5f; q.eqLowHz = p ("eqLow"); q.eqHighHz = p ("eqHigh"); q.pitchOn = p ("pitchOn") > .5f; q.pitchSemi = p ("pitch");
     q.verbOn = p ("verbOn") > .5f; q.verbAmt = p ("verb"); q.stutOn = p ("stutOn") > .5f; q.stutDiv = (int) p ("stutDiv");
     engine.setParams (q);
