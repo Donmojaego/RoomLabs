@@ -1,0 +1,10 @@
+Bruce Lay — delay multi-tap de Room Labs Audio
+https://roomlabsaudio.com/plugins
+
+- TIME (ou division calée sur le tempo avec SYNC), FEEDBACK, PRE-DELAY, MIX, OUTPUT.
+- 8 carreaux d'écho : clic = nombre de répétitions, glisser = niveau, clic droit = envoi vers les effets.
+- Effets sur les répétitions : EQ, PITCH, REVERB, STUTTER (activables séparément).
+- STEREO, PING-PONG, MONO, MONO → STÉRÉO. L/R LINK activé par défaut ; LINK OFF = temps et feedback droite séparés.
+- 28 presets d'usine (Clean, Slapback, Vocal, Dub, Ping-Pong, Pitch, Stutter, Ambient, Creative).
+- LAYOUT : Laser noir/or, Kung Fu rouge, Arcade orange. L'animation de Bruce suit les répétitions réelles.
+- Double-clic : valeur par défaut. Maj + glisser : réglage fin.
