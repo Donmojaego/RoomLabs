@@ -1,3 +1,4 @@
+#define _USE_MATH_DEFINES
 // Tests du moteur L7 / L701 (sans DAW). Écrit un rapport Markdown si un chemin est donné.
 #include "engine/LimiterEngine.h"
 #include <cstdio>

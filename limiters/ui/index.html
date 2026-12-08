@@ -12,7 +12,7 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
 #lufs span b{color:var(--acc)}
 #tip{position:absolute;display:none;font:600 24px "Segoe UI",Arial;background:#000c;color:#fff;padding:6px 12px;border-radius:8px;pointer-events:none;z-index:9}
 #licBox{position:absolute;left:40px;top:150px;transform:scale(2);transform-origin:0 0;z-index:8;display:none;background:#111e;padding:10px;border-radius:8px;width:520px}
-#licBtn{position:absolute;left:70px;top:72px;font:600 24px "Segoe UI",Arial;color:#ddd;background:#000a;padding:8px 16px;border-radius:8px;cursor:pointer;z-index:9}
+#licBtn{position:absolute;left:130px;top:84px;width:124px;opacity:.88;cursor:pointer;z-index:9;filter:drop-shadow(0 2px 4px #000a)}
 </style></head><body>
 <div id="stage">
  <img id="bg" alt="">
@@ -21,7 +21,7 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
  <div id="vals"></div>
  <div id="lufs"><span>M <b id="lM">—</b></span><span>S <b id="lS">—</b></span><span>I <b id="lI">—</b></span><span>Corr. <b id="lG">0.0</b> dB</span></div>
  <div id="tip"></div>
- <div id="licBtn">LICENCE</div>
+ <img id="licBtn" src="assets/rl_logo.webp" alt="Room Labs Audio" title="Room Labs Audio — licence">
  <div id="licBox"></div>
 </div>
 <script src="rl_license_ui.js"></script>
