@@ -1,0 +1,13 @@
+L7 / L701 — limiteurs true-peak de Room Labs Audio
+https://roomlabsaudio.com/plugins
+
+L7  : INPUT, OUTPUT (plafond en dBTP), LINK, RELEASE, vu-mètre de réduction de gain.
+L701 : L7 + LOUDNESS (on/off), cible en LUFS (-24 à -8, défaut -14) et 4 réponses :
+       ANALOG, OPTICAL (défaut), ELECTRO, DIGITAL.
+
+- Détection true-peak suréchantillonnée x8, lookahead 5 ms, stéréo liée.
+- La latence est déclarée à votre logiciel de musique (compensation automatique).
+- LINK : quand on monte INPUT, OUTPUT baisse d'autant (comparaison à volume égal).
+- Bouton LAYOUT : change l'apparence sans toucher au son.
+- Double-clic sur un contrôle : valeur par défaut. Maj + glisser : réglage fin.
+- L701 : double-clic sur l'afficheur LUFS = remise à zéro de la mesure intégrée.
