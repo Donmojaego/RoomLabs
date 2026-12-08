@@ -247,17 +247,22 @@ let drag = null;
 function hit(e) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 18;
   for (const n of nodes(cv.clientWidth, cv.clientHeight)) { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } } return {n: best, x, y}; }
 cv.addEventListener("pointerdown", e => {
-  if (e.button !== 0) return; const {n, x, y} = hit(e); if (!n) return;
+  if (e.button !== 0) return; let {n, x, y} = hit(e);
+  if (!n) { // clic n'importe où dans le dessin : on attrape la bande la plus proche (en fréquence), sans saut
+    const w = cv.clientWidth, h = cv.clientHeight, ns = nodes(w, h).filter(m => typeof m.id === "number");
+    if (!ns.length) { addBand(xf(x, w), clamp(yg(y, h), -24, 24)); return; }
+    n = ns.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
+  }
   if (e.altKey && typeof n.id === "number") { removeBand(n.id); return; }
   selectBand(n.id); cv.setPointerCapture(e.pointerId);
   const ids = typeof n.id === "number" ? [`b${n.id}freq`, `b${n.id}gain`] : [n.id + "Freq"]; ids.forEach(i => gesture(i, true));
-  drag = {id: n.id, ids, x, y, f0: typeof n.id === "number" ? P[`b${n.id}freq`] : P[n.id + "Freq"], g0: typeof n.id === "number" ? P[`b${n.id}gain`] : 0};
+  drag = {id: n.id, ids, x, y, nx0: n.x, ny0: n.y, f0: typeof n.id === "number" ? P[`b${n.id}freq`] : P[n.id + "Freq"], g0: typeof n.id === "number" ? P[`b${n.id}gain`] : 0};
 });
 cv.addEventListener("pointermove", e => {
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = cv.clientWidth, h = cv.clientHeight;
   $("#hover").textContent = `${fmtHz(xf(x, w))} · ${(yg(y, h) > 0 ? "+" : "") + yg(y, h).toFixed(1)} dB`;
-  if (!drag || !cv.hasPointerCapture(e.pointerId)) { cv.style.cursor = hit(e).n ? "grab" : "crosshair"; return; }
-  const k = e.shiftKey ? .15 : 1, nx = drag.x + (x - drag.x) * k, ny = drag.y + (y - drag.y) * k;
+  if (!drag || !cv.hasPointerCapture(e.pointerId)) { cv.style.cursor = "grab"; return; }
+  const k = e.shiftKey ? .15 : 1, nx = drag.nx0 + (x - drag.x) * k, ny = drag.ny0 + (y - drag.y) * k;
   if (typeof drag.id === "number") { const i = drag.id; setParam(`b${i}freq`, clamp(xf(nx, w), 20, 20000));
     const t = Math.round(P[`b${i}type`]); if (t !== 3 && t !== 4) setParam(`b${i}gain`, clamp(Math.round(yg(ny, h) * 10) / 10, -24, 24)); }
   else { const id = drag.id + "Freq"; setParam(id, clamp(xf(nx, w), R[id][0], R[id][1])); if (drag.id === "lc" && P.lcOn < .5) setParam("lcOn", 1); if (drag.id === "hc" && P.hcOn < .5) setParam("hcOn", 1); }
