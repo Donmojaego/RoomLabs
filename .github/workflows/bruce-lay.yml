@@ -74,7 +74,7 @@ jobs:
             $code = $pr.ExitCode
             if (Test-Path $err) { Get-Content $err | Add-Content $log }
             $out = Get-Content $log -Raw -ErrorAction SilentlyContinue
-            Write-Output "===== pluginval $P (code $code) ====="; Get-Content $log -Tail 30 -ErrorAction SilentlyContinue
+            Write-Output "===== pluginval $P (code $code) ====="; Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "!!!|FAIL|Starting tests|rror" -Context 0,6
             Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 7`n"
             if ($code -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $code"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
             else { Add-Content RAPPORT-TESTS.md "- [OK] niveau 7 réussi (chargement, état, fréquences et tailles de bloc multiples, automation, interface)" }
@@ -142,7 +142,7 @@ jobs:
           if auval -v aufx BrLy Rmlb > auval.txt 2>&1; then echo "- [OK] auval" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] auval" >> RAPPORT-MAC.md; echo "::error title=auval::$(tail -n 30 auval.txt | awk '{printf "%s%%0A", $0}')"; fi
           for F in VST3 AU; do
             if [ $F = VST3 ]; then T="$R/VST3/$P.vst3"; else T="$HOME/Library/Audio/Plug-Ins/Components/$P.component"; fi
-            if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv-$F.txt 2>&1; then echo "- [OK] $F pluginval niveau 7" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $F pluginval niveau 7" >> RAPPORT-MAC.md; echo "::error title=pluginval $F::$(tail -n 30 pv-$F.txt | awk '{printf "%s%%0A", $0}')"; fi
+            if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv-$F.txt 2>&1; then echo "- [OK] $F pluginval niveau 7" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $F pluginval niveau 7" >> RAPPORT-MAC.md; grep -n -A6 "!!!" pv-$F.txt | head -60; echo "::error title=pluginval $F::$(tail -n 30 pv-$F.txt | awk '{printf "%s%%0A", $0}')"; fi
           done
           cat RAPPORT-MAC.md
           echo "fail=$fail" >> "$GITHUB_ENV"
