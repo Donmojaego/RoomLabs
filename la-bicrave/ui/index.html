@@ -1,74 +1,96 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>LA BICRAVE — Room Labs Audio</title>
 <style>
-:root{--acc:#F2A93B;--acc2:#FFD38A;--txt:#EDE6DA;--dim:#9A9184;--lcd:#1a1206;--panel:linear-gradient(180deg,#2b2b2e,#18181a 55%,#222225)}
-body.pills{--acc:#FF3FB4;--acc2:#FF9BDA;--lcd:#1a0614}
-body.crack{--acc:#3DDC84;--acc2:#A6F5C8;--lcd:#061a0e}
-body.hash{--acc:#E9D7A6;--acc2:#FFF1CC;--lcd:#1a0c0c;--panel:linear-gradient(180deg,#3a1d22,#22100f 55%,#2c1517)}
-body.coke{--acc:#22D3EE;--acc2:#A5F3FC;--lcd:#04141a}
+:root{--acc:#F2A93B;--acc2:#FFD38A;--txt:#EDE6DA;--dim:#9A9184;--lcd:#1a1206;--plate:linear-gradient(180deg,#2c2c2f,#161618 55%,#222225);--edge:#5b4a2c}
+body.pills{--acc:#FF3FB4;--acc2:#FF9BDA;--lcd:#1a0614;--edge:#5a2a49}
+body.crack{--acc:#3DDC84;--acc2:#A6F5C8;--lcd:#061a0e;--edge:#2a5a3c}
+body.hash{--acc:#E3B65C;--acc2:#FFE3A6;--lcd:#170b05;--plate:linear-gradient(180deg,#2b2520,#151210 55%,#221c17);--edge:#8a6a32}
+body.coke{--acc:#22D3EE;--acc2:#A5F3FC;--lcd:#04141a;--edge:#1f4a5a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;color:var(--txt)}
 #app{position:absolute;left:0;top:0;width:960px;height:720px;transform-origin:0 0;overflow:hidden}
 #bg,#bg2{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .45s}
 .abs{position:absolute}
-/* hayon : titre gravé */
 #title{left:0;right:0;top:86px;text-align:center;pointer-events:none}
 #title h1{margin:0;font:800 italic 46px/1 Georgia,"Times New Roman",serif;letter-spacing:.06em;color:#6d6458;text-shadow:0 2px 0 #000,0 -1px 0 rgba(255,255,255,.18)}
 #title div{font:700 12px/1 system-ui,sans-serif;letter-spacing:.32em;color:#8b8274;margin-top:8px;text-shadow:0 1px 0 #000}
-body.hash #title h1{color:#b48a52}
-/* console dans le coffre */
-#console{left:262px;top:250px;width:520px;height:378px;border-radius:14px;background:var(--panel);box-shadow:0 18px 40px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.06);padding:12px 14px}
-#row1{display:flex;align-items:center;gap:6px;height:30px}
+body.hash #title h1{color:#c99a4e}body.hash #title div{color:#b4914f}
+/* console : taille propre 500 × 290, placée et mise à l'échelle dans le joint du coffre de chaque voiture */
+#console{width:500px;height:290px;transform-origin:0 0;border-radius:14px;background:var(--plate);border:1px solid var(--edge);box-shadow:0 18px 40px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
 .lab{font:800 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:var(--dim)}
-.chip{height:26px;padding:0 9px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:#111;color:#cfc7b9;font:800 12px/24px system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;white-space:nowrap}
+.chip{display:inline-block;height:26px;padding:0 9px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:#101010;color:#d8d0c2;font:800 12px/24px system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;white-space:nowrap;text-align:center}
 .chip:hover{border-color:var(--acc)}
 .chip.on{background:var(--acc);color:#111;border-color:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 55%,transparent)}
-#lcd{margin-top:8px;height:52px;border-radius:8px;background:var(--lcd);border:2px solid #050505;box-shadow:inset 0 0 18px rgba(0,0,0,.9);display:flex;align-items:center;cursor:pointer;position:relative;overflow:hidden}
-#lcd .arr{width:34px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--acc);font-size:14px}
+#bagBtn{position:absolute;left:6px;top:6px;width:74px;height:96px;cursor:pointer;border-radius:10px}
+#bagBtn:hover{background:rgba(255,255,255,.05)}
+#bagBtn img{position:absolute;left:4px;top:2px;width:66px;height:80px;object-fit:contain;transform-origin:50% 100%}
+#bagOpenB{opacity:0}
+#bagBtn .chev{position:absolute;left:0;right:0;bottom:0;text-align:center;font:800 12px/1 system-ui,sans-serif;color:var(--acc);letter-spacing:.08em}
+#parts{position:absolute;left:0;top:0;width:86px;height:290px;pointer-events:none}
+#famPull{position:absolute;left:84px;top:6px;width:410px;height:114px;border-radius:10px;background:rgba(8,8,9,.96);border:1px solid var(--acc);display:flex;gap:4px;padding:6px;transform:translateX(-14px);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s;z-index:12}
+#famPull.open{transform:none;opacity:1;pointer-events:auto}
+#famPull .fam{flex:1;border-radius:8px;cursor:pointer;text-align:center;padding-top:4px;border:1px solid transparent}
+#famPull .fam:hover{background:rgba(255,255,255,.06)}#famPull .fam.on{border-color:var(--acc)}
+#famPull img{width:54px;height:58px;object-fit:contain}
+#famPull div{font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;margin-top:2px}
+#famPull small{display:block;font:600 11px/1.2 system-ui,sans-serif;color:var(--dim)}
+#lcd{position:absolute;left:86px;top:8px;width:406px;height:52px;border-radius:8px;background:var(--lcd);border:2px solid #050505;box-shadow:inset 0 0 18px rgba(0,0,0,.9);display:flex;align-items:center;cursor:pointer;overflow:hidden}
+#lcd .arr{width:32px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--acc);font-size:14px}
 #lcd .arr:hover{background:rgba(255,255,255,.05)}
-#lcd .mid{flex:1;text-align:center}
-#lcdName{font:700 21px/1.1 "Courier New",ui-monospace,monospace;color:var(--acc);text-shadow:0 0 8px var(--acc);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lcd .mid{flex:1;text-align:center;min-width:0}
+#lcdName{font:700 20px/1.1 "Courier New",ui-monospace,monospace;color:var(--acc);text-shadow:0 0 8px var(--acc);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lcdCat{font:700 12px/1 "Courier New",ui-monospace,monospace;color:var(--acc2);opacity:.75;letter-spacing:.12em;margin-top:3px}
-#viz{position:absolute;top:10px;width:44px;height:30px;display:flex;align-items:flex-end;gap:2px;opacity:.85}
-#viz.l{left:40px}#viz2{right:40px}
-#viz i,#viz2 i{flex:1;background:var(--acc);box-shadow:0 0 4px var(--acc);height:10%}
-#knobs{display:flex;justify-content:space-between;margin-top:12px;padding:0 4px}
-.knob{width:86px;text-align:center}
-.knob .face{position:relative;width:70px;height:70px;margin:0 auto;cursor:ns-resize;touch-action:none}
+#knobs{position:absolute;left:86px;top:68px;width:406px;display:flex;justify-content:space-between}
+.knob{width:80px;text-align:center}
+.knob .face{position:relative;width:62px;height:62px;margin:0 auto;cursor:ns-resize;touch-action:none;border-radius:50%}
+.knob .face:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .knob .face img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.knob .lab{margin-top:5px;color:#cfc7b9}
-.knob .val{font:700 12px/1 system-ui,sans-serif;color:var(--acc);margin-top:3px;height:12px;font-variant-numeric:tabular-nums}
-#rack{display:flex;gap:8px;margin-top:10px}
-.mod{flex:1;min-width:0;height:138px;border-radius:10px;background:linear-gradient(180deg,#9d9fa3,#6c6e72 40%,#8d8f93);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 4px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.5);padding:8px;position:relative;color:#141414}
-.mod h3{margin:0;text-align:center;font:900 17px/1 system-ui,sans-serif;letter-spacing:.04em}
-.mod h4{margin:2px 0 0;text-align:center;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;color:#2b2b2b}
-.mod .knob{position:absolute;bottom:6px;width:70px}.mod .knob .face{width:52px;height:52px}.mod .knob .lab{color:#222;font-size:12px}.mod .knob .val{color:#111}
-.onb{position:absolute;width:44px;height:28px;cursor:pointer;background-size:contain;background-repeat:no-repeat;background-position:center}
-.onb span{display:none}
-#pad{position:absolute;left:8px;top:44px;width:86px;height:86px;background:url(bc_pad.webp) center/contain no-repeat}
-#pad svg{position:absolute;left:12px;top:12px;width:62px;height:62px;overflow:visible;touch-action:none}
-#pad .corner{cursor:grab}
-/* sachets */
-#bags{left:118px;top:262px;width:150px;height:300px;pointer-events:none}
-#bags img{position:absolute;width:130px;transform-origin:50% 100%}
-#bagOpenA,#bagOpenB{transition:opacity 1.2s}
-#parts{position:absolute;left:0;top:0;width:960px;height:720px;pointer-events:none}
-/* tiroir avancé */
-#drawer{left:262px;top:250px;width:520px;height:378px;border-radius:14px;background:rgba(14,14,16,.97);border:1px solid var(--acc);display:none;padding:12px 14px;z-index:20;overflow:auto}
-#drawer h5{margin:6px 0 4px;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;color:var(--acc)}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 8px}
-.sl{display:flex;flex-direction:column;gap:1px}
-.sl label{font:700 12px/1.2 system-ui,sans-serif;color:var(--dim);display:flex;justify-content:space-between}
-.sl label b{color:var(--txt);font-weight:700}
-.sl input{width:100%;accent-color:var(--acc);height:14px;margin:0}
-#drawer .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
-#plist{left:262px;top:330px;width:520px;max-height:360px;overflow:auto;background:rgba(10,10,12,.97);border:1px solid var(--acc);border-radius:10px;z-index:25;display:none;padding:6px}
-#plist .f{font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;color:var(--acc);padding:8px 8px 4px}
-#plist .p{display:inline-block;width:49%;font:600 13px/1 system-ui,sans-serif;padding:7px 8px;border-radius:6px;cursor:pointer;color:#ddd}
-#plist .p:hover{background:rgba(255,255,255,.08)}#plist .p.on{color:var(--acc)}
-#plist .p small{color:var(--dim);font-size:12px;margin-left:6px}
+.knob .lab{margin-top:4px;color:#d2cabd}
+.knob .val{font:700 12px/1 system-ui,sans-serif;color:var(--acc);margin-top:3px;height:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#fxRow{position:absolute;left:86px;top:178px;width:406px;display:flex;gap:6px;align-items:stretch}
+.fxb{position:relative;flex:1;height:52px;border-radius:9px;cursor:pointer;background:linear-gradient(180deg,#9d9fa3,#6c6e72 40%,#8d8f93);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 4px rgba(0,0,0,.4),0 3px 8px rgba(0,0,0,.5);color:#121212;text-align:center;padding-top:8px}
+body.hash .fxb{background:linear-gradient(180deg,#e7cf98,#b08a45 45%,#d8ba7a)}
+.fxb b{display:block;font:900 15px/1 system-ui,sans-serif;letter-spacing:.04em}
+.fxb small{display:block;font:800 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#2a2a2a;margin-top:3px}
+.fxb .led{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#2a2a2a;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.fxb.lit .led{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.fxb.open{outline:2px solid var(--acc)}
+#sideBtns{display:flex;flex-direction:column;gap:4px;width:78px}
+#sideBtns .chip{height:24px;line-height:22px;width:100%}
+#bottomInfo{position:absolute;left:86px;top:240px;width:406px;height:40px;display:flex;align-items:center;gap:8px;color:var(--dim);font:700 12px/1.2 system-ui,sans-serif}
+.pull{position:absolute;left:86px;width:406px;bottom:118px;height:0;overflow:hidden;border-radius:10px 10px 0 0;background:rgba(10,10,11,.97);border:0 solid var(--acc);transition:height .22s ease;z-index:10}
+.pull.open{height:164px;border-width:1px}
+.pull .in{position:absolute;left:0;right:0;bottom:0;height:164px;padding:8px 10px}
+.pull h6{margin:0 0 6px;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;color:var(--acc);display:flex;align-items:center;gap:8px}
+.pull .row{display:flex;gap:6px;align-items:center}
+.onoff{width:52px;height:30px;cursor:pointer;background-size:contain;background-repeat:no-repeat;background-position:center;flex:none}
+#padBox{position:relative;width:118px;height:118px;background:url(bc_pad.webp) center/contain no-repeat;flex:none}
+#padBox svg{position:absolute;left:17px;top:17px;width:84px;height:84px;overflow:visible;touch-action:none}
+#padBox .corner{cursor:grab}
+.pkn{display:flex;gap:4px}.pkn .knob{width:86px}.pkn .knob .face{width:50px;height:50px}
+#adv{position:absolute;inset:0;background:rgba(9,9,10,.98);z-index:20;display:none;padding:8px 10px}
+#adv.open{display:block}
+#advHead{display:flex;align-items:center;justify-content:center;position:relative;height:28px;border-radius:8px;background:linear-gradient(180deg,#2a2622,#141211);border:1px solid var(--edge)}
+#advHead b{font:800 16px/1 Georgia,serif;letter-spacing:.2em;color:var(--acc2)}
+#advClose{position:absolute;right:4px;top:2px;height:22px;line-height:20px;width:26px;padding:0}
+#tabs{display:flex;gap:6px;margin:7px 0}
+#tabs .chip{flex:1;height:26px}
+.tab{display:none}.tab.on{display:block}
+#waves{display:flex;gap:6px;margin-bottom:6px}
+.wave{flex:1;height:58px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,#1d1b19,#0e0d0c);cursor:pointer;text-align:center;padding-top:5px;position:relative}
+.wave svg{width:44px;height:24px;stroke:var(--acc);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.wave div{font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;color:#d8d0c2;margin-top:3px}
+.wave.on{border-color:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 0 12px color-mix(in srgb,var(--acc) 20%,transparent)}
+.wave .lv{position:absolute;left:6px;right:6px;bottom:3px;height:3px;border-radius:2px;background:rgba(255,255,255,.08)}
+.wave .lv i{display:block;height:100%;border-radius:2px;background:var(--acc)}
+.krow{display:flex;justify-content:space-around;border-radius:10px;background:linear-gradient(180deg,#24211e,#121110);border:1px solid var(--edge);padding:6px 2px}
+.krow .knob{width:66px}.krow .knob .face{width:50px;height:50px}
 #rlBrand{right:22px;bottom:10px;display:flex;align-items:center;gap:7px;font:700 12px/1 system-ui,sans-serif;letter-spacing:.16em;color:#cfc7b9;opacity:.85;cursor:pointer;text-shadow:0 1px 2px #000}
 #rlBrand i{display:block;width:12px;height:20px;background:var(--acc);-webkit-mask:url(bc_tube.webp) center/contain no-repeat;mask:url(bc_tube.webp) center/contain no-repeat}
+#plist{position:absolute;left:86px;top:62px;width:406px;max-height:224px;overflow:auto;background:rgba(10,10,12,.98);border:1px solid var(--acc);border-radius:10px;z-index:15;display:none;padding:4px}
+#plist .p{display:inline-block;width:49%;font:600 13px/1 system-ui,sans-serif;padding:7px 8px;border-radius:6px;cursor:pointer;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plist .p:hover{background:rgba(255,255,255,.08)}#plist .p.on{color:var(--acc)}
+#plist .p small{color:var(--dim);font-size:12px;margin-left:6px}
 #setBox{right:20px;bottom:40px;width:380px;padding:14px;background:rgba(10,10,12,.97);border:1px solid var(--acc);border-radius:12px;z-index:30;display:none;font-size:13px}
 #setBox .row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
 </style></head>
@@ -76,43 +98,41 @@ body.hash #title h1{color:#b48a52}
 <div id="app">
   <img id="bg" alt=""><img id="bg2" alt="" style="opacity:0">
   <div id="title" class="abs"><h1>LA BICRAVE</h1><div>— ROOM LABS AUDIO —</div></div>
-  <div id="bags" class="abs">
-    <img id="bagC1" style="left:6px;top:176px;width:124px" alt=""><img id="bagC2" style="left:14px;top:96px;width:120px" alt="">
-    <img id="bagOpenA" style="left:10px;top:4px" alt=""><img id="bagOpenB" style="left:10px;top:4px;opacity:0" alt="">
-  </div>
-  <canvas id="parts"></canvas>
 
   <div id="console" class="abs">
-    <div id="row1">
-      <span class="lab">BANK</span><span class="chip" id="famPrev" title="Famille précédente">◀</span><span class="chip" id="famNext" title="Famille suivante">▶</span>
-      <span id="fams" style="display:flex;gap:4px;margin-left:4px"></span>
-      <span style="flex:1"></span>
-      <span class="chip" id="bArp" title="Arpégiateur synchronisé à l'hôte">ARP</span>
-      <span class="chip" id="bAdv" title="Oscillateurs, enveloppe, arpège, effets en détail">AVANCÉ</span>
+    <div id="bagBtn" title="Choisir la famille de sons"><img id="bagOpenA" alt=""><img id="bagOpenB" alt=""><div class="chev">FAMILLE ▸</div></div>
+    <canvas id="parts" width="86" height="290"></canvas>
+    <div id="famPull"></div>
+    <div id="lcd" title="Liste des presets de la famille">
+      <div class="arr" id="pPrev">◀</div><div class="mid"><div id="lcdName">—</div><div id="lcdCat">—</div></div><div class="arr" id="pNext">▶</div>
     </div>
-    <div id="lcd" title="Liste des presets">
-      <div class="arr" id="pPrev">◀</div>
-      <div class="mid"><div id="lcdName">—</div><div id="lcdCat">—</div></div>
-      <div class="arr" id="pNext">▶</div>
-      <div id="viz" class="l"></div><div id="viz2" style="position:absolute;top:10px;width:44px;height:30px;display:flex;align-items:flex-end;gap:2px;opacity:.85"></div>
-    </div>
+    <div id="plist"></div>
     <div id="knobs"></div>
-    <div id="rack">
-      <div class="mod" id="mPiece" style="flex:1.35"><h3>PIÈCE</h3><h4>REVERB</h4><div id="pad"><svg viewBox="0 0 100 100"><polygon id="quad" fill="color-mix(in srgb,var(--acc) 22%,transparent)" stroke="var(--acc)" stroke-width="2.5"/></svg></div>
-        <div class="onb" id="onPiece" style="right:16px;top:40px" title="Pièce marche / arrêt"><span>ON</span></div></div>
-      <div class="mod" id="mSemi"><h3>SEMI</h3><h4>DELAY</h4>
-        <div class="onb" id="onSemi" style="left:10px;top:102px" title="Semi marche / arrêt"><span>ON</span></div>
-        <span class="chip" id="bSync" style="position:absolute;left:10px;top:46px;height:22px;line-height:20px;font-size:12px">SYNC</span>
-        <span class="chip" id="bPP" style="position:absolute;left:10px;top:74px;height:22px;line-height:20px;font-size:12px" title="Ping-pong">P-P</span></div>
-      <div class="mod" id="mDet"><h3>DÉTAIL</h3><h4>STUTTER</h4>
-        <div class="onb" id="onDet" style="left:10px;top:102px" title="Détail marche / arrêt"><span>ON</span></div>
-        <span class="chip" id="bHold" style="position:absolute;left:8px;top:46px;height:22px;line-height:20px;font-size:12px" title="Maintenir pour bégayer (mode temporaire)">TENIR</span>
-        <span class="chip" id="bLock" style="position:absolute;left:8px;top:74px;height:22px;line-height:20px;font-size:12px" title="Mode verrouillé : bégaie en continu">VERROU</span></div>
+    <div id="fxRow">
+      <div class="fxb" data-fx="piece" title="Pièce · réverbe : cliquer pour régler"><span class="led"></span><b>PIÈCE</b><small>REVERB</small></div>
+      <div class="fxb" data-fx="semi" title="Semi · delay : cliquer pour régler"><span class="led"></span><b>SEMI</b><small>DELAY</small></div>
+      <div class="fxb" data-fx="det" title="Détail · stutter : cliquer pour régler"><span class="led"></span><b>DÉTAIL</b><small>STUTTER</small></div>
+      <div id="sideBtns"><span class="chip" id="bArp" title="Arpégiateur synchronisé à l'hôte">ARP</span><span class="chip" id="bAdv" title="Oscillateurs, corps, enveloppe, arpège et effets">AVANCÉ</span></div>
+    </div>
+    <div id="bottomInfo"><span id="info"></span></div>
+
+    <div class="pull" id="pull_piece"><div class="in"><h6>PIÈCE · REVERB <span class="onoff" id="onPiece" title="Pièce marche / arrêt"></span></h6>
+      <div class="row"><div id="padBox"><svg viewBox="0 0 100 100"><polygon id="quad" fill="color-mix(in srgb,var(--acc) 22%,transparent)" stroke="var(--acc)" stroke-width="2.5"/></svg></div>
+      <div class="pkn" id="pkPiece"></div><div id="geoInfo" style="font:600 12px/1.5 system-ui,sans-serif;color:var(--dim);width:120px"></div></div></div></div>
+    <div class="pull" id="pull_semi"><div class="in"><h6>SEMI · DELAY <span class="onoff" id="onSemi" title="Semi marche / arrêt"></span>
+      <span class="chip" id="bSync">SYNC</span><span class="chip" id="bPP" title="Ping-pong">PING-PONG</span></h6><div class="pkn" id="pkSemi"></div></div></div>
+    <div class="pull" id="pull_det"><div class="in"><h6>DÉTAIL · STUTTER <span class="onoff" id="onDet" title="Détail marche / arrêt"></span>
+      <span class="chip" id="bHold" title="Maintenir pour bégayer (mode temporaire)">TENIR</span><span class="chip" id="bLock" title="Bégaie en continu">VERROUILLER</span></h6><div class="pkn" id="pkDet"></div></div></div>
+
+    <div id="adv">
+      <div id="advHead"><b>AVANCÉ</b><span class="chip" id="advClose" title="Fermer">✕</span></div>
+      <div id="tabs"><span class="chip on" data-tab="osc">OSCILLATEURS</span><span class="chip" data-tab="body">CORPS &amp; ENVELOPPE</span><span class="chip" data-tab="arp">ARP &amp; FX</span></div>
+      <div class="tab on" id="tab_osc"><div id="waves"></div><div class="krow" id="kOsc"></div></div>
+      <div class="tab" id="tab_body"><div class="krow" id="kBody" style="flex-wrap:wrap;row-gap:4px"></div></div>
+      <div class="tab" id="tab_arp"><div class="krow" id="kArp" style="flex-wrap:wrap;row-gap:4px"></div></div>
     </div>
   </div>
 
-  <div id="drawer" class="abs"></div>
-  <div id="plist" class="abs"></div>
   <div id="rlBrand" class="abs" title="Réglages, licence et liens"><i></i>ROOM LABS AUDIO</div>
   <div id="setBox" class="abs">
     <b style="letter-spacing:.14em;color:var(--acc)">RÉGLAGES</b>
@@ -132,13 +152,13 @@ const call = NATIVE ? (() => { let n = 0; const pend = new Map();
   return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : (async () => null);
 const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
 
-// familles = skins (aucun sélecteur de skin indépendant : la famille du preset décide)
+// familles = skins ; zone = intérieur du joint du coffre de chaque voiture (repère 960 × 720) : la console s'y adapte
 const FAMS = [
-  {k: "weed", fam: "Weed", label: "WEED", lieu: "HANGAR"},
-  {k: "hash", fam: "Hashish", label: "HASHISH", lieu: "GARAGE LOWRIDER"},
-  {k: "pills", fam: "Pills", label: "PILLS", lieu: "SOUS LE PONT"},
-  {k: "crack", fam: "Crack", label: "CRACK", lieu: "PARKING SOUTERRAIN"},
-  {k: "coke", fam: "Cocaïne", label: "COCAÏNE", lieu: "PORT DE NUIT"},
+  {k: "weed",  fam: "Weed",    label: "WEED",    lieu: "Hangar",             zone: [150, 258, 660, 380]},
+  {k: "hash",  fam: "Hashish", label: "HASHISH", lieu: "Garage Lowrider",    zone: [212, 250, 536, 322]},
+  {k: "pills", fam: "Pills",   label: "PILLS",   lieu: "Sous le pont",       zone: [182, 256, 596, 350]},
+  {k: "crack", fam: "Crack",   label: "CRACK",   lieu: "Parking souterrain", zone: [192, 256, 576, 388]},
+  {k: "coke",  fam: "Cocaïne", label: "COCAÏNE", lieu: "Port de nuit",       zone: [232, 270, 496, 360]},
 ];
 const famOf = name => FAMS.find(f => f.fam === name) || FAMS[0];
 const PRESETS = init("presets") || [
@@ -150,129 +170,152 @@ const PRESETS = init("presets") || [
 const P = {tune: 0, cutoff: 2600, reso: .15, env: .2, drive: 0, master: 0, arpOn: 0, arpRate: 3, arpMode: 0, arpOct: 1,
   pieceOn: 1, pieceMix: .55, semiOn: 1, semiMix: .18, semiSync: 1, semiPP: 0, semiDiv: 2, semiMs: 350, semiFb: .3, detOn: 0, detHold: 0, detMode: 0, detDiv: 3, detMix: 1,
   c1x: .27, c1y: .27, c2x: .73, c2y: .27, c3x: .73, c3y: .73, c4x: .27, c4y: .73, pluck: 0, breath: 0, attack: 1.2, decay: 2, sustain: .8, release: 2.5};
-for (let o = 1; o <= 5; o++) Object.assign(P, {["o"+o+"Lvl"]: o === 1 ? .5 : 0, ["o"+o+"Oct"]: 0, ["o"+o+"Det"]: 0, ["o"+o+"Pan"]: 0, ["o"+o+"Pha"]: 0});
+for (let o = 1; o <= 5; o++) Object.assign(P, {["o"+o+"Lvl"]: 0, ["o"+o+"Oct"]: 0, ["o"+o+"Det"]: 0, ["o"+o+"Pan"]: 0, ["o"+o+"Pha"]: 0});
+Object.assign(P, {o1Lvl: .5, o1Det: -9, o1Pan: -.6, o5Lvl: .5, o5Det: 9, o5Pan: .6, o3Lvl: .4, o3Oct: -1});
 const prefs = Object.assign({anim: "full", zoom: 100}, init("prefs") || {});
 let preset = 0, family = 0, ui = {};
 
 function setParam(id, v) { P[id] = v; refreshOne(id); if (NATIVE) call("setParam", id, v); }
 function gesture(id, on) { if (NATIVE) call("gesture", id, on); }
 
-// ---------------- boutons rotatifs (image du potard du skin, rotation de l'image entière)
-const KN = [
-  {id: "tune", lab: "TUNE", min: -24, max: 24, def: 0, fmt: v => (v > 0 ? "+" : "") + v.toFixed(1) + " st"},
-  {id: "cutoff", lab: "CUTOFF", min: 40, max: 18000, def: 12000, log: true, fmt: v => v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz"},
-  {id: "reso", lab: "RESO", min: 0, max: 1, def: .1, fmt: v => Math.round(v * 100) + " %"},
-  {id: "env", lab: "ENV", min: -1, max: 1, def: 0, fmt: v => (v > 0 ? "+" : "") + Math.round(v * 100) + " %"},
-  {id: "drive", lab: "DRIVE", min: 0, max: 1, def: 0, fmt: v => Math.round(v * 100) + " %"},
-];
-const RK = [
-  {id: "pieceMix", lab: "WET/DRY", min: 0, max: 1, def: .25, fmt: v => Math.round(v * 100) + " %", host: "#mPiece", pos: "right:0"},
-  {id: "semiMix", lab: "MIX", min: 0, max: 1, def: .25, fmt: v => Math.round(v * 100) + " %", host: "#mSemi", pos: "right:0"},
-  {id: "detMix", lab: "MIX", min: 0, max: 1, def: 1, fmt: v => Math.round(v * 100) + " %", host: "#mDet", pos: "right:0"},
-];
+// ---------------- potards (image du potard du skin, rotation de toute l'image)
+const pct = v => Math.round(v * 100) + " %", sec = v => v < 1 ? Math.round(v * 1000) + " ms" : v.toFixed(2) + " s";
+const DIV = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], DLY = ["1/4", "1/8.", "1/8", "1/8T", "1/16.", "1/16"];
+const K = {
+  tune: {lab: "TUNE", min: -24, max: 24, def: 0, fmt: v => (v > 0 ? "+" : "") + v.toFixed(1) + " st"},
+  cutoff: {lab: "CUTOFF", min: 40, max: 18000, def: 12000, log: true, fmt: v => v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz"},
+  reso: {lab: "RESO", min: 0, max: 1, def: .1, fmt: pct},
+  env: {lab: "ENV", min: -1, max: 1, def: 0, fmt: v => (v > 0 ? "+" : "") + Math.round(v * 100) + " %"},
+  drive: {lab: "DRIVE", min: 0, max: 1, def: 0, fmt: pct},
+  pieceMix: {lab: "WET/DRY", min: 0, max: 1, def: .25, fmt: pct},
+  semiMix: {lab: "MIX", min: 0, max: 1, def: .25, fmt: pct},
+  semiFb: {lab: "FEEDBACK", min: 0, max: .9, def: .35, fmt: pct},
+  semiDiv: {lab: "SYNCHRO", min: 0, max: 5, def: 2, step: 1, fmt: v => DLY[Math.round(v)]},
+  semiMs: {lab: "TEMPS LIBRE", min: 10, max: 2000, def: 350, log: true, fmt: v => Math.round(v) + " ms"},
+  detMix: {lab: "MIX", min: 0, max: 1, def: 1, fmt: pct},
+  detDiv: {lab: "TAILLE", min: 0, max: 5, def: 3, step: 1, fmt: v => DIV[Math.round(v)]},
+  pluck: {lab: "CORDE", min: 0, max: 1, def: 0, fmt: pct}, breath: {lab: "SOUFFLE", min: 0, max: 1, def: 0, fmt: pct},
+  master: {lab: "MASTER", min: -36, max: 12, def: 0, fmt: v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB"},
+  attack: {lab: "ATTACK", min: .001, max: 5, def: .005, log: true, fmt: sec}, decay: {lab: "DECAY", min: .005, max: 8, def: .3, log: true, fmt: sec},
+  sustain: {lab: "SUSTAIN", min: 0, max: 1, def: .8, fmt: pct}, release: {lab: "RELEASE", min: .005, max: 8, def: .3, log: true, fmt: sec},
+  arpRate: {lab: "ARP VITESSE", min: 0, max: 5, def: 3, step: 1, fmt: v => DIV[Math.round(v)]},
+  arpMode: {lab: "ARP MODE", min: 0, max: 3, def: 0, step: 1, fmt: v => ["Montant", "Descendant", "Aller-retour", "Aléatoire"][Math.round(v)]},
+  arpOct: {lab: "ARP OCT.", min: 1, max: 3, def: 1, step: 1, fmt: v => Math.round(v) + " oct"},
+  oLvl: {lab: "MIX", min: 0, max: 1, def: 0, fmt: pct}, oOct: {lab: "OCTAVE", min: -2, max: 2, def: 0, step: 1, fmt: v => (v > 0 ? "+" : "") + Math.round(v)},
+  oDet: {lab: "ACCORD", min: -50, max: 50, def: 0, fmt: v => (v > 0 ? "+" : "") + Math.round(v) + " ct"},
+  oPan: {lab: "PAN", min: -1, max: 1, def: 0, fmt: v => v < -.02 ? "G " + Math.round(-v * 100) : v > .02 ? "D " + Math.round(v * 100) : "Centre"},
+  oPha: {lab: "PHASE", min: 0, max: 1, def: 0, fmt: v => Math.round(v * 360) + "°"},
+};
 const toN = (k, v) => k.log ? Math.log(v / k.min) / Math.log(k.max / k.min) : (v - k.min) / (k.max - k.min);
-const fromN = (k, n) => { n = Math.min(1, Math.max(0, n)); return k.log ? k.min * Math.pow(k.max / k.min, n) : k.min + n * (k.max - k.min); };
-const zoomF = () => Math.min(window.innerWidth / 960, window.innerHeight / 720);
-function makeKnob(k, host, small) {
-  const el = document.createElement("div"); el.className = "knob"; el.id = "k_" + k.id; if (k.pos) el.style.cssText = k.pos;
-  el.innerHTML = `<div class="face" tabindex="0" role="slider" aria-label="${k.lab}"><img alt=""></div><div class="lab">${k.lab}</div><div class="val"></div>`;
-  host.appendChild(el); el.dataset.small = small ? 1 : 0;
+const fromN = (k, n) => { n = Math.min(1, Math.max(0, n)); const v = k.log ? k.min * Math.pow(k.max / k.min, n) : k.min + n * (k.max - k.min); return k.step ? Math.round(v / k.step) * k.step : v; };
+let consoleScale = 1;
+const pxScale = () => Math.min(window.innerWidth / 960, window.innerHeight / 720) * consoleScale;
+const knobEls = [];
+function makeKnob(host, idOrFn, small) {
+  const getId = typeof idOrFn === "function" ? idOrFn : () => idOrFn;
+  const kk = () => K[getId()] || K[getId().replace(/^o\d/, "o")];
+  const el = document.createElement("div"); el.className = "knob";
+  el.innerHTML = `<div class="face" tabindex="0" role="slider"><img alt=""></div><div class="lab"></div><div class="val"></div>`;
+  host.appendChild(el);
   const face = el.querySelector(".face"); let drag = null;
-  face.addEventListener("pointerdown", e => { face.setPointerCapture(e.pointerId); drag = {y: e.clientY, n: toN(k, P[k.id])}; gesture(k.id, true); });
-  face.addEventListener("pointermove", e => { if (!drag) return; setParam(k.id, fromN(k, drag.n + (drag.y - e.clientY) * (e.shiftKey ? .001 : .005) / zoomF())); });
-  const end = () => { if (drag) { drag = null; gesture(k.id, false); } };
+  const stepN = k => k.step ? k.step / (k.max - k.min) : .02;
+  face.addEventListener("pointerdown", e => { face.setPointerCapture(e.pointerId); drag = {y: e.clientY, n: toN(kk(), P[getId()])}; gesture(getId(), true); });
+  face.addEventListener("pointermove", e => { if (!drag) return; setParam(getId(), fromN(kk(), drag.n + (drag.y - e.clientY) * (e.shiftKey ? .001 : .005) / pxScale())); });
+  const end = () => { if (drag) { drag = null; gesture(getId(), false); } };
   face.addEventListener("pointerup", end); face.addEventListener("pointercancel", end);
-  face.addEventListener("dblclick", () => { gesture(k.id, true); setParam(k.id, k.def); gesture(k.id, false); });
-  face.addEventListener("wheel", e => { e.preventDefault(); gesture(k.id, true); setParam(k.id, fromN(k, toN(k, P[k.id]) - Math.sign(e.deltaY) * .02)); gesture(k.id, false); }, {passive: false});
-  face.addEventListener("keydown", e => { const d = {ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02}[e.key]; if (!d) return; e.preventDefault(); gesture(k.id, true); setParam(k.id, fromN(k, toN(k, P[k.id]) + d)); gesture(k.id, false); });
+  face.addEventListener("dblclick", () => { gesture(getId(), true); setParam(getId(), kk().def); gesture(getId(), false); });
+  face.addEventListener("wheel", e => { e.preventDefault(); const k = kk(); gesture(getId(), true); setParam(getId(), fromN(k, toN(k, P[getId()]) - Math.sign(e.deltaY) * stepN(k))); gesture(getId(), false); }, {passive: false});
+  face.addEventListener("keydown", e => { const d = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1}[e.key]; if (!d) return; e.preventDefault(); const k = kk(); gesture(getId(), true); setParam(getId(), fromN(k, toN(k, P[getId()]) + d * stepN(k))); gesture(getId(), false); });
+  const o = {el, getId, small, kk}; knobEls.push(o); return o;
 }
-KN.forEach(k => makeKnob(k, $("#knobs")));
-RK.forEach(k => makeKnob(k, $(k.host), true));
-function drawKnob(k) {
-  const el = $("#k_" + k.id); if (!el) return;
-  el.querySelector("img").style.transform = `rotate(${-135 + toN(k, P[k.id]) * 270}deg)`;
-  el.querySelector(".val").textContent = k.fmt(P[k.id]);
+function drawKnob(o) {
+  const id = o.getId(), k = o.kk(); if (!k) return;
+  o.el.querySelector("img").style.transform = `rotate(${-135 + toN(k, +P[id]) * 270}deg)`;
+  o.el.querySelector(".lab").textContent = k.lab; o.el.querySelector(".val").textContent = k.fmt(+P[id]);
+  o.el.querySelector(".face").setAttribute("aria-label", k.lab);
 }
+["tune", "cutoff", "reso", "env", "drive"].forEach(id => makeKnob($("#knobs"), id));
+makeKnob($("#pkPiece"), "pieceMix", true);
+["semiMix", "semiFb", "semiDiv", "semiMs"].forEach(id => makeKnob($("#pkSemi"), id, true));
+["detMix", "detDiv"].forEach(id => makeKnob($("#pkDet"), id, true));
 
-// ---------------- interrupteurs du rack et chips
-const TOG = {onPiece: "pieceOn", onSemi: "semiOn", onDet: "detOn"};
-for (const [el, id] of Object.entries(TOG)) $("#" + el).onclick = () => { gesture(id, true); setParam(id, P[id] > .5 ? 0 : 1); gesture(id, false); };
-$("#bSync").onclick = () => setParam("semiSync", P.semiSync > .5 ? 0 : 1);
-$("#bPP").onclick = () => setParam("semiPP", P.semiPP > .5 ? 0 : 1);
-$("#bLock").onclick = () => setParam("detMode", P.detMode > .5 ? 0 : 1);
+// ---------------- Avancé · Oscillateurs : la forme choisie est celle qu'on édite ; les 5 restent mélangées dans chaque voix
+const WAVES = [
+  {n: "SAW", d: "M3 20 L35 4 L35 20 L41 20"},
+  {n: "SINUS", d: "M3 12 C9 -2 15 -2 21 12 S33 26 41 12"},
+  {n: "TRIANGLE", d: "M3 20 L13 4 L23 20 L33 4 L41 14"},
+  {n: "PULSE", d: "M3 20 L3 4 L15 4 L15 20 L27 20 L27 4 L39 4 L39 20"},
+  {n: "ONDE MOD.", d: "M3 20 L3 4 L8 4 L8 20 L16 20 L16 4 L25 4 L25 20 L29 20 L29 4 L41 4"},   // créneau dont la largeur varie (PWM), comme le moteur
+];
+let curOsc = 1;
+WAVES.forEach((w, i) => { const d = document.createElement("div"); d.className = "wave"; d.title = "Éditer l'oscillateur " + w.n;
+  d.innerHTML = `<svg viewBox="0 0 44 24"><path d="${w.d}"/></svg><div>${w.n}</div><span class="lv"><i></i></span>`; d.onclick = () => { curOsc = i + 1; refreshAdv(); }; $("#waves").appendChild(d); });
+["Lvl", "Oct", "Det", "Pan", "Pha"].forEach(s => makeKnob($("#kOsc"), () => "o" + curOsc + s, true));
+["pluck", "breath", "master", "attack", "decay", "sustain", "release"].forEach(id => makeKnob($("#kBody"), id, true));
+const arpBox = document.createElement("div"); arpBox.style.cssText = "width:100%;display:flex;gap:5px;justify-content:center;padding:2px 0 4px"; $("#kArp").appendChild(arpBox);
+arpBox.innerHTML = `<span class="chip" id="aArp">ARPÈGE</span><span class="chip" id="aPiece">PIÈCE</span><span class="chip" id="aSemi">SEMI</span><span class="chip" id="aSync">SYNC</span><span class="chip" id="aPP">PING-PONG</span><span class="chip" id="aDet">DÉTAIL</span><span class="chip" id="aLock">VERROU</span>`;
+["arpRate", "arpMode", "arpOct", "semiDiv", "semiMs", "semiFb", "detDiv"].forEach(id => makeKnob($("#kArp"), id, true));
+function refreshAdv() {
+  document.querySelectorAll(".wave").forEach((w, i) => { w.classList.toggle("on", i + 1 === curOsc); w.querySelector(".lv i").style.width = Math.round(P["o" + (i + 1) + "Lvl"] * 100) + "%"; });
+  knobEls.forEach(drawKnob);
+}
+document.querySelectorAll("#tabs .chip").forEach(c => c.onclick = () => { document.querySelectorAll("#tabs .chip").forEach(x => x.classList.toggle("on", x === c)); document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab_" + c.dataset.tab)); });
+$("#bAdv").onclick = () => { closePulls(); const a = $("#adv"); a.classList.toggle("open"); $("#bAdv").classList.toggle("on", a.classList.contains("open")); refreshAdv(); };
+$("#advClose").onclick = () => { $("#adv").classList.remove("open"); $("#bAdv").classList.remove("on"); };
+
+// ---------------- effets : un bouton compact par effet → tirette vers le haut (une seule ouverte, 2e clic = repli)
+let openFx = null;
+function closePulls() { openFx = null; document.querySelectorAll(".pull").forEach(p => p.classList.remove("open")); document.querySelectorAll(".fxb").forEach(b => b.classList.remove("open")); }
+document.querySelectorAll(".fxb").forEach(b => b.onclick = () => { const fx = b.dataset.fx, was = openFx === fx; closePulls(); $("#famPull").classList.remove("open"); $("#plist").style.display = "none";
+  if (!was) { openFx = fx; $("#pull_" + fx).classList.add("open"); b.classList.add("open"); } });
+const tog = id => () => { gesture(id, true); setParam(id, P[id] > .5 ? 0 : 1); gesture(id, false); };
+const bind = (ids, id) => ids.forEach(s => $(s).onclick = tog(id));
+bind(["#onPiece", "#aPiece"], "pieceOn"); bind(["#onSemi", "#aSemi"], "semiOn"); bind(["#onDet", "#aDet"], "detOn");
+bind(["#bSync", "#aSync"], "semiSync"); bind(["#bPP", "#aPP"], "semiPP"); bind(["#bLock", "#aLock"], "detMode"); bind(["#bArp", "#aArp"], "arpOn");
 const hold = on => { gesture("detHold", on); setParam("detHold", on ? 1 : 0); gesture("detHold", on); };
 $("#bHold").addEventListener("pointerdown", e => { $("#bHold").setPointerCapture(e.pointerId); hold(true); });
 $("#bHold").addEventListener("pointerup", () => hold(false)); $("#bHold").addEventListener("pointercancel", () => hold(false));
-$("#bArp").onclick = () => setParam("arpOn", P.arpOn > .5 ? 0 : 1);
 
-// ---------------- PIÈCE : carré à 4 coins (losange, rectangle, trapèze ; arêtes jamais croisées)
+// ---------------- PIÈCE : surface XY à 4 coins (losange, rectangle, trapèze ; arêtes jamais croisées)
 const CORN = [["c1x", "c1y"], ["c2x", "c2y"], ["c3x", "c3y"], ["c4x", "c4y"]];
-const pad = $("#pad svg"), quad = $("#quad");
+const pad = $("#padBox svg"), quad = $("#quad");
 CORN.forEach((c, i) => { const ci = document.createElementNS("http://www.w3.org/2000/svg", "circle"); ci.setAttribute("r", 7); ci.setAttribute("class", "corner"); ci.setAttribute("fill", "var(--acc)"); ci.setAttribute("stroke", "#000"); ci.dataset.i = i; pad.appendChild(ci); });
 function cross(ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
 function segX(a, b, c, d) { const d1 = cross(c[0], c[1], d[0], d[1], a[0], a[1]), d2 = cross(c[0], c[1], d[0], d[1], b[0], b[1]), d3 = cross(a[0], a[1], b[0], b[1], c[0], c[1]), d4 = cross(a[0], a[1], b[0], b[1], d[0], d[1]); return (d1 > 0) !== (d2 > 0) && (d3 > 0) !== (d4 > 0); }
-const pts = () => CORN.map(([x, y]) => [P[x], P[y]]);
+const pts = () => CORN.map(([x, y]) => [+P[x], +P[y]]);
 const valid = p => !segX(p[0], p[1], p[2], p[3]) && !segX(p[1], p[2], p[3], p[0]);
+function geometry(p) {   // même lecture que le moteur (geometryFromCorners)
+  const area = Math.abs(p.reduce((s, q, i) => { const r = p[(i + 1) % 4]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
+  const tw = Math.abs(p[1][0] - p[0][0]), bw = Math.abs(p[2][0] - p[3][0]), lh = Math.abs(p[3][1] - p[0][1]), rh = Math.abs(p[2][1] - p[1][1]);
+  const w = (tw + bw) / 2, h = (lh + rh) / 2, aspect = Math.min(4, Math.max(.25, h / Math.max(w, .05))), size = Math.min(1, Math.max(.05, Math.sqrt(area)));
+  const asym = Math.min(1, (Math.abs(tw - bw) + Math.abs(lh - rh)) / Math.max(.1, w + h)), cy = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4;
+  return {size, decay: Math.min(10, Math.max(.3, .4 + 3.6 * size * Math.pow(aspect, .6))), diff: Math.min(.95, .45 + .5 * asym), damp: Math.min(.95, Math.max(.05, cy))};
+}
 function drawPad() {
   const p = pts(); quad.setAttribute("points", p.map(q => (q[0] * 100) + "," + (q[1] * 100)).join(" "));
   pad.querySelectorAll("circle").forEach((c, i) => { c.setAttribute("cx", p[i][0] * 100); c.setAttribute("cy", p[i][1] * 100); });
-  const area = Math.abs(p.reduce((s, q, i) => { const r = p[(i + 1) % 4]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
-  $("#mPiece").title = `Pièce : taille ${Math.round(Math.sqrt(area) * 100)} % — tirez les coins (double-clic : carré d'origine)`;
+  const g = geometry(p), b = v => `<b style="color:var(--txt)">${v}</b>`;
+  $("#geoInfo").innerHTML = `Taille ${b(Math.round(g.size * 100) + " %")}<br>Durée ${b(g.decay.toFixed(1) + " s")}<br>Diffusion ${b(Math.round(g.diff * 100) + " %")}<br>Amorti ${b(Math.round(g.damp * 100) + " %")}<br><span style="font-size:11px">Double-clic : carré d'origine</span>`;
 }
 let cDrag = null;
 pad.addEventListener("pointerdown", e => { const t = e.target.closest("circle"); if (!t) return; cDrag = +t.dataset.i; pad.setPointerCapture(e.pointerId); CORN[cDrag].forEach(id => gesture(id, true)); });
 pad.addEventListener("pointermove", e => {
   if (cDrag === null) return; const r = pad.getBoundingClientRect();
   const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-  const p = pts(); p[cDrag] = [x, y]; if (!valid(p)) return;   // refuse le croisement d'arêtes
+  const p = pts(); p[cDrag] = [x, y]; if (!valid(p)) return;
   setParam(CORN[cDrag][0], x); setParam(CORN[cDrag][1], y);
 });
 const cEnd = () => { if (cDrag !== null) { CORN[cDrag].forEach(id => gesture(id, false)); cDrag = null; } };
 pad.addEventListener("pointerup", cEnd); pad.addEventListener("pointercancel", cEnd);
 pad.addEventListener("dblclick", () => { const d = [[.3, .3], [.7, .3], [.7, .7], [.3, .7]]; CORN.forEach(([x, y], i) => { gesture(x, true); gesture(y, true); setParam(x, d[i][0]); setParam(y, d[i][1]); gesture(x, false); gesture(y, false); }); });
 
-// ---------------- tiroir AVANCÉ
-const SL = [];
-function slider(host, id, lab, min, max, step, fmt) {
-  const d = document.createElement("div"); d.className = "sl";
-  d.innerHTML = `<label>${lab}<b></b></label><input type="range" min="${min}" max="${max}" step="${step}">`; host.appendChild(d);
-  const inp = d.querySelector("input"); inp.addEventListener("pointerdown", () => gesture(id, true)); inp.addEventListener("pointerup", () => gesture(id, false));
-  inp.addEventListener("input", () => setParam(id, +inp.value)); inp.addEventListener("dblclick", () => {});
-  SL.push({id, inp, b: d.querySelector("b"), fmt});
-}
-(function buildDrawer() {
-  const D = $("#drawer"); const pct = v => Math.round(v * 100) + " %", sec = v => v < 1 ? Math.round(v * 1000) + " ms" : v.toFixed(2) + " s";
-  D.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="letter-spacing:.14em;color:var(--acc)">AVANCÉ</b><span class="chip" id="advClose">FERMER</span></div>`;
-  const names = ["SAW", "SINUS", "TRIANGLE", "PULSE", "ONDE MOD."];
-  const h = t => { const e = document.createElement("h5"); e.textContent = t; D.appendChild(e); };
-  h("OSCILLATEURS (5 par voix, mélangeables)");
-  const g = document.createElement("div"); g.className = "grid"; D.appendChild(g);
-  for (let o = 1; o <= 5; o++) slider(g, "o" + o + "Lvl", names[o - 1], 0, 1, .01, pct);
-  for (let o = 1; o <= 5; o++) slider(g, "o" + o + "Oct", "Octave", -2, 2, 1, v => (v > 0 ? "+" : "") + v);
-  for (let o = 1; o <= 5; o++) slider(g, "o" + o + "Det", "Accord", -50, 50, .1, v => Math.round(v) + " ct");
-  for (let o = 1; o <= 5; o++) slider(g, "o" + o + "Pan", "Pan", -1, 1, .01, v => v < -.02 ? "G " + Math.round(-v * 100) : v > .02 ? "D " + Math.round(v * 100) : "C");
-  for (let o = 1; o <= 5; o++) slider(g, "o" + o + "Pha", "Phase", 0, 1, .01, v => Math.round(v * 360) + "°");
-  h("CORPS ET ENVELOPPE");
-  const g2 = document.createElement("div"); g2.className = "grid"; D.appendChild(g2);
-  slider(g2, "pluck", "Corde pincée", 0, 1, .01, pct); slider(g2, "breath", "Souffle", 0, 1, .01, pct);
-  slider(g2, "master", "Master", -36, 12, .1, v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB");
-  slider(g2, "attack", "Attack", .001, 5, .001, sec); slider(g2, "decay", "Decay", .005, 8, .005, sec);
-  slider(g2, "sustain", "Sustain", 0, 1, .01, pct); slider(g2, "release", "Release", .005, 8, .005, sec);
-  h("ARPÈGE · SEMI · DÉTAIL");
-  const g3 = document.createElement("div"); g3.className = "grid"; D.appendChild(g3);
-  const DIV = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], DLY = ["1/4", "1/8.", "1/8", "1/8T", "1/16.", "1/16"];
-  slider(g3, "arpRate", "Arp vitesse", 0, 5, 1, v => DIV[v | 0]); slider(g3, "arpMode", "Arp mode", 0, 3, 1, v => ["Montant", "Descend.", "Aller-ret.", "Aléatoire"][v | 0]);
-  slider(g3, "arpOct", "Arp octaves", 1, 3, 1, v => v | 0);
-  slider(g3, "semiDiv", "Semi synchro", 0, 5, 1, v => DLY[v | 0]); slider(g3, "semiMs", "Semi libre", 10, 2000, 1, v => Math.round(v) + " ms");
-  slider(g3, "semiFb", "Semi feedback", 0, .9, .01, pct); slider(g3, "detDiv", "Détail taille", 0, 5, 1, v => DIV[v | 0]);
-  $("#advClose").onclick = () => { D.style.display = "none"; $("#bAdv").classList.remove("on"); };
-})();
-$("#bAdv").onclick = () => { const D = $("#drawer"), on = D.style.display !== "block"; D.style.display = on ? "block" : "none"; $("#bAdv").classList.toggle("on", on); };
-
-// ---------------- presets, familles, skin
+// ---------------- famille : le sachet actif est le bouton ; sa tirette montre les 5 familles
 function famStart(f) { return PRESETS.findIndex(p => famOf(p.fam) === FAMS[f]); }
-FAMS.forEach((f, i) => { const c = document.createElement("span"); c.className = "chip"; c.textContent = f.label; c.onclick = () => loadPreset(famStart(i)); $("#fams").appendChild(c); });
-$("#famPrev").onclick = () => loadPreset(famStart((family + 4) % 5)); $("#famNext").onclick = () => loadPreset(famStart((family + 1) % 5));
+FAMS.forEach((f, i) => { const d = document.createElement("div"); d.className = "fam"; d.innerHTML = `<img src="bc_bag_${f.k}_closed.webp" alt=""><div>${f.label}</div><small>${f.lieu}</small>`;
+  d.onclick = () => { $("#famPull").classList.remove("open"); if (i !== family) loadPreset(famStart(i)); }; $("#famPull").appendChild(d); });
+$("#bagBtn").onclick = () => { closePulls(); $("#plist").style.display = "none"; $("#famPull").classList.toggle("open"); };
+
+// ---------------- presets
 async function loadPreset(i) {
   if (i < 0) return; preset = (i + PRESETS.length) % PRESETS.length;
   applySkin(FAMS.indexOf(famOf(PRESETS[preset].fam))); showPreset();
@@ -281,40 +324,43 @@ async function loadPreset(i) {
 $("#pPrev").onclick = e => { e.stopPropagation(); loadPreset(preset - 1); };
 $("#pNext").onclick = e => { e.stopPropagation(); loadPreset(preset + 1); };
 $("#lcd").onclick = () => { const L = $("#plist"); if (L.style.display === "block") return L.style.display = "none";
-  L.innerHTML = ""; FAMS.forEach(f => { const h = document.createElement("div"); h.className = "f"; h.textContent = f.label + " · " + f.lieu; L.appendChild(h);
-    PRESETS.forEach((p, i) => { if (famOf(p.fam) !== f) return; const d = document.createElement("span"); d.className = "p" + (i === preset ? " on" : ""); d.innerHTML = `${p.name}<small>${p.cat}</small>`; d.onclick = () => { loadPreset(i); L.style.display = "none"; }; L.appendChild(d); }); });
+  closePulls(); $("#famPull").classList.remove("open"); L.innerHTML = "";
+  PRESETS.forEach((p, i) => { if (famOf(p.fam) !== FAMS[family]) return; const d = document.createElement("span"); d.className = "p" + (i === preset ? " on" : ""); d.innerHTML = `${p.name}<small>${p.cat}</small>`; d.onclick = () => { loadPreset(i); L.style.display = "none"; }; L.appendChild(d); });
   L.style.display = "block"; };
-document.addEventListener("pointerdown", e => { if (!e.target.closest("#plist,#lcd")) $("#plist").style.display = "none"; if (!e.target.closest("#setBox,#rlBrand")) $("#setBox").style.display = "none"; });
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest("#plist,#lcd")) $("#plist").style.display = "none";
+  if (!e.target.closest("#famPull,#bagBtn")) $("#famPull").classList.remove("open");
+  if (!e.target.closest("#setBox,#rlBrand")) $("#setBox").style.display = "none";
+});
 function showPreset() { const p = PRESETS[preset] || {}; $("#lcdName").textContent = (p.name || "").toUpperCase(); $("#lcdCat").textContent = (famOf(p.fam).label + " · " + (p.cat || "")).toUpperCase(); }
+
+// ---------------- skin : décor, voiture, potards, boutons, sachet — ne déclenche aucun son
 let skinLoaded = -1;
-function applySkin(f) {   // change décor, voiture, potards, boutons, sachets — jamais de son
+function placeConsole() {
+  const [x, y, w, h] = FAMS[family].zone, m = 8;
+  consoleScale = Math.min((w - 2 * m) / 500, (h - 2 * m) / 290);
+  const c = $("#console"); c.style.left = (x + (w - 500 * consoleScale) / 2) + "px"; c.style.top = (y + (h - 290 * consoleScale) / 2) + "px"; c.style.transform = `scale(${consoleScale})`;
+}
+function applySkin(f) {
   family = f; const k = FAMS[f].k;
-  if (skinLoaded !== f) {
-    const a = $("#bg"), b = $("#bg2"); b.src = `bc_bg_${k}.jpg`; b.style.opacity = 1;
-    setTimeout(() => { a.src = b.src; b.style.opacity = 0; }, 460);
-    skinLoaded = f;
-  }
-  document.body.className = k;
-  document.querySelectorAll(".knob img").forEach(i => i.src = `bc_knob${i.closest(".knob").dataset.small === "1" ? "s" : ""}_${k}.webp`);
-  $("#bagC1").src = `bc_bag_${FAMS[(f + 2) % 5].k}_closed.webp`; $("#bagC2").src = `bc_bag_${FAMS[(f + 1) % 5].k}_closed.webp`;
+  if (skinLoaded !== f) { const a = $("#bg"), b = $("#bg2"); b.src = `bc_bg_${k}.jpg`; b.style.opacity = 1; setTimeout(() => { a.src = b.src; b.style.opacity = 0; }, 460); skinLoaded = f; }
+  document.body.className = k; placeConsole();
+  knobEls.forEach(o => o.el.querySelector("img").src = `bc_knob${o.small ? "s" : ""}_${k}.webp`);
   $("#bagOpenA").src = `bc_bag_${k}_full.webp`; $("#bagOpenB").src = `bc_bag_${k}_half.webp`;
-  partImg.src = `bc_bag_${k}_part.webp`;
-  document.querySelectorAll("#fams .chip").forEach((c, i) => c.classList.toggle("on", i === f));
+  document.querySelectorAll("#famPull .fam").forEach((d, i) => d.classList.toggle("on", i === f));
   refreshButtons();
 }
 function refreshButtons() {
   const k = FAMS[family].k;
-  for (const [el, id] of Object.entries(TOG)) $("#" + el).style.backgroundImage = `url(bc_${P[id] > .5 ? "on" : "off"}_${k}.webp)`;
-  $("#bSync").classList.toggle("on", P.semiSync > .5); $("#bPP").classList.toggle("on", P.semiPP > .5);
-  $("#bLock").classList.toggle("on", P.detMode > .5); $("#bHold").classList.toggle("on", P.detHold > .5); $("#bArp").classList.toggle("on", P.arpOn > .5);
+  [["onPiece", "pieceOn"], ["onSemi", "semiOn"], ["onDet", "detOn"]].forEach(([el, id]) => $("#" + el).style.backgroundImage = `url(bc_${P[id] > .5 ? "on" : "off"}_${k}.webp)`);
+  [["piece", "pieceOn"], ["semi", "semiOn"], ["det", "detOn"]].forEach(([fx, id]) => document.querySelector(`[data-fx="${fx}"]`).classList.toggle("lit", P[id] > .5));
+  const t = (s, id) => $(s).classList.toggle("on", P[id] > .5);
+  t("#bSync", "semiSync"); t("#aSync", "semiSync"); t("#bPP", "semiPP"); t("#aPP", "semiPP"); t("#bLock", "detMode"); t("#aLock", "detMode"); t("#bHold", "detHold");
+  t("#bArp", "arpOn"); t("#aArp", "arpOn"); t("#aPiece", "pieceOn"); t("#aSemi", "semiOn"); t("#aDet", "detOn");
+  $("#info").textContent = (P.arpOn > .5 ? "ARP " + DIV[P.arpRate | 0] + " · " : "") + "MASTER " + (P.master > 0 ? "+" : "") + (+P.master).toFixed(1) + " dB";
 }
-function refreshOne(id) {
-  const k = KN.find(x => x.id === id) || RK.find(x => x.id === id); if (k) drawKnob(k);
-  if (id[0] === "c" && id.length === 3) drawPad();
-  const s = SL.find(x => x.id === id); if (s) { s.inp.value = P[id]; s.b.textContent = s.fmt(+P[id]); }
-  refreshButtons();
-}
-function refresh() { KN.forEach(drawKnob); RK.forEach(drawKnob); drawPad(); SL.forEach(s => { s.inp.value = P[s.id]; s.b.textContent = s.fmt(+P[s.id]); }); refreshButtons(); }
+function refreshOne(id) { knobEls.forEach(o => { if (o.getId() === id) drawKnob(o); }); if (/^c\d[xy]$/.test(id)) drawPad(); if (/^o\dLvl$/.test(id)) refreshAdv(); refreshButtons(); }
+function refresh() { knobEls.forEach(drawKnob); drawPad(); refreshAdv(); refreshButtons(); }
 
 // ---------------- réglages
 $("#rlBrand").onclick = () => { const b = $("#setBox"); b.style.display = b.style.display === "block" ? "none" : "block"; };
@@ -323,59 +369,41 @@ const markAnim = () => document.querySelectorAll("[data-anim]").forEach(c => c.c
 [75, 100, 125, 150].forEach(z => { const c = document.createElement("span"); c.className = "chip"; c.textContent = z + " %"; c.dataset.z = z;
   c.onclick = () => { prefs.zoom = z; if (NATIVE) call("setPref", "zoom", z); document.querySelectorAll("#zoomBtns .chip").forEach(x => x.classList.toggle("on", +x.dataset.z === z)); }; $("#zoomBtns").appendChild(c); });
 document.querySelectorAll("[data-url]").forEach(a => a.onclick = e => { e.preventDefault(); if (NATIVE) call("openUrl", a.dataset.url); else window.open(a.dataset.url); });
-function fit() { $("#app").style.transform = `scale(${zoomF()})`; const c = $("#parts"); c.width = 960; c.height = 720; }
+function fit() { $("#app").style.transform = `scale(${Math.min(window.innerWidth / 960, window.innerHeight / 720)})`; }
 window.addEventListener("resize", fit);
 
-// ---------------- animation : pile de sachets qui roule, sachet troué plein ↔ à moitié vide, particules par famille
-const cx = $("#parts").getContext("2d"), partImg = new Image(); let parts = [], t0 = performance.now(), level = 0, notes = 0, emitAcc = 0;
+// ---------------- animation : le sachet roule, plein ↔ à moitié vide ; particules de la famille, qui disparaissent au sol de sa colonne
+const cx = $("#parts").getContext("2d"); let parts = [], t0 = performance.now(), level = 0, notes = 0, emitAcc = 0;
 const SHAPE = {weed: "leaf", hash: "brick", pills: "pill", crack: "shard", coke: "grain"};
-function spawn(n) {
-  const k = FAMS[family].k;
-  for (let i = 0; i < n; i++) parts.push({x: 205 + Math.random() * 30, y: 330 + Math.random() * 10, vx: (Math.random() - .3) * .6, vy: Math.random() * .4, r: Math.random() * Math.PI, vr: (Math.random() - .5) * .08,
-    s: k === "coke" ? 1.4 + Math.random() * 1.2 : 3 + Math.random() * 3, life: 1, k});
-}
 const COL = {weed: ["#7d8b3a", "#a6a24a", "#5f6e2a"], hash: ["#7a4a24", "#5e3518", "#8d5a2d"], pills: ["#ff7bc7", "#5ec8ff", "#ffffff"], crack: ["#f3ecd8", "#e6dcc0", "#fffaf0"], coke: ["#ffffff", "#e8f6ff"]};
+function spawn(n) { const k = FAMS[family].k; for (let i = 0; i < n; i++) parts.push({x: 36 + Math.random() * 18, y: 70 + Math.random() * 8, vx: (Math.random() - .5) * .4, vy: Math.random() * .3, r: Math.random() * 3, vr: (Math.random() - .5) * .08, s: k === "coke" ? 1 + Math.random() : 2 + Math.random() * 2.2, life: 1, k}); }
 function drawPart(p) {
   cx.save(); cx.globalAlpha = Math.min(1, p.life * 1.5); cx.translate(p.x, p.y); cx.rotate(p.r);
   const c = COL[p.k]; cx.fillStyle = c[(p.s * 10 | 0) % c.length];
   switch (SHAPE[p.k]) {
-    case "leaf": cx.beginPath(); cx.ellipse(0, 0, p.s, p.s * .6, 0, 0, 7); cx.fill(); break;
+    case "leaf": case "pill": cx.beginPath(); cx.ellipse(0, 0, p.s, p.s * .65, 0, 0, 7); cx.fill(); break;
     case "brick": cx.fillRect(-p.s, -p.s * .6, p.s * 2, p.s * 1.2); break;
-    case "pill": cx.beginPath(); cx.ellipse(0, 0, p.s, p.s * .7, 0, 0, 7); cx.fill(); break;
     case "shard": cx.beginPath(); cx.moveTo(-p.s, 0); cx.lineTo(0, -p.s * .8); cx.lineTo(p.s, p.s * .3); cx.closePath(); cx.fill(); break;
     default: cx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
   }
   cx.restore();
 }
-const FLOOR = 556;   // fond du coffre : les particules y disparaissent sans couvrir les commandes
+const FLOOR = 280;
 function frame(now) {
-  const dt = Math.min(50, now - t0); t0 = now; const t = now / 1000;
-  const anim = prefs.anim;
+  const dt = Math.min(50, now - t0); t0 = now; const t = now / 1000, anim = prefs.anim;
   if (anim !== "off") {
-    const amp = anim === "reduced" ? .4 : 1;
-    // la voiture roule : toute la pile oscille légèrement
-    const sway = Math.sin(t * 1.7) * 1.4 * amp + Math.sin(t * 4.3) * .5 * amp * (1 + level * 3);
-    $("#bags").style.transform = `rotate(${sway * .6}deg) translateY(${Math.sin(t * 2.1) * 1.2 * amp}px)`;
-    // sachet ouvert : plein puis à moitié vide, en boucle discrète
+    const amp = anim === "reduced" ? .4 : 1, sway = Math.sin(t * 1.7) * 1.6 * amp + Math.sin(t * 4.3) * .6 * amp * (1 + level * 3);
+    const tf = `rotate(${sway}deg) translateY(${Math.sin(t * 2.1) * 1.2 * amp}px)`;
+    $("#bagOpenA").style.transform = tf; $("#bagOpenB").style.transform = tf;
     const cyc = (Math.sin(t * Math.PI / 4) + 1) / 2; $("#bagOpenB").style.opacity = cyc.toFixed(3); $("#bagOpenA").style.opacity = (1 - cyc * .85).toFixed(3);
-    emitAcc += dt / 1000 * (anim === "reduced" ? 3 : 8) * (1 + level * 10 + notes * .5);
-    const n = emitAcc | 0; if (n) { spawn(Math.min(n, 6)); emitAcc -= n; }
+    emitAcc += dt / 1000 * (anim === "reduced" ? 2 : 5) * (1 + level * 10 + notes * .4);
+    const n = emitAcc | 0; if (n) { spawn(Math.min(n, 4)); emitAcc -= n; }
   }
-  cx.clearRect(0, 0, 960, 720);
-  parts = parts.filter(p => p.life > 0);
-  for (const p of parts) {
-    p.vy += .06 * dt / 16; p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.r += p.vr;
-    if (p.y > FLOOR) { p.y = FLOOR; p.vx *= .5; p.vy = 0; p.life -= dt / 900; }
-    if (p.x > 262) p.life = 0;   // jamais par-dessus la console
-    drawPart(p);
-  }
-  if (parts.length > 220) parts.splice(0, parts.length - 220);
-  // petits vu-mètres de l'écran
-  const bars = document.querySelectorAll("#viz i, #viz2 i");
-  bars.forEach((b, i) => { const v = Math.min(1, level * 3 * (0.5 + 0.5 * Math.abs(Math.sin(t * 9 + i * 1.7)))); b.style.height = (8 + v * 92) + "%"; });
+  cx.clearRect(0, 0, 86, 290); parts = parts.filter(p => p.life > 0);
+  for (const p of parts) { p.vy += .05 * dt / 16; p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.r += p.vr; if (p.y > FLOOR) { p.y = FLOOR; p.vx *= .5; p.vy = 0; p.life -= dt / 900; } if (p.x < 2 || p.x > 84) p.life = 0; drawPart(p); }
+  if (parts.length > 120) parts.splice(0, parts.length - 120);
   requestAnimationFrame(frame);
 }
-["#viz", "#viz2"].forEach(s => { for (let i = 0; i < 7; i++) $(s).appendChild(document.createElement("i")); });
 
 async function start() {
   if (NATIVE) {
@@ -385,11 +413,9 @@ async function start() {
       if (d.preset !== preset) { preset = d.preset; showPreset(); }
       if (d.family !== family) applySkin(d.family); });
     applySkin(st.family | 0);
-  } else {
-    applySkin(0); setInterval(() => { const t = performance.now() / 1000; level = Math.max(0, Math.sin(t * 2.3)) * .25; notes = level > .05 ? 3 : 0; }, 60);
-  }
+  } else { applySkin(0); setInterval(() => { const t = performance.now() / 1000; level = Math.max(0, Math.sin(t * 2.3)) * .25; notes = level > .05 ? 3 : 0; }, 60); }
   markAnim(); document.querySelectorAll("#zoomBtns .chip").forEach(x => x.classList.toggle("on", +x.dataset.z === (prefs.zoom | 0)));
-  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "LA BICRAVE", version: init("version") || "0.1.0"});
+  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "LA BICRAVE", version: init("version") || "0.1.1"});
   showPreset(); refresh(); fit(); requestAnimationFrame(frame);
 }
 start();
