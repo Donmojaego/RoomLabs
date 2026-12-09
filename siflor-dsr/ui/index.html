@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>SIFLOR DSR — Room Labs Audio</title>
+<html lang="fr"><head><meta charset="utf-8"><title>SIFLOR — Room Labs Audio</title>
 <style>
 :root{--bg:#0B202C;--bg2:#061118;--acc:#20D9F3;--acc2:#8FEFFF;--txt:#E6F7FA;--dim:#7FA3B0;--line:rgba(32,217,243,.28);--panel:rgba(4,14,20,.72)}
 body.canari{--bg:#261C0A;--bg2:#140F06;--acc:#F9B900;--acc2:#FFE08A;--txt:#FFF3CE;--dim:#BBA66E;--line:rgba(249,185,0,.3);--panel:rgba(20,14,4,.75)}
@@ -56,9 +56,12 @@ body.voliere #scopeIn{background:#0d1610}
 #scopeInfo{position:absolute;left:14px;top:12px;font-size:12px;color:#cfe;letter-spacing:.1em;font-weight:600;z-index:2;text-shadow:0 1px 2px #000}
 #knobs{left:318px;top:412px;width:420px;height:170px;display:flex;justify-content:space-between}
 .knob{position:relative;width:132px;text-align:center}
-.knob .face{position:relative;width:112px;height:112px;margin:0 auto;cursor:ns-resize;touch-action:none}
-.knob .face img{position:absolute;inset:0;width:100%;height:100%}
-.knob .face svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.knob .face{position:relative;width:118px;height:118px;margin:0 auto;cursor:ns-resize;touch-action:none}
+.knob .face img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.knob .face .ring{-webkit-mask:conic-gradient(from -135deg,#000 0 var(--a,0deg),transparent var(--a,0deg));mask:conic-gradient(from -135deg,#000 0 var(--a,0deg),transparent var(--a,0deg))}
+.knob .face .ptr{transform-origin:50% 50%}
+.knob .face:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:50%}
+.knob .face:hover .body{filter:brightness(1.08)}
 .knob .lab{font-size:13px;font-weight:800;letter-spacing:.16em;margin-top:4px}
 .knob .val{font-size:13px;color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 #autoF{position:absolute;right:-2px;top:-6px;height:26px;padding:0 8px;font-size:12px;border-radius:13px;z-index:2}
@@ -82,7 +85,7 @@ body.voliere #scopeIn{background:#0d1610}
 </style></head>
 <body class="martin">
 <div id="app">
-  <div id="title" class="abs"><h1>SIFLOR<b>DSR</b></h1><div class="bird"><span style="color:var(--acc)">DE-ESSER</span> · <span id="birdName">Martin-pêcheur</span></div></div>
+  <div id="title" class="abs"><h1>SIFLOR</h1><div class="bird"><span id="birdName">Martin-pêcheur</span></div></div>
   <div id="presetBox" class="abs" title="Liste des presets"><div class="arr" id="pPrev">◀</div><div class="nm"><div id="pCat">—</div><div id="pName">—</div></div><div class="arr" id="pNext">▶</div></div>
   <button id="bLayout" class="abs btn" title="Choisir l'oiseau. Aigle royal = mode haute précision (CPU élevé)">OISEAU<small id="layName">MARTIN-PÊCHEUR</small></button>
   <button id="bSet" class="abs btn" title="Réglages, taille et licence">⚙</button>
@@ -124,10 +127,10 @@ const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : 
 
 // --- layouts : ajouter un oiseau = une ligne ici (+ son image et son bouton rotatif)
 const LAYOUTS = [
-  {id: "martin",  name: "Martin-pêcheur", bird: "sf_bird_martin.webp",  knob: "sf_knob_martin.svg"},
-  {id: "canari",  name: "Canari",         bird: "sf_bird_canari.webp",  knob: "sf_knob_canari.svg"},
-  {id: "voliere", name: "Volière",        bird: "sf_bird_voliere.webp", knob: "sf_knob_voliere.svg"},
-  {id: "aigle",   name: "Aigle royal",    bird: "sf_bird_aigle.webp",   knob: "sf_knob_aigle.svg", atk: "sf_bird_aigle_atk.webp", sifflet: "sf_sifflet_aigle.webp", hq: true},
+  {id: "martin",  name: "Martin-pêcheur", bird: "sf_bird_martin.webp"},
+  {id: "canari",  name: "Canari",         bird: "sf_bird_canari.webp"},
+  {id: "voliere", name: "Volière",        bird: "sf_bird_voliere.webp"},
+  {id: "aigle",   name: "Aigle royal",    bird: "sf_bird_aigle.webp", atk: "sf_bird_aigle_atk.webp", sifflet: "sf_sifflet_aigle.webp", hq: true},
 ];
 const PRESETS = init("presets") || [
   {cat: "Départ", name: "Martin-pêcheur (défaut)"}, {cat: "Départ", name: "Touche légère"}, {cat: "Départ", name: "Spectral transparent"},
@@ -153,8 +156,7 @@ const arcPath = (a0, a1) => { const p = a => [56 + R * Math.sin(a * Math.PI / 18
   return `M${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
 KN.forEach(k => {
   const el = document.createElement("div"); el.className = "knob"; el.id = "k_" + k.id;
-  el.innerHTML = `<div class="face"><img class="kimg" alt=""><svg viewBox="0 0 112 112"><path class="trk" d="${arcPath(A0, A1)}" fill="none" stroke="rgba(127,127,127,.25)" stroke-width="4" stroke-linecap="round"/>
-    <path class="arc" fill="none" stroke="var(--acc)" stroke-width="4.5" stroke-linecap="round"/><line class="ndl" x1="56" y1="56" x2="56" y2="26" stroke="var(--ndl,#F2FBFF)" stroke-width="5" stroke-linecap="round"/><circle cx="56" cy="56" r="4.5" fill="var(--ndl,#F2FBFF)"/></svg></div>
+  el.innerHTML = `<div class="face" tabindex="0" role="slider" aria-label="${k.lab}"><img class="body" alt=""><img class="ring" alt=""><img class="ptr" alt=""></div>
     <div class="lab">${k.lab}</div><div class="val"></div>` + (k.id === "focus" ? `<button class="btn" id="autoF" title="Recherche automatique de la zone sifflante : joue la voix, le Focus se règle tout seul (reprise manuelle à tout moment)">AUTO</button>` : "");
   $("#knobs").appendChild(el);
   const face = el.querySelector(".face"); let drag = null;
@@ -162,13 +164,15 @@ KN.forEach(k => {
   face.addEventListener("pointermove", e => { if (!drag) return; const sc = e.shiftKey ? 0.0008 : 0.005; setParam(k.id, fromN(k, drag.n + (drag.y - e.clientY) * sc / zoomF())); });
   const end = () => { if (drag) { drag = null; gesture(k.id, false); } };
   face.addEventListener("pointerup", end); face.addEventListener("pointercancel", end);
+  face.addEventListener("keydown", e => { const d = {ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02}[e.key]; if (!d) return; e.preventDefault(); gesture(k.id, true); setParam(k.id, fromN(k, toN(k, P[k.id]) + (e.shiftKey ? d / 5 : d))); gesture(k.id, false); });
   face.addEventListener("dblclick", () => { gesture(k.id, true); setParam(k.id, k.def); gesture(k.id, false); });
   face.addEventListener("wheel", e => { e.preventDefault(); gesture(k.id, true); setParam(k.id, fromN(k, toN(k, P[k.id]) - Math.sign(e.deltaY) * 0.02)); gesture(k.id, false); }, {passive: false});
 });
 function drawKnob(k) {
   const el = $("#k_" + k.id), n = toN(k, P[k.id]), a = A0 + n * (A1 - A0);
-  el.querySelector(".arc").setAttribute("d", n > 0.002 ? arcPath(A0, a) : "");
-  el.querySelector(".ndl").setAttribute("transform", `rotate(${a} 56 56)`);
+  el.querySelector(".ring").style.setProperty("--a", (n * (A1 - A0)).toFixed(1) + "deg");   // anneau lumineux révélé jusqu'à la valeur
+  el.querySelector(".ptr").style.transform = `rotate(${a}deg)`;
+  el.querySelector(".face").setAttribute("aria-valuetext", k.fmt(P[k.id]));
   el.querySelector(".val").textContent = k.fmt(P[k.id]);
 }
 
@@ -187,7 +191,7 @@ function applyLayout() {
   const L = LAYOUTS.find(l => l.id === ui.layout) || LAYOUTS[0];
   document.body.className = L.id; $("#bird").src = L.bird; $("#birdAtk").src = L.atk || ""; $("#birdAtk").style.display = L.atk ? "" : "none";
   $("#sifflet").src = L.sifflet || "sf_sifflet.webp"; $("#birdName").textContent = L.name; $("#layName").textContent = L.name.toUpperCase();
-  document.querySelectorAll(".kimg").forEach(i => i.src = L.knob);
+  document.querySelectorAll(".knob").forEach(kn => { for (const p of ["body", "ring", "ptr"]) kn.querySelector("." + p).src = `sf_kn_${L.id}_${p}.webp`; });
   document.querySelectorAll("#layBtns .btn").forEach(b => b.classList.toggle("on", b.dataset.l === L.id));
 }
 LAYOUTS.forEach(L => { const b = document.createElement("button"); b.className = "btn"; b.dataset.l = L.id; b.textContent = L.name + (L.hq ? " · HAUTE PRÉCISION · CPU ÉLEVÉ" : ""); b.onclick = () => setLayout(L.id); $("#layBtns").appendChild(b); });
@@ -330,7 +334,7 @@ async function start() {
     window.__JUCE__.backend.addEventListener("fb", onFb);
   } else setInterval(mockFb, 40);
   document.querySelectorAll("#zoomBtns .btn").forEach(x => x.classList.toggle("on", +x.dataset.z === (prefs.zoom | 0)));
-  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "SIFLOR DSR", version: init("version") || "0.1.0"});
+  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "SIFLOR", version: init("version") || "0.1.0"});
   syncHq(); applyLayout(); showPreset(); refresh(); fit(); loop();
 }
 start();

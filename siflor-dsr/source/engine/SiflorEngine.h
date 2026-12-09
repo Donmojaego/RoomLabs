@@ -1,5 +1,5 @@
 #pragma once
-// SIFLOR DSR — moteur de-esser original de Room Labs Audio (sans JUCE, testable seul)
+// SIFLOR — moteur de-esser original de Room Labs Audio (sans JUCE, testable seul)
 // Détection dans une bande réglable (Focus), seuil (Threshold), atténuation maximale (Range),
 // trois modes : Split (bande ciblée), Wide (signal complet), Spectral (6 bandes autour du Focus),
 // Delta (écoute du signal retiré). Aucune allocation, aucun fichier, aucun réseau dans process().

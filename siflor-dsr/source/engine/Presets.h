@@ -1,5 +1,5 @@
 #pragma once
-// SIFLOR DSR — presets d'usine (catégorie, nom, seuil dB, plage dB, focus Hz, mode 0 Split / 1 Wide / 2 Spectral)
+// SIFLOR — presets d'usine (catégorie, nom, seuil dB, plage dB, focus Hz, mode 0 Split / 1 Wide / 2 Spectral)
 namespace sf
 {
 struct Preset { const char* cat; const char* name; float thr, range, focus; int mode; };

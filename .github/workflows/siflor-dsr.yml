@@ -1,4 +1,4 @@
-name: SIFLOR DSR
+name: SIFLOR
 
 on:
   push:
@@ -67,7 +67,7 @@ jobs:
           $exe = $exe.FullName; Write-Output "pluginval = $exe"
           $ErrorActionPreference = 'Continue'
           $fail = $false
-          foreach ($P in @('SIFLOR DSR')) {
+          foreach ($P in @('SIFLOR')) {
             $vst = (Resolve-Path "build\SiflorDSR_artefacts\Release\VST3\$P.vst3").Path
             $log = Join-Path (Get-Location) "pv-SiflorDSR.txt"; $err = Join-Path (Get-Location) "pv-SiflorDSR-err.txt"
             $pr = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',"`"$vst`"") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError $err
@@ -105,7 +105,7 @@ jobs:
           $tag = "siflordsr-v${{ steps.v.outputs.version }}"
           if (-not (Test-Path RAPPORT-TESTS.md)) { Set-Content RAPPORT-TESTS.md "Tests non exécutés" }
           gh release view $tag -R $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "SIFLOR DSR ${{ steps.v.outputs.version }}" --notes-file RAPPORT-TESTS.md; if ($LASTEXITCODE -ne 0) { exit 1 } }
+          if ($LASTEXITCODE -ne 0) { gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "SIFLOR ${{ steps.v.outputs.version }}" --notes-file RAPPORT-TESTS.md; if ($LASTEXITCODE -ne 0) { exit 1 } }
           else { gh release edit $tag -R $env:GITHUB_REPOSITORY --notes-file RAPPORT-TESTS.md }
           gh release upload $tag (Get-ChildItem installer/windows/output/*.exe).FullName RAPPORT-TESTS.md --clobber -R $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -135,7 +135,7 @@ jobs:
           PV=$(find pv -name pluginval -type f -perm +111 | head -1)
           echo "# macOS" > RAPPORT-MAC.md; fail=0
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          P="SIFLOR DSR"; R="build/SiflorDSR_artefacts/Release"
+          P="SIFLOR"; R="build/SiflorDSR_artefacts/Release"
           cp -R "$R/AU/$P.component" ~/Library/Audio/Plug-Ins/Components/
           codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/"$P.component"
           killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
@@ -163,7 +163,7 @@ jobs:
         run: |
           tag="siflordsr-v${{ steps.v.outputs.version }}"
           for i in 1 2 3 4 5 6 7 8; do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 60; done
-          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "SIFLOR DSR ${{ steps.v.outputs.version }}" --notes "Version de test"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "SIFLOR ${{ steps.v.outputs.version }}" --notes "Version de test"
           gh release upload "$tag" SiflorDSR-macOS-*.dmg RAPPORT-MAC.md --clobber -R "$GITHUB_REPOSITORY"
       - name: Échec si un test a échoué
         run: test "$fail" = 0

@@ -3,7 +3,7 @@
 #include "engine/Presets.h"
 #include <juce_dsp/juce_dsp.h>
 
-static const char* kProduct = "SIFLOR DSR";
+static const char* kProduct = "SIFLOR";
 
 static const char* mimeFor (const juce::String& p)
 {

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(SiflorDSR VERSION 0.2.0 LANGUAGES C CXX)
+project(SiflorDSR VERSION 0.2.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,9 +25,9 @@ juce_add_plugin(SiflorDSR
     COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
     COMPANY_COPYRIGHT "(C) 2026 Room Labs Audio - (P) 2026 Room Labs Audio"
     BUNDLE_ID com.roomlabsaudio.siflordsr
-    PLUGIN_NAME "SIFLOR DSR"
-    PRODUCT_NAME "SIFLOR DSR"
-    DESCRIPTION "SIFLOR DSR - De-esser by Room Labs Audio"
+    PLUGIN_NAME "SIFLOR"
+    PRODUCT_NAME "SIFLOR"
+    DESCRIPTION "SIFLOR - De-esser by Room Labs Audio"
     VERSION ${PROJECT_VERSION}
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE

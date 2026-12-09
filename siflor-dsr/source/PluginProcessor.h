@@ -1,5 +1,5 @@
 #pragma once
-// SIFLOR DSR — processeur JUCE (paramètres automatisables, presets d'usine, télémétrie pour l'animation)
+// SIFLOR — processeur JUCE (paramètres automatisables, presets d'usine, télémétrie pour l'animation)
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "RLLicense.h"
 #include "engine/SiflorEngine.h"
@@ -14,7 +14,7 @@ public:
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "SIFLOR DSR"; }
+    const juce::String getName() const override { return "SIFLOR"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }

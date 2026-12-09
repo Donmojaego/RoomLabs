@@ -1,7 +1,7 @@
 #!/bin/bash
-# Fabrique SIFLOR DSR-macOS-<version>.dmg (installeur .pkg : AU + VST3 + application autonome)
+# Fabrique SIFLOR-macOS-<version>.dmg (installeur .pkg : AU + VST3 + application autonome)
 set -euo pipefail
-VERSION="$1"; REL="$2"; P="SIFLOR DSR"; ID="siflordsr"
+VERSION="$1"; REL="$2"; P="SIFLOR"; ID="siflordsr"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$(mktemp -d)"; PKGROOT="$WORK/root"
 mkdir -p "$PKGROOT/Library/Audio/Plug-Ins/VST3" "$PKGROOT/Library/Audio/Plug-Ins/Components" "$PKGROOT/Applications"

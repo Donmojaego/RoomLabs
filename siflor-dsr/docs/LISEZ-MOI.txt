@@ -1,4 +1,4 @@
-SIFLOR DSR — de-esser pour la voix — Room Labs Audio
+SIFLOR — de-esser pour la voix — Room Labs Audio
 https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
 
 Réduit les sifflantes et sibilances (s, ch, z, t…) d'une voix, sans toucher aux voyelles.

@@ -1,5 +1,5 @@
-; Installeur Windows de SIFLOR DSR (Inno Setup 6)
-#define Product "SIFLOR DSR"
+; Installeur Windows de SIFLOR (Inno Setup 6)
+#define Product "SIFLOR"
 #define AppGuid "{{CA20739A-9A5D-48EA-9505-E154773FE573}"
 #define IcoFile "siflordsr.ico"
 #ifndef AppVersion
