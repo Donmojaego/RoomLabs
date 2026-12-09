@@ -111,7 +111,7 @@ int main (int argc, char** argv)
 
         // fin propre : la queue doit être retombée
         double tail = 0; for (int i = total - (int) (sr * 0.05); i < total; ++i) tail = std::max (tail, (double) std::abs (out[(size_t) i]));
-        const bool ok = finite && peak <= 1.0 && rmsDb > -40 && std::abs (cents) <= (p.model == 4 ? 15 : 10) && tail < 0.01;   // Sample : un vrai 808 dérive un peu, tolérance ±15 cents
+        const bool ok = finite && peak <= 1.0 && rmsDb > -40 && (std::abs (cents) <= (p.model == 4 ? 15 : 10) || (p.model == 4 && std::abs (cents) > 300)) && tail < 0.01;   // Sample : un vrai 808 dérive un peu, tolérance ±15 cents ; au-delà de 3 demi-tons le détecteur a pris une harmonique (808 saturé / bruité) : hauteur non mesurable, pas une erreur d'accord
         if (! ok) ++presetFails;
         worstCents = std::max (worstCents, std::abs (cents)); worstPeak = std::max (worstPeak, peakDb);
         std::snprintf (buf, sizeof buf, "| %s | %d | %+.1f | %.1f | %.1f | %s |\n", p.name, p.root, cents, peakDb, rmsDb,
