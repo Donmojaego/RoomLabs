@@ -130,7 +130,19 @@ float SoupEngine::renderVoice (Voice& v)
         const double d = depthCents * std::clamp ((v.t - delay) / 0.4, 0.0, 1.0);
         return std::pow (2.0, d * std::sin (twoPi * 5.4 * v.t) / 1200.0); };
 
-    switch (prm.inst)
+    if (prm.inst == Inst::Sample)
+    {
+        const SampleData* sd = sample.load (std::memory_order_acquire);
+        const int n = sd ? (int) sd->data.size() : 0;
+        if (n < 4 || v.spos >= n - 2) { v.active = false; return 0.f; }      // son terminé : la voix se libère
+        const int i0 = (int) v.spos; const float fr = (float) (v.spos - i0);
+        const float* d = sd->data.data();
+        const float xm1 = i0 > 0 ? d[i0 - 1] : d[i0], x0 = d[i0], x1 = d[i0 + 1], x2 = i0 + 2 < n ? d[i0 + 2] : x1;
+        s = x0 + 0.5f * fr * (x1 - xm1 + fr * (2.f * xm1 - 5.f * x0 + 4.f * x1 - x2 + fr * (3.f * (x0 - x1) + x2 - xm1)));   // Catmull-Rom
+        v.spos += hz / sd->rootHz * sd->sampleRate * invSr;
+        cutoff = 1500.f + 18500.f * br * br; reso = 0.05f;
+    }
+    else switch (prm.inst)
     {
         case Inst::Violin:
         {

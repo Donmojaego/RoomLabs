@@ -15,7 +15,11 @@
 namespace soup
 {
 // 8 à 14 : instruments d'inspiration asiatique et orientale (banque « Mon petit ramen », v0.1.1)
-enum class Inst : int { Violin = 0, Pad, Keys, Bell, Strings, Texture, Bass, Drum, Koto, Shamisen, Erhu, Shakuhachi, Gamelan, Oud, Taiko, Count };
+// 15 : « Sons de Ghislain » (v0.3.0) — échantillon joué sur tout le clavier depuis sa note de référence
+enum class Inst : int { Violin = 0, Pad, Keys, Bell, Strings, Texture, Bass, Drum, Koto, Shamisen, Erhu, Shakuhachi, Gamelan, Oud, Taiko, Sample, Count };
+
+// échantillon décodé (mono) — fourni par le plugin, jamais alloué par le moteur
+struct SampleData { std::vector<float> data; double sampleRate = 44100; int rootNote = 60; double rootHz = 261.6256; };
 enum class Fx : int { None = 0, Reverse, Stutter, Repeat, Slicer, Stretch, FilterMod, GrainDelay, Count };
 
 struct Params
@@ -56,6 +60,8 @@ public:
     // tempo de l'hôte ; ppq = position en noires au début du bloc (-1 si à l'arrêt)
     void setTransport (double bpm, double ppqAtBlockStart);
 
+    // échange sans verrou : le plugin garde l'ancien échantillon vivant tant que l'audio peut le lire
+    void setSample (const SampleData* s) { sample.store (s, std::memory_order_release); }
     void noteOn (int note, float velocity);
     void noteOff (int note);
     void allNotesOff();
@@ -75,6 +81,7 @@ private:
         float bp[3][2] {};   // résonances de caisse (violon)
         double hp[8] {}; float he[8] {}; float buzz = 0;   // cordes pincées / gongs (instruments asiatiques et orientaux)
         uint64_t age = 0;
+        double spos = 0;     // lecture de l'échantillon
     };
     void startVoice (int note, int key, float vel);
     float renderVoice (Voice& v);
@@ -83,6 +90,7 @@ private:
     float reverseStage (float x, int which);
     float stutterStage (float x, int which);
 
+    std::atomic<const SampleData*> sample { nullptr };
     Params prm;
     double sr = 48000, invSr = 1.0 / 48000, bpm = 120;
     double ppq = -1, internalBeats = 0;     // horloge musicale (en noires)

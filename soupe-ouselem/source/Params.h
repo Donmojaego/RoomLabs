@@ -1,5 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "SampleList.h"
+#include <string>
 
 // =============================================================================
 // Paramètres de « Ma petite soupe ouselem » — identifiants FIGÉS.
@@ -31,10 +33,17 @@ inline const std::vector<FloatDef>& floats()
     return f;
 }
 
+inline std::vector<const char*> sampleChoices()
+{
+    static std::vector<std::string> names; static std::vector<const char*> out;
+    if (out.empty()) { for (int i = 0; i < kNumSamples; ++i) names.push_back ("Son " + std::to_string (i + 1)); for (auto& s : names) out.push_back (s.c_str()); }
+    return out;
+}
+
 inline const std::vector<ChoiceDef>& choices()
 {
     static const std::vector<ChoiceDef> c {
-        { "inst",      "Instrument", { "Violin", "Pad", "Keys", "Bell", "Strings", "Texture", "Bass", "Drum", "Koto", "Shamisen", "Erhu", "Shakuhachi", "Gamelan", "Oud", "Taiko" }, 0 },
+        { "inst",      "Instrument", { "Violin", "Pad", "Keys", "Bell", "Strings", "Texture", "Bass", "Drum", "Koto", "Shamisen", "Erhu", "Shakuhachi", "Gamelan", "Oud", "Taiko", "Sample" }, 0 },
         { "fx",        "FX",         { "None", "Reverse", "Stutter", "Repeat", "Slicer", "Stretch", "Filter Mod", "Grain Delay" }, 7 },
         { "division",  "Division",   { "1/2", "1/4", "1/8", "1/16", "1/32", "1/4T", "1/8T", "1/16T" }, 2 },
         { "reverseOn", "Reverse",    { "Off", "On" }, 0 },
@@ -44,6 +53,7 @@ inline const std::vector<ChoiceDef>& choices()
         { "arpOct",    "Arp Octaves",{ "1", "2", "3" }, 0 },
         { "tempoOn",   "Tempo FX",   { "Off", "On" }, 1 },   // 0.2.1 : interrupteur EFFET · TEMPO (Retour / Étirement)
         { "fxOn",      "FX On",      { "Off", "On" }, 1 },   // 0.2.1 : interrupteur de l'effet FX (SYNC)
+        { "sample",    "Sample",     sampleChoices(), 0 },   // 0.3.0 : son de Ghislain utilisé par l'instrument « Sample »
     };
     return c;
 }

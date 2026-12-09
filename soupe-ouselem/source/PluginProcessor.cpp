@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "Params.h"
 #include <BinaryData.h>
+#include "SampleList.h"
 #if ! SOUP_HEADLESS
  #include "PluginEditor.h"
 #endif
@@ -28,6 +29,30 @@ SoupProcessor::SoupProcessor()
     if (! presets.empty()) loadPreset (0);
     masterDb = state.getRawParameterValue ("master");
     license.start();
+    ensureSample();
+    startTimerHz (15);
+}
+
+void SoupProcessor::ensureSample()
+{
+    const int want = juce::jlimit (0, soup::kNumSamples - 1, (int) state.getRawParameterValue ("sample")->load());
+    if (want == sampleLoaded) return;
+    juce::String res = juce::String (soup::kSampleFiles[want]).replaceCharacter ('.', '_');
+    int size = 0; const char* data = BinaryData::getNamedResource (res.toRawUTF8(), size);
+    if (data == nullptr || size <= 0) { sampleLoaded = want; return; }
+    juce::OggVorbisAudioFormat ogg;
+    std::unique_ptr<juce::AudioFormatReader> r (ogg.createReaderFor (new juce::MemoryInputStream (data, (size_t) size, false), true));
+    if (r == nullptr) { sampleLoaded = want; return; }
+    auto s = std::make_unique<soup::SampleData>();
+    const int n = (int) juce::jmin<juce::int64> (r->lengthInSamples, (juce::int64) (r->sampleRate * 8));
+    juce::AudioBuffer<float> b ((int) juce::jmax (1u, r->numChannels), juce::jmax (1, n));
+    r->read (&b, 0, n, 0, true, true);
+    s->data.assign ((size_t) n, 0.f);
+    for (int ch = 0; ch < b.getNumChannels(); ++ch) juce::FloatVectorOperations::addWithMultiply (s->data.data(), b.getReadPointer (ch), 1.f / (float) b.getNumChannels(), n);
+    s->sampleRate = r->sampleRate; s->rootNote = soup::kSampleRoots[want]; s->rootHz = 440.0 * std::pow (2.0, (s->rootNote - 69) / 12.0);
+    // l'ancien son reste en mémoire un cycle de plus : le fil audio a pu commencer à le lire juste avant l'échange
+    samplePrev = std::move (sampleNow); sampleNow = std::move (s);
+    engine.setSample (sampleNow.get()); sampleLoaded = want;
 }
 
 bool SoupProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -118,6 +143,7 @@ void SoupProcessor::loadPreset (int index)
         prm->setValueNotifyingHost (prm->convertTo0to1 (value));
         prm->endChangeGesture();
     }
+    ensureSample();
 }
 
 juce::var SoupProcessor::getProjectUi() const
@@ -157,6 +183,7 @@ void SoupProcessor::setStateInformation (const void* data, int sizeInBytes)
         tree.removeProperty ("ui", nullptr);
         state.replaceState (tree);
     }
+    ensureSample();
 }
 
 bool SoupProcessor::hasEditor() const

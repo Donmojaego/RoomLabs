@@ -1,0 +1,962 @@
+[
+{
+"id": 0,
+"file": "s00.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 0,
+"root": 64,
+"dur": 3.43,
+"source": "Violon"
+},
+{
+"id": 1,
+"file": "s01.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 1,
+"root": 67,
+"dur": 4.11,
+"source": "Violon"
+},
+{
+"id": 2,
+"file": "s02.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 2,
+"root": 71,
+"dur": 3.69,
+"source": "Violon"
+},
+{
+"id": 3,
+"file": "s03.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 3,
+"root": 74,
+"dur": 3.64,
+"source": "Violon"
+},
+{
+"id": 4,
+"file": "s04.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 4,
+"root": 79,
+"dur": 3.78,
+"source": "Violon"
+},
+{
+"id": 5,
+"file": "s05.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 5,
+"root": 64,
+"dur": 3.07,
+"source": "Violon"
+},
+{
+"id": 6,
+"file": "s06.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 6,
+"root": 67,
+"dur": 3.54,
+"source": "Violon"
+},
+{
+"id": 7,
+"file": "s07.ogg",
+"mode": "soupe",
+"sachet": 1,
+"slot": 7,
+"root": 74,
+"dur": 2.84,
+"source": "Violon"
+},
+{
+"id": 8,
+"file": "s08.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 0,
+"root": 60,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 9,
+"file": "s09.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 1,
+"root": 60,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 10,
+"file": "s10.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 2,
+"root": 65,
+"dur": 5.68,
+"source": "Harmonica"
+},
+{
+"id": 11,
+"file": "s11.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 3,
+"root": 62,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 12,
+"file": "s12.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 4,
+"root": 74,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 13,
+"file": "s13.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 5,
+"root": 81,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 14,
+"file": "s14.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 6,
+"root": 67,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 15,
+"file": "s15.ogg",
+"mode": "soupe",
+"sachet": 2,
+"slot": 7,
+"root": 72,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 16,
+"file": "s16.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 0,
+"root": 88,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 17,
+"file": "s17.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 1,
+"root": 78,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 18,
+"file": "s18.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 2,
+"root": 79,
+"dur": 6.0,
+"source": "Harmonica"
+},
+{
+"id": 19,
+"file": "s19.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 3,
+"root": 60,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 20,
+"file": "s20.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 4,
+"root": 82,
+"dur": 1.67,
+"source": "Flute"
+},
+{
+"id": 21,
+"file": "s21.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 5,
+"root": 79,
+"dur": 1.71,
+"source": "Flute"
+},
+{
+"id": 22,
+"file": "s22.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 6,
+"root": 68,
+"dur": 1.53,
+"source": "Flute"
+},
+{
+"id": 23,
+"file": "s23.ogg",
+"mode": "soupe",
+"sachet": 3,
+"slot": 7,
+"root": 72,
+"dur": 3.11,
+"source": "Flute"
+},
+{
+"id": 24,
+"file": "s24.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 0,
+"root": 83,
+"dur": 3.91,
+"source": "Violon"
+},
+{
+"id": 25,
+"file": "s25.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 1,
+"root": 70,
+"dur": 6.0,
+"source": "Violon"
+},
+{
+"id": 26,
+"file": "s26.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 2,
+"root": 60,
+"dur": 6.0,
+"source": "Violon"
+},
+{
+"id": 27,
+"file": "s27.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 3,
+"root": 64,
+"dur": 6.0,
+"source": "Violon"
+},
+{
+"id": 28,
+"file": "s28.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 4,
+"root": 73,
+"dur": 4.12,
+"source": "Violon"
+},
+{
+"id": 29,
+"file": "s29.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 5,
+"root": 94,
+"dur": 3.6,
+"source": "Violon"
+},
+{
+"id": 30,
+"file": "s30.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 6,
+"root": 79,
+"dur": 3.87,
+"source": "Violon"
+},
+{
+"id": 31,
+"file": "s31.ogg",
+"mode": "soupe",
+"sachet": 4,
+"slot": 7,
+"root": 79,
+"dur": 6.0,
+"source": "Violon"
+},
+{
+"id": 32,
+"file": "s32.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 0,
+"root": 81,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 33,
+"file": "s33.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 1,
+"root": 88,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 34,
+"file": "s34.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 2,
+"root": 91,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 35,
+"file": "s35.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 3,
+"root": 69,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 36,
+"file": "s36.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 4,
+"root": 77,
+"dur": 5.61,
+"source": "Flute"
+},
+{
+"id": 37,
+"file": "s37.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 5,
+"root": 93,
+"dur": 5.73,
+"source": "Flute"
+},
+{
+"id": 38,
+"file": "s38.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 6,
+"root": 91,
+"dur": 5.23,
+"source": "Flute"
+},
+{
+"id": 39,
+"file": "s39.ogg",
+"mode": "soupe",
+"sachet": 5,
+"slot": 7,
+"root": 67,
+"dur": 5.05,
+"source": "Flute"
+},
+{
+"id": 40,
+"file": "s40.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 0,
+"root": 46,
+"dur": 4.65,
+"source": "Violon"
+},
+{
+"id": 41,
+"file": "s41.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 1,
+"root": 71,
+"dur": 6.0,
+"source": "Violon"
+},
+{
+"id": 42,
+"file": "s42.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 2,
+"root": 60,
+"dur": 1.49,
+"source": "Violon"
+},
+{
+"id": 43,
+"file": "s43.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 3,
+"root": 60,
+"dur": 4.82,
+"source": "Violoncelle"
+},
+{
+"id": 44,
+"file": "s44.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 4,
+"root": 51,
+"dur": 3.65,
+"source": "Flute"
+},
+{
+"id": 45,
+"file": "s45.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 5,
+"root": 54,
+"dur": 3.65,
+"source": "Flute"
+},
+{
+"id": 46,
+"file": "s46.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 6,
+"root": 77,
+"dur": 1.6,
+"source": "Violon"
+},
+{
+"id": 47,
+"file": "s47.ogg",
+"mode": "soupe",
+"sachet": 6,
+"slot": 7,
+"root": 61,
+"dur": 6.0,
+"source": "Violon"
+},
+{
+"id": 48,
+"file": "s48.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 0,
+"root": 64,
+"dur": 3.47,
+"source": "Violon"
+},
+{
+"id": 49,
+"file": "s49.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 1,
+"root": 69,
+"dur": 3.34,
+"source": "Violon"
+},
+{
+"id": 50,
+"file": "s50.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 2,
+"root": 74,
+"dur": 3.16,
+"source": "Violon"
+},
+{
+"id": 51,
+"file": "s51.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 3,
+"root": 76,
+"dur": 3.46,
+"source": "Violon"
+},
+{
+"id": 52,
+"file": "s52.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 4,
+"root": 81,
+"dur": 3.67,
+"source": "Violon"
+},
+{
+"id": 53,
+"file": "s53.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 5,
+"root": 74,
+"dur": 3.01,
+"source": "Violon"
+},
+{
+"id": 54,
+"file": "s54.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 6,
+"root": 64,
+"dur": 3.71,
+"source": "Violon"
+},
+{
+"id": 55,
+"file": "s55.ogg",
+"mode": "ramen",
+"sachet": 1,
+"slot": 7,
+"root": 67,
+"dur": 3.32,
+"source": "Violon"
+},
+{
+"id": 56,
+"file": "s56.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 0,
+"root": 71,
+"dur": 3.52,
+"source": "Violon"
+},
+{
+"id": 57,
+"file": "s57.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 1,
+"root": 74,
+"dur": 2.48,
+"source": "Violon"
+},
+{
+"id": 58,
+"file": "s58.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 2,
+"root": 64,
+"dur": 2.71,
+"source": "Violon"
+},
+{
+"id": 59,
+"file": "s59.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 3,
+"root": 67,
+"dur": 2.66,
+"source": "Violon"
+},
+{
+"id": 60,
+"file": "s60.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 4,
+"root": 64,
+"dur": 2.88,
+"source": "Violon"
+},
+{
+"id": 61,
+"file": "s61.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 5,
+"root": 67,
+"dur": 3.08,
+"source": "Violon"
+},
+{
+"id": 62,
+"file": "s62.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 6,
+"root": 74,
+"dur": 2.74,
+"source": "Violon"
+},
+{
+"id": 63,
+"file": "s63.ogg",
+"mode": "ramen",
+"sachet": 2,
+"slot": 7,
+"root": 76,
+"dur": 2.77,
+"source": "Violon"
+},
+{
+"id": 64,
+"file": "s64.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 0,
+"root": 81,
+"dur": 2.97,
+"source": "Flute"
+},
+{
+"id": 65,
+"file": "s65.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 1,
+"root": 86,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 66,
+"file": "s66.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 2,
+"root": 79,
+"dur": 1.7,
+"source": "Flute"
+},
+{
+"id": 67,
+"file": "s67.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 3,
+"root": 76,
+"dur": 1.34,
+"source": "Flute"
+},
+{
+"id": 68,
+"file": "s68.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 4,
+"root": 77,
+"dur": 3.77,
+"source": "Flute"
+},
+{
+"id": 69,
+"file": "s69.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 5,
+"root": 81,
+"dur": 1.45,
+"source": "Flute"
+},
+{
+"id": 70,
+"file": "s70.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 6,
+"root": 70,
+"dur": 1.48,
+"source": "Flute"
+},
+{
+"id": 71,
+"file": "s71.ogg",
+"mode": "ramen",
+"sachet": 3,
+"slot": 7,
+"root": 86,
+"dur": 4.01,
+"source": "Flute"
+},
+{
+"id": 72,
+"file": "s72.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 0,
+"root": 71,
+"dur": 5.9,
+"source": "Flute"
+},
+{
+"id": 73,
+"file": "s73.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 1,
+"root": 74,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 74,
+"file": "s74.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 2,
+"root": 78,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 75,
+"file": "s75.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 3,
+"root": 79,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 76,
+"file": "s76.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 4,
+"root": 83,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 77,
+"file": "s77.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 5,
+"root": 64,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 78,
+"file": "s78.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 6,
+"root": 66,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 79,
+"file": "s79.ogg",
+"mode": "ramen",
+"sachet": 4,
+"slot": 7,
+"root": 78,
+"dur": 6.0,
+"source": "Flute"
+},
+{
+"id": 80,
+"file": "s80.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 0,
+"root": 69,
+"dur": 2.74,
+"source": "Violon"
+},
+{
+"id": 81,
+"file": "s81.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 1,
+"root": 74,
+"dur": 2.48,
+"source": "Violon"
+},
+{
+"id": 82,
+"file": "s82.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 2,
+"root": 72,
+"dur": 2.89,
+"source": "Violon"
+},
+{
+"id": 83,
+"file": "s83.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 3,
+"root": 78,
+"dur": 2.75,
+"source": "Violon"
+},
+{
+"id": 84,
+"file": "s84.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 4,
+"root": 81,
+"dur": 1.56,
+"source": "Violon"
+},
+{
+"id": 85,
+"file": "s85.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 5,
+"root": 77,
+"dur": 3.0,
+"source": "Violon"
+},
+{
+"id": 86,
+"file": "s86.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 6,
+"root": 77,
+"dur": 3.0,
+"source": "Violon"
+},
+{
+"id": 87,
+"file": "s87.ogg",
+"mode": "ramen",
+"sachet": 5,
+"slot": 7,
+"root": 83,
+"dur": 2.1,
+"source": "Violon"
+},
+{
+"id": 88,
+"file": "s88.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 0,
+"root": 74,
+"dur": 1.87,
+"source": "Violon"
+},
+{
+"id": 89,
+"file": "s89.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 1,
+"root": 63,
+"dur": 5.19,
+"source": "Violon"
+},
+{
+"id": 90,
+"file": "s90.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 2,
+"root": 69,
+"dur": 4.05,
+"source": "Flute"
+},
+{
+"id": 91,
+"file": "s91.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 3,
+"root": 79,
+"dur": 4.39,
+"source": "Flute"
+},
+{
+"id": 92,
+"file": "s92.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 4,
+"root": 91,
+"dur": 1.97,
+"source": "Flute"
+},
+{
+"id": 93,
+"file": "s93.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 5,
+"root": 79,
+"dur": 1.52,
+"source": "Flute"
+},
+{
+"id": 94,
+"file": "s94.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 6,
+"root": 83,
+"dur": 1.86,
+"source": "Flute"
+},
+{
+"id": 95,
+"file": "s95.ogg",
+"mode": "ramen",
+"sachet": 6,
+"slot": 7,
+"root": 70,
+"dur": 3.1,
+"source": "Flute"
+}
+]

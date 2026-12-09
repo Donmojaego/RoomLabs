@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-struct P { const char* name; int root; float v[21]; };
+struct P { const char* name; int root; float v[22]; };
 static const P presets[] = {
 #include "factory_presets.inc"
 };
@@ -62,14 +62,15 @@ int main (int argc, char** argv)
     for (auto& p : presets)
     {
         auto q = toParams (p.v);
-        soup::SoupEngine e; e.prepare (SR, 512); e.setParams (q); e.setTransport (120, -1);
-        const double total = 1.5 + q.releaseMs / 1000.0 * 1.3 + 3.0;
+        soup::SoupEngine e; e.prepare (SR, 512); e.setParams (q); e.setTransport (120, -1); attachSample (e, p.v);
+        const double holdS = q.inst == soup::Inst::Sample ? 6.5 : 1.5;     // sons de Ghislain : toute la durée du son
+        const double total = holdS + q.releaseMs / 1000.0 * 1.3 + 3.0;
         std::vector<float> L ((size_t) (total * SR)), R (L.size());
         e.noteOn (p.root, 0.9f);
         bool finite = true; double pk = 0, sum = 0;
         for (int pos = 0; pos < (int) L.size(); pos += 256)
         {
-            if (pos <= (int) (1.5 * SR) && pos + 256 > (int) (1.5 * SR)) e.noteOff (p.root);
+            if (pos <= (int) (holdS * SR) && pos + 256 > (int) (holdS * SR)) e.noteOff (p.root);
             const int n = std::min (256, (int) L.size() - pos);
             e.render (L.data() + pos, R.data() + pos, n);
             for (int i = pos; i < pos + n; ++i) { finite &= std::isfinite (L[(size_t) i]); pk = std::max ({ pk, (double) std::abs (L[(size_t) i]), (double) std::abs (R[(size_t) i]) }); sum += L[(size_t) i] * L[(size_t) i]; }

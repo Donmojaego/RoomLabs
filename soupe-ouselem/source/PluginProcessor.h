@@ -15,7 +15,7 @@ struct FactoryPreset
     juce::NamedValueSet values;      // identifiant de paramètre -> valeur réelle
 };
 
-class SoupProcessor : public juce::AudioProcessor
+class SoupProcessor : public juce::AudioProcessor, private juce::Timer
 {
 public:
     rl::License license;                        // Moonbase (réglages : licensing.json)
@@ -63,13 +63,16 @@ public:
 
 private:
     void readParams (soup::Params&) const;
+    void timerCallback() override { ensureSample(); }
+    void ensureSample();                        // thread message : décode le son choisi (Ogg) et le passe au moteur sans verrou
+    std::unique_ptr<soup::SampleData> sampleNow, samplePrev; int sampleLoaded = -1;
 
     std::vector<FactoryPreset> presets;
     juce::var info;
     soup::SoupEngine engine;
-    static constexpr std::array<const char*, 23> kIds { "inst", "fx", "division", "reverseOn", "stutterOn", "mix", "feedback", "stretch",
-        "tone", "damp", "space", "level", "attack", "decay", "sustain", "release", "brightness", "tune", "arpOn", "arpMode", "arpOct", "tempoOn", "fxOn" };
-    std::array<std::atomic<float>*, 23> rp {};
+    static constexpr std::array<const char*, 24> kIds { "inst", "fx", "division", "reverseOn", "stutterOn", "mix", "feedback", "stretch",
+        "tone", "damp", "space", "level", "attack", "decay", "sustain", "release", "brightness", "tune", "arpOn", "arpMode", "arpOct", "tempoOn", "fxOn", "sample" };
+    std::array<std::atomic<float>*, 24> rp {};
 
     juce::CriticalSection uiLock;
     juce::NamedValueSet projectUi;

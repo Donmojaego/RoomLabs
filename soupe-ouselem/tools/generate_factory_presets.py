@@ -5,7 +5,7 @@ Règle maison : chaque nouvelle version ajoute au moins 20 presets."""
 import json
 import pathlib
 
-INST = ["Violon", "Pad", "Piano", "Cloche", "Cordes", "Texture", "Basse", "Tambour", "Koto", "Shamisen", "Erhu", "Shakuhachi", "Gamelan", "Oud", "Taiko"]
+INST = ["Violon", "Pad", "Piano", "Cloche", "Cordes", "Texture", "Basse", "Tambour", "Koto", "Shamisen", "Erhu", "Shakuhachi", "Gamelan", "Oud", "Taiko", "Sons de Ghislain"]
 FX = ["Aucun", "Reverse", "Stutter", "Répétitions", "Découpage", "Étirement", "Filtre modulé", "Grain Delay"]
 DIV = ["1/2", "1/4", "1/8", "1/16", "1/32", "1/4T", "1/8T", "1/16T"]
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
@@ -27,7 +27,7 @@ def add(sachet, name, root, inst, fx, div, **kw):
     q = {"inst": INST.index(inst), "fx": FX.index(fx), "division": DIV.index(div), "reverseOn": 0, "stutterOn": 0,
          "mix": 0.5, "feedback": 0.2, "stretch": 0.15, "tone": 0.0, "damp": 0.4, "space": 0.3, "level": -6.0,
          "attack": 20.0, "decay": 800.0, "sustain": 0.8, "release": 600.0, "brightness": 0.5, "tune": 0.0,
-         "arpOn": 0, "arpMode": 0, "arpOct": 1}
+         "arpOn": 0, "arpMode": 0, "arpOct": 1, "sample": 0}
     q.update({k: (float(v) if isinstance(v, float) else v) for k, v in kw.items()})
     s = (RAMEN_SACHETS if MODE == "ramen" else SACHETS)[sachet - 1]
     presets.append({"name": name, "mode": MODE, "sachet": sachet, "section": s[1], "icon": s[2], "root": root,
@@ -104,10 +104,48 @@ add(6, "Grand Tambour", 40, "Taiko", "Répétitions", "1/4T", mix=0.35, feedback
 add(6, "Oud Profond", 45, "Oud", "Filtre modulé", "1/2", mix=0.5, attack=2.0, release=700.0, space=0.2, brightness=0.35)
 add(6, "Taiko et Bambou", 48, "Taiko", "Aucun", "1/4", mix=0.0, attack=1.0, release=500.0, space=0.3, brightness=0.6)
 
-assert len(presets) == 54
-assert len({p["name"] for p in presets}) == 54
-
+# ---------------------------------------------------------------------------------------------
+# v0.3.0 : 8 recettes de plus par sachet (Soupe + Ramen) avec les sons de Ghislain (assets/samples)
 root = pathlib.Path(__file__).resolve().parent.parent
+SAMPLES = json.loads((root / "assets" / "samples" / "samples.json").read_text(encoding="utf-8"))
+NAMES = {
+ ("soupe", 1): ["Archet de Minuit", "Violon à l'Envers", "Crin Renversé", "Corde Retournée", "Valse Inversée", "Archet Fumé", "Violon du Marché", "Écho d'Archet"],
+ ("soupe", 2): ["Harmonica Mijoté", "Souffle de Bouillon", "Harmonica Tiède", "Vapeur d'Harmonica", "Mijoté Bluesy", "Harmonica Fondant", "Bulle d'Harmonica", "Feu Doux"],
+ ("soupe", 3): ["Verre de Sésame", "Goutte de Cristal", "Carillon de Verre", "Flûte-Cloche", "Flûte à Bec Perlée", "Goutte de Flûte", "Bulle Sifflée", "Flûtiau Sucré"],
+ ("soupe", 4): ["Violon Infini", "Nouille de Soie", "Archet Tendu", "Corde Longue", "Violon Fil d'Or", "Nouille Mineure", "Long Soupir", "Fil de Violon"],
+ ("soupe", 5): ["Flûte en Arpège", "Bouillon de Flûte", "Flûte qui Tourne", "Arpège Aérien", "Spirale de Flûte", "Flûte Pétillante", "Arpège Vapeur", "Tourbillon de Souffle"],
+ ("soupe", 6): ["Violon des Profondeurs", "Fond de Violon", "Grave Mijoté", "Mandocelle Glissé", "Chœur de Flûtes", "Chœur du Fond", "Riff du Fond", "Archet de Cave"],
+ ("ramen", 1): ["Erhu à Rebours", "Archet de Shanghai", "Soie Inversée", "Erhu Miroir", "Retour de Pékin", "Archet Lanterne", "Erhu de Nuit", "Corde de Thé"],
+ ("ramen", 2): ["Koto Mijoté au Crin", "Pincée de Soie", "Corde Mijotée", "Archet de Kyoto", "Soie Tiède", "Koto du Soir", "Corde Gingembre", "Archet Miso"],
+ ("ramen", 3): ["Gamelan de Flûte", "Gouttes de Bambou", "Pluie de Bali", "Gouttes Sifflées", "Riff de Rosée", "Flûte de Pluie", "Goutte d'Encens", "Rosée du Temple"],
+ ("ramen", 4): ["Bambou Infini", "Nouille de Bambou", "Souffle de Bambou", "Brume Longue", "Bambou du Matin", "Souffle Ramen", "Flûte de Rizière", "Flûte Omni"],
+ ("ramen", 5): ["Bouillon de Cordes", "Riff de Koto", "Violon au Gingembre", "Arpège de Soie", "Riff Pimenté", "Corde Sésame", "Bouillon Rapide", "Riff de Ramen"],
+ ("ramen", 6): ["Fond de Bouillon", "Riff Polyphonique", "Vibrato du Fond", "Flûte Vibrée", "Riffs de Flûtes", "Fond Sifflé", "Fond de Riz", "Fond de Nuit"],
+}
+# effet du sachet (même logique que les recettes existantes) ; les divisions varient d'une recette à l'autre
+STYLE = {1: ("Reverse", ["1/4", "1/2", "1/8", "1/4T"], dict(mix=0.65, space=0.35)),
+         2: ("Stutter", ["1/16", "1/32", "1/8T", "1/16T"], dict(mix=0.35, space=0.35)),
+         3: ("Répétitions", ["1/8", "1/8T", "1/16", "1/4"], dict(mix=0.45, feedback=0.5, space=0.3)),
+         4: ("Étirement", ["1/4", "1/2", "1/4", "1/8"], dict(mix=0.5, stretch=0.6, space=0.45)),
+         5: ("Découpage", ["1/16", "1/16T", "1/8T", "1/8"], dict(mix=0.4, space=0.3, arpOn=1)),
+         6: ("Filtre modulé", ["1/4", "1/2", "1/4T", "1/8"], dict(mix=0.45, space=0.25))}
+for (mode, sachet), names in NAMES.items():
+    MODE = mode
+    fx, divs, base = STYLE[sachet]
+    pool = [m for m in SAMPLES if m["mode"] == mode and m["sachet"] == sachet]
+    assert len(pool) == 8
+    for j, (m, nm) in enumerate(zip(pool, names)):
+        kw = dict(base)
+        kw.update(attack=5.0, decay=1200.0, sustain=1.0, release=500.0 + 150.0 * (j % 4), brightness=0.75 - 0.05 * (j % 3), sample=m["id"])
+        if j % 2 and sachet != 5: kw["arpMode"] = 1
+        if sachet == 5 and j % 3 == 2: kw["arpOct"] = 2
+        if sachet == 5 and mode == "ramen": kw["arpOn"] = 0     # riffs de violon : l'arpège relancerait sans cesse leur début très doux
+        add(sachet, nm, m["root"], "Sons de Ghislain", fx, divs[j % 4], **kw)
+MODE = "soupe"
+
+assert len(presets) == 150, len(presets)
+assert len({p["name"] for p in presets}) == 150
+
 lv = root / "presets" / "levels.json"
 if lv.exists():
     levels = json.loads(lv.read_text(encoding="utf-8"))
@@ -119,10 +157,15 @@ if lv.exists():
      "ramenSachets": [{"n": n, "name": s, "icon": i} for n, s, i in RAMEN_SACHETS], "instruments": INST, "fx": FX,
      "divisions": DIV, "presets": presets}, ensure_ascii=False, indent=1), encoding="utf-8")
 ORDER = ["inst", "fx", "division", "reverseOn", "stutterOn", "mix", "feedback", "stretch", "tone", "damp", "space", "level",
-         "attack", "decay", "sustain", "release", "brightness", "tune", "arpOn", "arpMode", "arpOct"]
+         "attack", "decay", "sustain", "release", "brightness", "tune", "arpOn", "arpMode", "arpOct", "sample"]
 lines = ["// Généré par tools/generate_factory_presets.py", "// nom, note, " + ", ".join(ORDER)]
 for p in presets:
     lines.append('{ "%s", %d, { %s } },' % (p["name"].replace('"', ""), p["root"], ", ".join("%.4ff" % float(p["params"][k]) for k in ORDER)))
 (root / "tests").mkdir(exist_ok=True)
 (root / "tests" / "factory_presets.inc").write_text("\n".join(lines) + "\n", encoding="utf-8")
+# liste des sons pour le plugin (choix du paramètre « sample ») et les tests
+(root / "source" / "SampleList.h").write_text("// Généré par tools/generate_factory_presets.py (sons de Ghislain, assets/samples)\n#pragma once\nnamespace soup\n{\n"
+    + "inline constexpr int kNumSamples = %d;\n" % len(SAMPLES)
+    + "inline const char* const kSampleFiles[] = { " + ", ".join('"%s"' % m["file"] for m in SAMPLES) + " };\n"
+    + "inline const int kSampleRoots[] = { " + ", ".join(str(m["root"]) for m in SAMPLES) + " };\n}\n", encoding="utf-8")
 print(len(presets), "presets")

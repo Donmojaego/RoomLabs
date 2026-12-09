@@ -1,0 +1,8 @@
+// Généré par tools/generate_factory_presets.py (sons de Ghislain, assets/samples)
+#pragma once
+namespace soup
+{
+inline constexpr int kNumSamples = 96;
+inline const char* const kSampleFiles[] = { "s00.ogg", "s01.ogg", "s02.ogg", "s03.ogg", "s04.ogg", "s05.ogg", "s06.ogg", "s07.ogg", "s08.ogg", "s09.ogg", "s10.ogg", "s11.ogg", "s12.ogg", "s13.ogg", "s14.ogg", "s15.ogg", "s16.ogg", "s17.ogg", "s18.ogg", "s19.ogg", "s20.ogg", "s21.ogg", "s22.ogg", "s23.ogg", "s24.ogg", "s25.ogg", "s26.ogg", "s27.ogg", "s28.ogg", "s29.ogg", "s30.ogg", "s31.ogg", "s32.ogg", "s33.ogg", "s34.ogg", "s35.ogg", "s36.ogg", "s37.ogg", "s38.ogg", "s39.ogg", "s40.ogg", "s41.ogg", "s42.ogg", "s43.ogg", "s44.ogg", "s45.ogg", "s46.ogg", "s47.ogg", "s48.ogg", "s49.ogg", "s50.ogg", "s51.ogg", "s52.ogg", "s53.ogg", "s54.ogg", "s55.ogg", "s56.ogg", "s57.ogg", "s58.ogg", "s59.ogg", "s60.ogg", "s61.ogg", "s62.ogg", "s63.ogg", "s64.ogg", "s65.ogg", "s66.ogg", "s67.ogg", "s68.ogg", "s69.ogg", "s70.ogg", "s71.ogg", "s72.ogg", "s73.ogg", "s74.ogg", "s75.ogg", "s76.ogg", "s77.ogg", "s78.ogg", "s79.ogg", "s80.ogg", "s81.ogg", "s82.ogg", "s83.ogg", "s84.ogg", "s85.ogg", "s86.ogg", "s87.ogg", "s88.ogg", "s89.ogg", "s90.ogg", "s91.ogg", "s92.ogg", "s93.ogg", "s94.ogg", "s95.ogg" };
+inline const int kSampleRoots[] = { 64, 67, 71, 74, 79, 64, 67, 74, 60, 60, 65, 62, 74, 81, 67, 72, 88, 78, 79, 60, 82, 79, 68, 72, 83, 70, 60, 64, 73, 94, 79, 79, 81, 88, 91, 69, 77, 93, 91, 67, 46, 71, 60, 60, 51, 54, 77, 61, 64, 69, 74, 76, 81, 74, 64, 67, 71, 74, 64, 67, 64, 67, 74, 76, 81, 86, 79, 76, 77, 81, 70, 86, 71, 74, 78, 79, 83, 64, 66, 78, 69, 74, 72, 78, 81, 77, 77, 83, 74, 63, 69, 79, 91, 79, 83, 70 };
+}

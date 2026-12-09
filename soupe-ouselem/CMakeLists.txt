@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(SoupeOuselem VERSION 0.2.1 LANGUAGES C CXX)
+project(SoupeOuselem VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,7 @@ endif()
 # ---------------------------------------------------------------------------
 add_executable(SoupeOuselemEngineTest tests/EngineTest.cpp source/engine/SoupEngine.cpp)
 target_include_directories(SoupeOuselemEngineTest PRIVATE source tests)
+target_compile_definitions(SoupeOuselemEngineTest PRIVATE SOUP_SAMPLE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/samples/")
 
 option(SOUP_ENGINE_TEST_ONLY "Ne construire que le test du moteur (sans JUCE)" OFF)
 if(SOUP_ENGINE_TEST_ONLY)
@@ -74,7 +75,8 @@ file(GLOB SOUP_UI_FILES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.svg
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/layout.json)
-juce_add_binary_data(SoupeOuselemData SOURCES ${SOUP_UI_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/presets/factory.json)
+file(GLOB SOUP_SAMPLE_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/samples/*.ogg)   # sons de Ghislain (v0.3.0)
+juce_add_binary_data(SoupeOuselemData SOURCES ${SOUP_UI_FILES} ${SOUP_SAMPLE_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/presets/factory.json)
 
 # licence Moonbase (réglages propres au plugin : licensing.json)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/RoomLabsLicensing.cmake)

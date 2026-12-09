@@ -55,6 +55,8 @@ body.ramen #ramenNav{display:flex}
 .led{position:absolute;width:12px;height:12px;border-radius:50%;background:#3c4a3a;border:2px solid #d9cdb8;box-shadow:inset 0 1px 2px #0008;pointer-events:none;transition:background .15s, box-shadow .15s}
 .led.on{background:#ff6a2b;box-shadow:0 0 8px 2px #ff7a2b,inset 0 0 2px #fff8}
 .tog{position:absolute;border-radius:18px;cursor:pointer;transition:transform .08s}
+.tlab{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:.1em;color:#2d2a24;pointer-events:none}
+#ark{display:flex;align-items:center;gap:12px;padding:10px 18px;white-space:nowrap}#ark .chip{font-size:14px;padding:6px 12px;white-space:nowrap}#ark .lab{font:700 13px inherit;color:var(--ink)}
 .tog:active{transform:scale(.97)}
 /* potards */
 .knob{position:absolute;cursor:ns-resize;touch-action:none}
@@ -80,8 +82,8 @@ body.ramen #ramenNav{display:flex}
 .onoff.red{background:linear-gradient(#e4572e,#c23f1d)}.onoff.red:not(.on){filter:grayscale(.85) brightness(1.05)}
 .ibtn{position:absolute;cursor:pointer}.ibtn img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #0004)}
 .chip{display:inline-block;margin:2px;padding:3px 8px;border-radius:12px;background:#e9dccf;color:var(--ink);font:700 12px inherit;cursor:pointer}.chip.on{background:var(--acc);color:#fff}
-#drawer{position:absolute;display:none;border-radius:22px;background:rgba(255,248,240,.96);box-shadow:0 10px 30px #6b2a1a44, inset 0 0 0 2px rgba(200,120,90,.35);z-index:30}
-#drawer.on{display:block}#drawer h4{margin:8px 0 0 18px;font:800 12px inherit;letter-spacing:.16em;color:var(--acc)}
+#drawer,#arpDrawer{position:absolute;display:none;border-radius:22px;background:rgba(255,248,240,.96);box-shadow:0 10px 30px #6b2a1a44, inset 0 0 0 2px rgba(200,120,90,.35);z-index:30}
+#drawer.on,#arpDrawer.on{display:block}#arpDrawer h4,#drawer h4{margin:8px 0 0 18px;font:800 12px inherit;letter-spacing:.16em;color:var(--acc)}
 #notes .nt{position:absolute;max-width:200px;padding:6px 9px;border-radius:9px;background:rgba(31,111,235,.93);color:#fff;font:600 12px/1.3 inherit;z-index:45;pointer-events:none}
 #helpBtn{position:absolute;border-radius:50%;background:rgba(255,247,238,.9);box-shadow:inset 0 0 0 2px var(--acc);color:var(--acc);font:900 16px inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #helpBtn.on{background:var(--acc);color:#fff}
@@ -121,6 +123,7 @@ body.ramen #ramenNav{display:flex}
   <div id="leds"></div>
   <div id="front"></div>
   <div id="drawer"><h4>CUISINE — INSTRUMENT</h4><div id="drk"></div></div>
+  <div id="arpDrawer"><h4>ARPÈGE</h4><div id="ark"></div></div>
   <div id="tpop"></div>
   <div id="notes"></div>
   <div id="menu"></div>
@@ -178,9 +181,9 @@ const box = (el, r) => { el.style.left = r[0] * K + "px"; el.style.top = r[1] * 
 // =============================================================================
 const EXTRA = {
   soupe: {prev:[525,170], next:[1010,170], save:[1304,87], gear:[1375,87], title:[470,40,1140,130], playBtn:[318,778], surprise:[1220,778],
-          togPill:[[150,232,300,292],[150,372,300,432]]},
+          togPill:[[150,232,300,292],[150,372,300,432]], arpPill:[146,508,304,576], arpLed:[279,542], arpLab:[150,470,300,500]},
   ramen: {prev:null, next:null, save:[1273,66], gear:[1378,66], title:[470,25,1060,110], playBtn:[268,780], surprise:[1265,780],
-          togPill:[[140,195,340,268],[140,345,340,415]], nav:[560,452,980,502]}};   // 0.2.1 : sélecteur de recette centré sur le bol, au-dessus des sachets
+          togPill:[[140,195,340,268],[140,345,340,415]], arpPill:[136,491,344,569], arpLed:[313,530], arpLab:[140,452,340,484], nav:[560,452,980,502]}};   // 0.2.1 : sélecteur de recette centré sur le bol, au-dessus des sachets
 
 function layout() {
   const t = prefs.theme === "ramen" ? "ramen" : "soupe", L = LAY[t], X = EXTRA[t];
@@ -293,21 +296,26 @@ function buildFront(t) {
   pop.innerHTML = DIVS.map((d, i) => `<div class="tsq" data-i="${i}"><img alt=""><span>${d}</span></div>`).join("");
   pop.querySelectorAll(".tsq").forEach(q => q.onclick = e => { e.stopPropagation(); setParam("division", +q.dataset.i); pop.classList.remove("on"); });
   tp.onclick = e => { e.stopPropagation(); pop.classList.toggle("on"); };
-  // 3. ARPÈGE
-  const ab = document.createElement("div"); ab.className = "fbox"; box(ab, [150, 440, 412, 532]); f.appendChild(ab);
-  ab.innerHTML = `<h4 style="padding-left:50px">ARPÈGE</h4><div style="text-align:center;margin-top:3px;white-space:nowrap"><span class="chip" id="arpDir"></span>${[1,2,3].map(o => `<span class="chip" data-oct="${o - 1}">${o}</span>`).join("")}<span style="font:700 11px inherit"> oct</span></div>`;
-  const ao = document.createElement("div"); ao.className = "ibtn"; ao.id = "arpBtn"; box(ao, [0, 0, 84, 36]); ao.title = "Arpège : marche / arrêt";
-  ao.innerHTML = "<img alt=\"\">"; ab.appendChild(ao); ao.style.left = "8px"; ao.style.top = "4px";
-  ao.onclick = () => setParam("arpOn", P.arpOn > .5 ? 0 : 1);
-  ab.querySelector("#arpDir").onclick = () => setParam("arpMode", P.arpMode > .5 ? 0 : 1);
-  ab.querySelectorAll("[data-oct]").forEach(c => c.onclick = () => setParam("arpOct", +c.dataset.oct));
+  // 3. ARPÈGE (0.3.0) : même bouton que REVERSE / STUTTER ; un clic ouvre la tirette ARPÈGE (comme CUISINE)
+  const X2 = EXTRA[t];
+  const lab = document.createElement("div"); lab.className = "tlab"; box(lab, X2.arpLab); lab.textContent = "ARPÈGE"; f.appendChild(lab);
+  const ap = document.createElement("div"); ap.className = "ibtn tog"; ap.id = "arpPill"; box(ap, X2.arpPill); ap.innerHTML = `<img src="assets/arp_pill_${t}.webp" alt="">`;
+  ap.title = "Arpège : ouvrir la tirette (marche / arrêt, sens, octaves)"; f.appendChild(ap);
+  const al = document.createElement("div"); al.className = "led"; al.id = "led_arpOn"; al.style.left = (X2.arpLed[0] * K - 6) + "px"; al.style.top = (X2.arpLed[1] * K - 6) + "px"; f.appendChild(al);
+  const ad = $("#arpDrawer"); box(ad, t === "ramen" ? [380, 470, 1080, 600] : [330, 470, 1030, 600]);
+  $("#ark").innerHTML = `<span class="chip" id="arpBtn" style="min-width:74px;text-align:center"></span>
+    <span class="lab">SENS</span><span class="chip" id="arpDir"></span><span class="lab">OCTAVES</span>${[1,2,3].map(o => `<span class="chip" data-oct="${o - 1}">${o}</span>`).join("")}`;
+  const ao = $("#arpBtn"); ao.title = "Arpège : marche / arrêt"; ao.onclick = () => setParam("arpOn", P.arpOn > .5 ? 0 : 1);
+  $("#arpDir").onclick = () => setParam("arpMode", P.arpMode > .5 ? 0 : 1);
+  document.querySelectorAll("#ark [data-oct]").forEach(c => c.onclick = () => setParam("arpOct", +c.dataset.oct));
+  ap.onclick = () => { ad.classList.toggle("on"); $("#drawer").classList.remove("on"); refreshFront(); };
   // 4. CUISINE
   const cu = document.createElement("div"); cu.className = "ibtn"; cu.id = "cuisine"; box(cu, t === "ramen" ? [1300, 640, 1460, 700] : [1300, 716, 1460, 776]); cu.title = "Cuisine : réglages de l'instrument, sans quitter la page";
   cu.innerHTML = "<img alt=\"\">"; f.appendChild(cu);
   const dr = $("#drawer"); box(dr, [250, 520, 1290, 742]);
   const dk = $("#drk"); dk.innerHTML = "";
   ["master","attack","decay","sustain","release","brightness","tune","level"].forEach((id, i) => fKnob(dk, id, 74 + i * 128, 118, 40));
-  cu.onclick = () => { dr.classList.toggle("on"); refreshFront(); };
+  cu.onclick = () => { dr.classList.toggle("on"); $("#arpDrawer").classList.remove("on"); refreshFront(); };
   // 5. annotations
   const hb = document.createElement("div"); hb.id = "helpBtn"; box(hb, t === "ramen" ? [1160, 44, 1202, 86] : [1228, 64, 1272, 108]); hb.textContent = "?"; hb.title = "Annotations : afficher / masquer les explications"; f.appendChild(hb);
   hb.onclick = () => setPref("notes", !prefs.notes);
@@ -317,7 +325,7 @@ function buildFront(t) {
 const NOTES = [
   [960, 150, "RETOUR : quantité d'effet qui revient (répétitions). ÉTIREMENT : durée de l'effet. Départ : 20 % et 15 %."],
   [1150, 440, "TEMPO : division de l'effet calé sur le tempo (1/2 à 1/32, triolets)."],
-  [40, 610, "ARPÈGE : marche/arrêt, sens (montant/descendant) et nombre d'octaves."],
+  [40, 610, "ARPÈGE : ouvre la tirette (marche/arrêt, sens montant/descendant, nombre d'octaves). Le voyant s'allume quand l'arpège joue."],
   [1080, 800, "CUISINE : ouvre l'instrument (MASTER, enveloppe, brillance, accord, niveau) sur le plateau, sans quitter la page."],
   [300, 880, "TONE : couleur · DAMP : adoucit les aigus · SPACE : espace · MIX : dosage de l'effet."],
   [560, 620, "Sachets : choisir l'instrument. Molette, glisser ou double-clic pour revenir à la valeur d'origine."]];
@@ -326,7 +334,8 @@ function refreshFront() {
   tp.querySelector("span").textContent = DIVS[Math.round(P.division)] || "";
   $("#tpop").querySelectorAll(".tsq").forEach(q => { const on = +q.dataset.i === Math.round(P.division); q.classList.toggle("on", on); q.querySelector("img").src = IMG(on ? "tempo_on" : "tempo_off"); });
   { const a = $("#tempoTog"), b2 = $("#fxTog"); if (a) a.classList.toggle("on", P.tempoOn > .5); if (b2) b2.classList.toggle("on", P.fxOn > .5); }
-  const ao = $("#arpBtn"); if (ao) ao.querySelector("img").src = IMG(P.arpOn > .5 ? "arpege_on" : "arpege_off");
+  const ao = $("#arpBtn"); if (ao) { ao.textContent = P.arpOn > .5 ? "⏻ MARCHE" : "⏻ ARRÊT"; ao.classList.toggle("on", P.arpOn > .5); }
+  const alx = $("#led_arpOn"); if (alx) alx.classList.toggle("on", P.arpOn > .5);
   const ad = $("#arpDir"); if (ad) ad.textContent = P.arpMode > .5 ? "▼" : "▲"; ad.title = P.arpMode > .5 ? "Descendant" : "Montant";
   document.querySelectorAll("[data-oct]").forEach(c => c.classList.toggle("on", +c.dataset.oct === Math.round(P.arpOct)));
   const cu = $("#cuisine"); if (cu) cu.querySelector("img").src = IMG($("#drawer").classList.contains("on") ? "cuisine_ouverte" : "cuisine_fermee");
