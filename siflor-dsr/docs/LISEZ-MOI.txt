@@ -1,0 +1,22 @@
+SIFLOR DSR — de-esser pour la voix — Room Labs Audio
+https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
+
+Réduit les sifflantes et sibilances (s, ch, z, t…) d'une voix, sans toucher aux voyelles.
+
+COMMANDES
+- THRESHOLD : seuil de détection. Plus bas = plus de sifflantes attrapées.
+- RANGE : atténuation maximale (0 à 24 dB).
+- FOCUS : fréquence de la zone sifflante (2 à 16 kHz). AUTO : jouez la voix, SIFLOR trouve la zone
+  et règle le Focus ; tournez FOCUS pour reprendre la main.
+- SPLIT : réduit seulement la bande ciblée (le plus naturel).
+- WIDE : baisse tout le signal pendant la sifflante (voix très exposées).
+- SPECTRAL : atténuation par fréquence (6 demi-octaves autour du Focus), la plus transparente.
+- DELTA : écoute uniquement ce qui est retiré, pour vérifier le réglage.
+
+AFFICHAGES : PEAK (spectre et pics détectés), WAVE (forme d'onde, enveloppe de réduction, attaques),
+2 LIGNES (spectres entrée / sortie : l'écart rouge = l'atténuation).
+TÉMOINS : l'oiseau ouvre le bec et s'illumine quand la réduction commence ; le sifflet passe au vert
+(légère), à l'ambre (modérée) puis au rouge (forte), avec la valeur en dB.
+LAYOUT : Martin-pêcheur, Canari, Volière — changer de layout ne modifie aucun réglage audio.
+
+Aucune latence. Mono et stéréo (détection liée). 20 presets d'usine.
