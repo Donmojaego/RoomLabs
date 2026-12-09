@@ -1,0 +1,11 @@
+ZigZag 0.1.0 — Room Labs Audio
+
+Insérez ZigZag sur une piste audio et choisissez un mode, le sens et l’amplitude.
+Synchro DAW suit le transport et la signature rythmique. Le temps libre permet
+un cycle de 0,5 s ou une durée personnalisée. Recaler relance le mouvement.
+Les repères gauche et droite affichent les niveaux de sortie.
+
+Windows : VST3 64 bits et application autonome, avec le runtime WebView2.
+macOS : Audio Unit, VST3 et application autonome universels sur macOS 11 et ultérieur.
+
+https://roomlabsaudio.com/plugins

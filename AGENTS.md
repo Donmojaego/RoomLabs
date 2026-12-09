@@ -181,3 +181,10 @@ Toutes les releases : https://github.com/Donmojaego/RoomLabs/releases · Compila
 - **AAX** et activation de **Moonbase** quand les comptes seront prêts.
 
 Le suivi détaillé de chaque plugin se trouve dans les docs du projet Claude « ROOMLABSAUDIO source » (`claude/suivi-<plugin>.md`, `claude/regles-communes.md`, `claude/protocole-validation.md`).
+
+
+## Publication automatique des compilations
+
+Pour les plugins traités dans Codex, mettre à jour ce dépôt avec les sources, les ressources nécessaires au build et le workflow de validation.
+
+Sur main, publier automatiquement une préversion GitHub après chaque compilation de livraison validée déclenchée par une mise à jour des sources. Joindre les installeurs et les rapports au commit compilé, puis mettre le lien de release dans le chat « Compilation » lorsque ce chat est accessible.

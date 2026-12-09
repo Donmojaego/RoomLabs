@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZigZag · Room Labs Audio</title>
+<style>
+:root{color-scheme:dark;--accent:#f4c578;--ink:#f7ecdb;--line:#ffffff28;font:14px system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#161411;color:var(--ink)}main{max-width:1450px;margin:auto;padding:20px;display:grid;gap:14px}
+header,footer,.row,.edge{display:flex;align-items:center;justify-content:space-between;gap:14px}h1{font-size:38px;line-height:1;margin:0;letter-spacing:-.05em}header p{margin:5px 0 0;color:#c5b8a6}
+button,select,input{font:inherit;accent-color:var(--accent)}button,select,input[type=number]{background:#24221d;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}button:hover,select:hover{border-color:var(--accent)}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.scene{height:clamp(240px,44vh,540px);position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;background-position:center;background-size:cover;isolation:isolate}
+.scene:before{content:"";position:absolute;inset:0;background:linear-gradient(#12110dcf,transparent 37%,#12110de0);z-index:-1}
+canvas{width:100%;height:100%;display:block}.scene img{position:absolute;pointer-events:none;object-fit:contain;filter:drop-shadow(0 4px 8px #000b);transform:translate(-50%,-50%);width:clamp(100px,18%,220px);height:45%}
+.scene #dust{width:24%;height:30%;opacity:.72}.scene #globe{width:min(58%,620px);height:160%;z-index:-1}
+.scene[data-skin="1"] #character{width:31%;height:83%}
+.edge{position:absolute;inset:auto 16px 13px;pointer-events:none}.meter{display:grid;gap:4px;font-weight:650;letter-spacing:.04em}.meter:last-child{text-align:right}meter{width:clamp(80px,16vw,180px);height:11px}meter::-webkit-meter-optimum-value{background:var(--accent)}
+#cycle{position:absolute;top:14px;left:16px;font-weight:650;text-shadow:0 2px 6px black}
+.panel,details{background:#211e19;border:1px solid var(--line);border-radius:12px;padding:12px}summary{cursor:pointer;font-weight:650}summary+div{margin-top:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px 16px}
+.field{display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0}.field span{display:flex;justify-content:space-between;gap:4px}.field output{color:var(--accent);font-variant-numeric:tabular-nums}.field input,.field select{min-width:0}.field input[type=checkbox]{align-self:start;margin:5px 0;width:18px;height:18px}
+footer{position:sticky;bottom:0;padding:7px 0;background:#161411;color:#c5b8a6;font-size:12px}.brand{margin-left:auto;display:flex;align-items:center;gap:6px;letter-spacing:.1em;color:var(--accent)}.brand img{width:16px;height:20px;object-fit:contain;filter:brightness(.85) sepia(1) saturate(170%) hue-rotate(var(--logo-hue,0deg))} [hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header><div><h1>ZigZag</h1><p>Panoramique automatique</p></div><div class="row"><label for="skin">Décor</label><select id="skin"><option value="0">Caravane</option><option value="1">Rallye raid</option><option value="2">Terre / orbite</option></select><button id="reset">Recaler</button></div></header>
+<section class="scene" id="scene" aria-label="Trajectoire stéréo">
+<img id="globe" alt="" hidden><img id="dust" alt="" hidden><img id="character" alt="" hidden>
+<canvas id="path" aria-label="Position du signal"></canvas><div id="cycle"></div>
+<div class="edge"><div class="meter"><span>G · GAUCHE</span><meter id="left" min="0" max="1" value="0" aria-label="Niveau gauche"></meter></div><div class="meter"><span>D · DROITE</span><meter id="right" min="0" max="1" value="0" aria-label="Niveau droite"></meter></div></div>
+</section>
+<section class="panel grid" id="primary" aria-label="Commandes principales"></section>
+<details open><summary>Réglages du mouvement</summary><div class="grid" id="movement"></div><button id="seedButton" hidden>Nouvelle graine</button></details>
+<details><summary>Sortie et informations</summary><div class="grid" id="outputControls"></div><p>© 2026 Ghislain Paluku Bwamandege · ℗ 2026 Room Labs Audio</p><button id="license" hidden>Licence</button></details>
+<footer><span id="preview">Aperçu interactif · 120 BPM</span><span class="brand"><img id="logo" alt="">ROOM LABS AUDIO</span></footer>
+</main>
+<script>
+const backend = window.__JUCE__?.backend;
+const pending = new Map();
+let next = 0;
+backend?.addEventListener('__juce__complete', ({promiseId,result}) => {
+  pending.get(promiseId)?.(result);
+  pending.delete(promiseId);
+});
+function native(name, ...params) {
+  if (!backend) return Promise.resolve();
+  return new Promise(resolve => {
+    const resultId = next++;
+    pending.set(resultId, resolve);
+    backend.emitEvent('__juce__invoke', {name,params,resultId});
+  });
+}
+const descriptors = [["mode","Mode",0,5,0,"Auto Pan|Ping-Pong|ZigZag|Aléatoire|Orbite 180°|Orbite 360°"],["direction","Sens",0,2,0,"L → R|R → L|Alterné"],["shape","Forme",0,2,0,"Sinus|Triangle|Carré lissé"],["division","Division",0,5,1,"1/8|1/4|1/2|Noire pointée|1 mesure|2 mesures"],["repeats","Répétitions (0 = boucle)",0,32,0,1],["points","Nombre de points",2,8,4,1],["sync","Synchro DAW",0,1,1,true],["barReset","Recaler à la mesure",0,1,0,true],["halfSecond","Fixer à 0,5 s",0,1,0,true],["hold","Maintenir les pas",0,1,0,true],["bypass","Contourner",0,1,0,true],["seconds","Durée libre (s)",0.05,16,0.5,0.001],["degrees","Angle (0 = auto)",0,360,0,1],["width","Amplitude",0,1,1,0.01],["centre","Centre",-1,1,0,0.01],["phase","Phase (°)",0,360,0,1],["balance","Séjour gauche",0.05,0.95,0.5,0.01],["swing","Swing",0,0.75,0,0.01],["corners","Lissage des angles",0,1,0.25,0.01],["randomSmooth","Lissage du hasard",0,1,0.35,0.01],["mix","Mixage",0,1,1,0.01],["output","Sortie (dB)",-24,12,0,0.1],["randomRate","Pas aléatoires / cycle",1,16,2,1],["seed","Graine",0,16777215,43,1],["node0","Point 1",-1,1,-1,0.01],["node1","Point 2",-1,1,0.8,0.01],["node2","Point 3",-1,1,-0.5,0.01],["node3","Point 4",-1,1,1,0.01],["node4","Point 5",-1,1,-0.8,0.01],["node5","Point 6",-1,1,0.4,0.01],["node6","Point 7",-1,1,-0.2,0.01],["node7","Point 8",-1,1,0.7,0.01]];
+const state = Object.fromEntries(descriptors.map(([id,, , ,value]) => [id,value]));
+state.skin = 0;
+const G = id => document.getElementById(id);
+const asset = name => (backend ? '' : 'assets/') + name + '.png';
+const primary = ['mode','direction','sync','division','seconds','halfSecond','width','centre','phase','bypass'];
+const output = ['mix','output'];
+const controls = new Map();
+const active = new Set();
+const modeOnly = {shape:0,balance:1,swing:1,points:2,corners:2,seed:3,hold:3,randomRate:3,randomSmooth:3};
+let previewEpoch = performance.now();
+function apply(id, value) {
+  state[id] = value;
+  native('setParam', id, value);
+  updateFields();
+}
+for (const [id,label,min,max,value,step] of descriptors) {
+  const field = document.createElement('label');
+  field.className = 'field';
+  const heading = document.createElement('span'), caption = document.createElement('b'), readout = document.createElement('output');
+  caption.textContent = label;
+  heading.append(caption,readout);
+  const control = document.createElement(typeof step === 'string' ? 'select' : 'input');
+  if (typeof step === 'string') {
+    step.split('|').forEach((choice,index) => control.add(new Option(choice,index)));
+  } else {
+    control.type = step === true ? 'checkbox' : id === 'seed' ? 'number' : 'range';
+    Object.assign(control,{min,max,step});
+  }
+  function end() {
+    if (active.delete(id)) native('gesture',id,false);
+  }
+  control.addEventListener('pointerdown', event => {
+    if (control.type !== 'range') return;
+    control.setPointerCapture(event.pointerId);
+    active.add(id);
+    native('gesture',id,true);
+  });
+  control.addEventListener('lostpointercapture',end);
+  control.addEventListener('blur',end);
+  control.addEventListener('input', () => {
+    const gesture = !active.has(id);
+    if (gesture) native('gesture',id,true);
+    apply(id, control.type === 'checkbox' ? +control.checked : +control.value);
+    if (gesture) native('gesture',id,false);
+  });
+  field.append(heading,control);
+  G(primary.includes(id) ? 'primary' : output.includes(id) ? 'outputControls' : 'movement').append(field);
+  controls.set(id,{field,control,readout,step});
+}
+function updateFields() {
+  for (const [id,{field,control,readout,step}] of controls) {
+    const value = state[id];
+    if (!active.has(id) && document.activeElement !== control) {
+      if (step === true) control.checked = !!value;
+      else control.value = value;
+    }
+    const percent = ['width','centre','balance','swing','corners','randomSmooth','mix'].includes(id);
+    readout.textContent = control.type !== 'range' ? '' : percent ? Math.round(value*100)+' %'
+      : Number(value.toFixed(3)).toLocaleString('fr');
+    field.hidden = (id in modeOnly && modeOnly[id] !== state.mode)
+      || (id.startsWith('node') && (state.mode !== 2 || +id.slice(4) >= state.points))
+      || (id === 'division' && !state.sync)
+      || (id === 'halfSecond' && !!state.sync)
+      || (id === 'seconds' && (!!state.sync || !!state.halfSecond))
+      || (id === 'barReset' && !state.sync)
+      || (id === 'randomSmooth' && !!state.hold);
+  }
+  G('seedButton').hidden = state.mode !== 3;
+}
+G('seedButton').onclick = () => {
+  native('gesture','seed',true);
+  apply('seed',crypto.getRandomValues(new Uint32Array(1))[0] & 0xffffff);
+  native('gesture','seed',false);
+  G('seedButton').focus();
+};
+const backgrounds = ['Fond_Caravane_Desert_3000','Fond_Rallye_Cockpit_3000','Fond_Orbital_Terre_3000'];
+const accents = ['#f4c578','#ffb278','#9edbff'];
+function setSkin(index) {
+  state.skin = index;
+  G('skin').value = index;
+  G('scene').dataset.skin = index;
+  G('scene').style.backgroundImage = 'url(' + asset(backgrounds[index]) + ')';
+  document.documentElement.style.setProperty('--accent', accents[index]);
+  document.documentElement.style.setProperty('--logo-hue', ['0deg','-18deg','155deg'][index]);
+  G('globe').hidden = index !== 2;
+  G('dust').hidden = index !== 0;
+  G('character').hidden = index === 2;
+}
+G('skin').onchange = e => {setSkin(+e.target.value);native('setUi',state.skin);};
+G('reset').onclick = () => {previewEpoch = performance.now();native('reset');};
+G('logo').src = asset('rl_eprouvette_mask');
+G('globe').src = asset('Terre_Globe_1400');
+const frames = Array.from({length:8},(_,i) => String(i*45).padStart(3,'0'));
+function image(id,name) {
+  const element = G(id);
+  if (element.dataset.asset === name) return;
+  element.dataset.asset = name;
+  element.src = asset(name);
+}
+function position(id,x,y,rotation=0) {
+  Object.assign(G(id).style,{left:x+'px',top:y+'px',transform:'translate(-50%,-50%) rotate('+rotation+'deg)'});
+}
+function receive(values) {
+  if (!values) return;
+  for (const [id,value] of Object.entries(values)) if (!active.has(id)) state[id] = value;
+  updateFields();
+  setSkin(state.skin);
+}
+let feedback = [0,0,0,0,0,120,4];
+backend?.addEventListener('fb', result => {feedback = result;});
+backend?.addEventListener('params',receive);
+if (backend) {
+  G('preview').hidden = true;
+  native('getState').then(receive);
+  native('license').then(status => {G('license').hidden = !status?.configured;});
+  G('license').onclick = () => native('license','ouvrir');
+}
+updateFields();
+const previewSkin = Number(new URLSearchParams(location.search).get('decor'));
+setSkin(!backend && [0,1,2].includes(previewSkin) ? previewSkin : 0);
+const canvas = G('path'), ctx = canvas.getContext('2d');
+const divisions = ['1/8','1/4','1/2','Noire pointée','1 mesure','2 mesures'];
+const degrees = () => state.degrees || (state.mode === 4 ? 180 : 360);
+function curve(p,step) {
+  const angle = p * degrees() * Math.PI / 180;
+  if (state.mode === 0 && state.shape === 1) return 1-4*Math.abs(p-.5);
+  if (state.mode === 0 && state.shape === 2) return -Math.tanh(5*Math.cos(angle))/Math.tanh(5);
+  if (state.mode === 1) return p < Math.min(.98,state.balance+state.swing*(1-state.balance)*.5) ? -1 : 1;
+  if (state.mode === 2) {
+    const segment = p*state.points, index = Math.floor(segment)%state.points, x = segment%1;
+    const a=state['node'+index], b=state['node'+((index+1)%state.points)];
+    return a+(b-a)*(x+(x*x*(3-2*x)-x)*state.corners);
+  }
+  if (state.mode === 3) {
+    const clock = (step+p)*state.randomRate, tick=Math.floor(clock);
+    const random = n => {
+      n = (n+state.seed)|0;
+      n = Math.imul(n^(n>>>16),0x7feb352d);
+      n = Math.imul(n^(n>>>15),0x846ca68b);
+      return ((n^(n>>>16))>>>0)/2147483648-1;
+    };
+    if (state.hold || !state.randomSmooth) return random(tick);
+    const x = Math.min(1,(clock-tick)/state.randomSmooth);
+    return random(tick-1)+(random(tick)-random(tick-1))*x*x*(3-2*x);
+  }
+  return -Math.cos(angle);
+}
+let previous = performance.now();
+function draw(now) {
+  const {width:w,height:h}=canvas.getBoundingClientRect();
+  const scale=devicePixelRatio || 1;
+  if (canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)) {
+    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+  }
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.clearRect(0,0,w,h);
+  const [,,,,,bpm=120,beats=4]=feedback;
+  const seconds = state.sync ? [0.5,1,2,1.5,beats,2*beats][state.division]*60/bpm : state.halfSecond ? .5 : state.seconds;
+  let step = feedback[7] || 0;
+  if (!backend) {
+    const time=(now-previewEpoch)/1000;
+    const cycle = state.barReset && state.sync ? time%(beats*60/bpm) : time;
+    const shifted = Math.min(cycle/seconds,state.repeats ? state.repeats-1e-8 : Infinity)+state.phase/360;
+    step=Math.floor(shifted);
+    const p=shifted-step, dir=state.direction===1||state.direction===2&&step%2 ? -1 : 1;
+    const target=Math.max(-1,Math.min(1,state.centre+dir*state.width*curve(p,step)));
+    const pan=feedback[0]+(target-feedback[0])*(1-Math.exp(-(now-previous)/22));
+    feedback=[pan,p*degrees()*dir,p,.72*Math.sqrt((1-pan)/2),.72*Math.sqrt((1+pan)/2),120,4,step];
+  }
+  previous=now;
+  const [pan,angle,progress,left,right]=feedback;
+  G('cycle').textContent = Math.round(angle)+'° · '+(state.sync ? divisions[state.division]+' · '+Math.round(bpm)+' BPM' : seconds.toFixed(3).replace('.',',')+' s')+' · '+(step+1);
+  G('left').value=left;G('right').value=right;
+  const orbital = state.mode >= 4;
+  const x = w*(.5+.38*pan), mid = h*.54;
+  const y = orbital ? mid - h*.22*Math.sin(Math.abs(angle)*Math.PI/180) : mid;
+  const direction=state.direction===1 || state.direction===2 && Math.abs(step%2)===1 ? -1 : 1;
+  ctx.lineWidth=3;
+  ctx.strokeStyle=accents[state.skin];
+  ctx.beginPath();
+  for(let i=0;i<=128;i++) {
+    const p=i/128, a=p*degrees()*Math.PI/180;
+    const mapped=Math.max(-1,Math.min(1,state.centre+direction*state.width*curve(p,step)));
+    const px=w*(.5+.38*mapped), py=orbital ? mid-h*.22*Math.sin(a) : mid+h*.18*(p-.5);
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  const markerY = orbital ? y : mid+h*.18*(progress-.5);
+  ctx.beginPath();ctx.setLineDash([4,5]);ctx.moveTo(x,markerY);ctx.lineTo(x,h*.78);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=accents[state.skin];ctx.beginPath();ctx.arc(x,markerY,7,0,Math.PI*2);ctx.fill();
+  const frame = frames[Math.round((angle%360+360)/45)%8];
+  if(state.skin===0){
+    image('character','Chameau_Rotation_'+frame);
+    image('dust','Sable_Souleve_'+String(1+Math.floor(progress*8)%8).padStart(2,'0'));
+    position('character',x,markerY-h*.13);position('dust',x,markerY+h*.02);
+  } else if(state.skin===1){
+    image('character','Volant_Rotation_000');position('character',w*.5,h*.78,angle);
+  } else position('globe',w*.5,h*.5,angle);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body></html>
