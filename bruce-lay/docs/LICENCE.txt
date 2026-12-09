@@ -10,3 +10,9 @@ Contrat de licence utilisateur
 
 En installant Bruce Lay, vous acceptez ces conditions.
 roomlabsaudio.com — https://roomlabsaudio.com/plugins
+
+— Licence Room Labs Audio —
+Logiciel commercial propriétaire. Il est interdit de copier les concepts de design de ce plugin
+(son idée visuelle, sa mise en scène, ses personnages) et ses combinaisons d’effets spécifiques.
+L’inspiration générale (techniques audio courantes) reste libre. Voir le fichier LICENSE du dépôt
+et https://roomlabsaudio.com.

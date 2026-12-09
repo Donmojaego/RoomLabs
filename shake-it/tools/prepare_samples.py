@@ -42,6 +42,8 @@ def root(x):
         m = (fr > hz / 1.12) & (fr < hz * 1.12)
         if m.any(): hz = float(fr[m][np.argmax(F[m])])
     return 69 + 12 * math.log2(hz / 440), hz
+NAMES_808 = ['808 D3', '808 Tueur', '808 Bombs', '808 Sexy', '808 On The River', '808 Dance Floor', '808 We Murder', '808 Apologize', '808 Turn Up', '808 Backflip', '808 Farting', '808 Flirting', '808 Twerk', '808 Bounce', '808 Wine Up', '808 Shake', '808 Drip', '808 Savage', '808 Pull Up', '808 Ghetto', '808 Vibes', '808 Lit', '808 Boss', '808 Gangsta', '808 Midnight', '808 Thunder', '808 Slide', '808 Booty', '808 Rodéo', '808 Bébé', '808 Flex', '808 Choco', '808 Mafia', '808 Kongo', '808 Hype', '808 Banger', '808 Diva']
+NAMES_BASS = ['Bass Rumble', 'Bass Groove', 'Bass Wobble', 'Bass Velours', 'Bass Moto', 'Bass Club', 'Bass Funk', 'Bass Abysse', 'Bass Kalash', 'Bass Nuit']
 files = sorted([p for p in SRC.rglob("*.wav") if not p.name.startswith("._") and "kick" not in p.name.lower()])
 bank, rows, n808, nbass = [], [], 0, 0
 off = 0
@@ -55,8 +57,8 @@ for p in files:
     x = x / pk * 10 ** (-1 / 20)
     r, hz = root(x)
     is808 = "808" in p.name or "gucci" in p.name.lower()
-    if is808: n808 += 1; name = f"808 {n808:02d}"
-    else: nbass += 1; name = f"Bass {nbass:02d}"
+    if is808: n808 += 1; name = NAMES_808[n808-1]
+    else: nbass += 1; name = NAMES_BASS[nbass-1]
     q = np.round(x * 32767).astype("<i2"); bank.append(q.tobytes())
     rows.append((name, r, off, len(q), p.name)); off += len(q)
     print(f"{name:9s} racine {r:6.2f} ({hz:6.1f} Hz) {len(q)/SR:4.2f} s  <- {p.name}")

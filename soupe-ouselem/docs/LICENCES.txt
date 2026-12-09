@@ -9,3 +9,9 @@ VST est une marque déposée de Steinberg Media Technologies GmbH.
 
 Sons de Ghislain (v0.3.0) : 96 échantillons tirés du dossier « ONE SHOTS MP3 DONMOJA » de Ghislain Paluku (Room Labs Audio),
 fournis par lui comme étant ses propres sons, convertis en Ogg mono (assets/samples). Décodage dans les tests : stb_vorbis (domaine public / MIT).
+
+— Licence Room Labs Audio —
+Logiciel commercial propriétaire. Il est interdit de copier les concepts de design de ce plugin
+(son idée visuelle, sa mise en scène, ses personnages) et ses combinaisons d’effets spécifiques.
+L’inspiration générale (techniques audio courantes) reste libre. Voir le fichier LICENSE du dépôt
+et https://roomlabsaudio.com.

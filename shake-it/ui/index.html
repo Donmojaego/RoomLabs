@@ -48,9 +48,6 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
 .label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 #models{position:absolute;left:16px;top:16px;width:196px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 #models .btn[data-model="4"]{grid-column:span 2}
-#smpBar{position:absolute;left:16px;top:88px;width:196px;height:24px;display:none;align-items:center;gap:4px}
-#smpBar .btn{width:26px;height:22px;padding:0}#smpName{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--acc2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#left.smp #smpBar{display:flex}#left.smp #setLbl{display:none}
 #models .btn{height:34px;font-weight:700;letter-spacing:.04em;font-size:12px;padding:0}
 #knobs{position:absolute;left:10px;top:112px;width:208px;display:grid;grid-template-columns:1fr 1fr;row-gap:12px}
 .knob{display:flex;flex-direction:column;align-items:center;cursor:ns-resize;touch-action:none}
@@ -83,7 +80,7 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
 .it small{color:var(--muted);font-size:12px}.it.on small{color:#fff}
 #search{position:absolute;left:14px;top:50px;width:200px;height:0;display:none}
 #adv{position:absolute;left:8px;top:50px;width:212px;height:232px;overflow:hidden;display:none;grid-template-columns:1fr 1fr 1fr;row-gap:2px;align-content:start}
-#licBox{grid-column:1/4}#adv .knob svg{width:52px;height:52px}#adv .knob .kl{font-size:9px;letter-spacing:.06em}#adv .knob .kv{font-size:10px}
+#licBox{grid-column:1/4}#adv .knob svg{width:52px;height:52px}#adv .knob .kl{font-size:12px;letter-spacing:.04em}#adv .knob .kv{font-size:12px}
 #advChoices{grid-column:1/4;display:flex;flex-direction:column;gap:6px;padding:6px}
 #adv{overflow-y:auto!important}
 #fxHead{grid-column:1/4;margin:8px 6px 2px;font:800 11px/1 inherit;letter-spacing:.14em;color:var(--acc,#e7b46a)}
@@ -104,7 +101,7 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
 #vis{position:absolute;left:14px;top:456px;width:200px;display:flex;gap:4px}
 #anim{position:absolute;left:14px;top:424px;width:200px;display:flex;gap:3px;align-items:center}
 #anim .btn{width:30px;height:24px;padding:0}#anim .label{width:44px}#animName{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--acc2);letter-spacing:.08em}
-#vis .btn{flex:1;height:24px;font-size:11px;padding:0}
+#vis .btn{flex:1;height:24px;font-size:12px;padding:0}
 #perf{position:absolute;left:258px;top:88px;font:11px monospace;color:var(--acc2);background:#000a;padding:4px 6px;border-radius:6px;display:none;z-index:5;white-space:pre}
 #toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#000c;border:1px solid var(--accDim);padding:6px 12px;border-radius:8px;
   opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
@@ -138,7 +135,6 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
       <button class="btn" data-model="2">MOOG</button><button class="btn" data-model="3">BASS</button><button class="btn" data-model="4" title="Vrais samples 808 (banque intégrée)">SAMPLE</button>
     </div>
     <div class="label" id="setLbl" style="position:absolute;left:18px;top:92px">Réglages</div>
-    <div id="smpBar"><button class="btn" id="smpPrev" title="Sample précédent">◀</button><span id="smpName" title="Clic : liste des samples"></span><button class="btn" id="smpNext" title="Sample suivant">▶</button></div>
     <div id="knobs"></div>
     <div id="rlBrand" title="Room Labs Audio"><i></i><span>ROOM LABS AUDIO</span></div>
   </div>
@@ -173,6 +169,7 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
     <div id="vis">
       <button class="btn" data-vis="anime" title="Animation complète, 60 images/s">Animé</button>
       <button class="btn" data-vis="statique" title="Pas d'animation">Statique</button>
+      <button class="btn" id="dosBtn" title="Vue de dos (Cinéa et Nova)">De dos</button>
     </div>
     <div id="meter"><div class="label">Sortie</div><div id="meterBar"><div id="meterFill"></div></div></div>
   </div>
@@ -216,7 +213,7 @@ const PDEF = {
 };
 const P = {}; for (const k in PDEF) P[k] = PDEF[k].def;
 P.model = 0; P.glideMode = 1; P.driveType = 0; P.sample = 0;
-const SAMPLE_NAMES = ["808 01", "808 02", "808 03", "808 04", "808 05", "808 06", "808 07", "808 08", "808 09", "808 10", "808 11", "808 12", "808 13", "808 14", "808 15", "808 16", "808 17", "808 18", "808 19", "808 20", "808 21", "808 22", "808 23", "808 24", "808 25", "808 26", "808 27", "808 28", "808 29", "808 30", "808 31", "808 32", "808 33", "808 34", "808 35", "808 36", "808 37", "Bass 01", "Bass 02", "Bass 03", "Bass 04", "Bass 05", "Bass 06", "Bass 07", "Bass 08", "Bass 09", "Bass 10"];
+const SAMPLE_NAMES = ["808 D3", "808 Tueur", "808 Bombs", "808 Sexy", "808 On The River", "808 Dance Floor", "808 We Murder", "808 Apologize", "808 Turn Up", "808 Backflip", "808 Farting", "808 Flirting", "808 Twerk", "808 Bounce", "808 Wine Up", "808 Shake", "808 Drip", "808 Savage", "808 Pull Up", "808 Ghetto", "808 Vibes", "808 Lit", "808 Boss", "808 Gangsta", "808 Midnight", "808 Thunder", "808 Slide", "808 Booty", "808 Rodéo", "808 Bébé", "808 Flex", "808 Choco", "808 Mafia", "808 Kongo", "808 Hype", "808 Banger", "808 Diva", "Bass Rumble", "Bass Groove", "Bass Wobble", "Bass Velours", "Bass Moto", "Bass Club", "Bass Funk", "Bass Abysse", "Bass Kalash", "Bass Nuit"];
 const toNorm = (k, v) => { const d = PDEF[k]; return Math.pow((v - d.min) / (d.max - d.min), d.skew); };
 const fromNorm = (k, n) => { const d = PDEF[k]; return d.min + (d.max - d.min) * Math.pow(Math.min(1, Math.max(0, n)), 1 / d.skew); };
 
@@ -287,12 +284,19 @@ $("#adv").appendChild($("#advChoices"));
   for (const id in FXI) { const c = document.createElement("div"); c.className = "fxc"; $("#adv").appendChild(c); makeKnob(c, id); const sm = document.createElement("small"); sm.textContent = FXI[id][1]; c.appendChild(sm); }
   window.fxImg = id => { const e = document.getElementById("img_" + id); if (e) e.src = `assets/fx_${FXI[id][0]}_${Math.min(4, Math.floor(P[id] * 5))}.webp`; };
   Object.keys(FXI).forEach(fxImg);
+  // 0.4.1 : dans Avancé, les EFFETS d'abord, puis l'enveloppe et les choix, et la licence tout en bas
+  const adv = $("#adv"), fxNodes = [$("#fxHead"), ...adv.querySelectorAll(".fxc")];
+  fxNodes.reverse().forEach(n => adv.insertBefore(n, adv.firstChild));
+  adv.appendChild($("#licBox"));
 }
 
 function gesture(id, on) { if (NATIVE) call("gesture", id, on); }
 // Danseuse liée au preset / au modèle : Sub = Ceylon, Bass = Emi, Moog = Léa, 808 = Ambre (Trap Maison et 808 modernes = Cinéa), Samples = Nova
 let loadingPreset = false;
+const DANCER_HAS_DOS = [0, 0, 0, 0, 1, 1];   // Ceylon, Emi, Léa, Ambre, Cinéa, Nova
 function dancerFor(p) {
+  // 0.4.1 : chaque preset a sa danseuse — on change de modèle à chaque changement de preset
+  if (p) { const i = presets.indexOf(p); if (i >= 0) return i % 6; }
   const m = Math.round(p ? p.params.model : P.model);
   if (m === 1) return 0; if (m === 3) return 1; if (m === 2) return 2; if (m === 4) return 5;
   if (p && (/trap maison/i.test(p.name) || /modernes/i.test(p.section))) return 4;
@@ -301,20 +305,26 @@ function dancerFor(p) {
 function autoDancer(p) {
   if (prefs.outfitLock) return; const d = dancerFor(p); if (d !== (prefs.outfit | 0)) setPref("outfit", d);
   // face ou dos selon le preset (danseuses qui ont une vue de dos : Cinéa, Nova) : un preset sur deux est de dos
-  const dos = p ? presets.indexOf(p) % 2 === 1 : !!prefs.dos; if (dos !== !!prefs.dos) setPref("dos", dos);
+  // 0.4.1 : les danseuses qui ont une vue de dos (Cinéa, Nova) sont montrées de dos ; bouton « De dos » pour basculer
+  const dos = !!(DANCER_HAS_DOS[d]); if (dos !== !!prefs.dos) setPref("dos", dos);
 }
 function setParam(id, v, fromHost) {
   P[id] = v;
   if (knobs[id]) knobs[id].set(v);
   if (id.startsWith("fx") && window.fxImg) fxImg(id);
   if (id === "model") { if (!fromHost && !loadingPreset) autoDancer(null); document.querySelectorAll("[data-model]").forEach(b => b.classList.toggle("on", +b.dataset.model === Math.round(v))); $("#left").classList.toggle("smp", Math.round(v) === 4); scene.wake(); }
-  if (id === "sample") $("#smpName").textContent = SAMPLE_NAMES[Math.round(v)] || "";
   if (id === "glideMode") document.querySelectorAll("[data-gm]").forEach(b => b.classList.toggle("on", +b.dataset.gm === Math.round(v)));
   if (id === "driveType") document.querySelectorAll("[data-dt]").forEach(b => b.classList.toggle("on", +b.dataset.dt === Math.round(v)));
   if (!fromHost) { if (NATIVE) call("setParam", id, v); else synth.update(); }
   scene.wake();
 }
-document.querySelectorAll("[data-model]").forEach(b => b.onclick = () => setParam("model", +b.dataset.model));
+// 0.4.1 : SAMPLE ouvre les presets samples (un preset par sample, nommé comme lui) ; re-clic = sample suivant
+document.querySelectorAll("[data-model]").forEach(b => b.onclick = () => {
+  if (+b.dataset.model !== 4) return setParam("model", +b.dataset.model);
+  const smp = presets.map((p, i) => i).filter(i => SAMPLE_NAMES.includes(presets[i].name));
+  if (!smp.length) return setParam("model", 4);
+  const k = smp.indexOf(current); loadPreset(smp[k < 0 ? 0 : (k + 1) % smp.length]);
+});
 document.querySelectorAll("[data-gm]").forEach(b => b.onclick = () => setParam("glideMode", +b.dataset.gm));
 document.querySelectorAll("[data-dt]").forEach(b => b.onclick = () => setParam("driveType", +b.dataset.dt));
 
@@ -361,6 +371,7 @@ function applyPrefs() {
   document.body.className = prefs.theme === "emeraude" ? "t-emeraude" : prefs.theme === "bleu" ? "t-bleu" : "";
   document.querySelectorAll("[data-theme]").forEach(d => d.classList.toggle("on", d.dataset.theme === prefs.theme));
   document.querySelectorAll("[data-vis]").forEach(b => b.classList.toggle("on", b.dataset.vis === prefs.visual));
+  { const db = $("#dosBtn"), has = DANCER_HAS_DOS[prefs.outfit | 0]; db.classList.toggle("on", has && !!prefs.dos); db.style.opacity = has ? 1 : .35; db.title = has ? "Vue de dos : marche / arrêt" : "Vue de dos disponible pour Cinéa et Nova"; }
   $("#animName").textContent = ANIMS[prefs.anim] || "AUTO";
   $("#zoom").value = String(prefs.zoom);
   document.querySelectorAll(".stg").forEach(d => d.classList.toggle("on", +d.dataset.d === (prefs.outfit | 0)));
@@ -370,16 +381,10 @@ function applyPrefs() {
 document.querySelectorAll("[data-theme]").forEach(d => d.onclick = () => { prefs.outfit = d.dataset.theme === "emeraude" ? 1 : 0; if (NATIVE) call("setPref", "outfit", prefs.outfit); setPref("theme", d.dataset.theme); });
 document.querySelectorAll(".stg").forEach(d => d.onclick = () => setPref("outfit", +d.dataset.d));
 document.querySelectorAll("[data-vis]").forEach(b => b.onclick = () => setPref("visual", b.dataset.vis));
+$("#dosBtn").onclick = () => { if (DANCER_HAS_DOS[prefs.outfit | 0]) setPref("dos", !prefs.dos); };
 const ANIMS = {auto: "AUTO", twerk: "TWERK", hanches: "HANCHES", rebond: "REBOND", vague: "VAGUE"}, ANIM_KEYS = Object.keys(ANIMS);
 const stepAnim = d => setPref("anim", ANIM_KEYS[(ANIM_KEYS.indexOf(prefs.anim) + d + ANIM_KEYS.length) % ANIM_KEYS.length]);
 $("#animPrev").onclick = () => stepAnim(-1); $("#animNext").onclick = () => stepAnim(1);
-// samples : ◀ ▶ et liste
-const stepSample = d => setParam("sample", (Math.round(P.sample) + d + SAMPLE_NAMES.length) % SAMPLE_NAMES.length);
-$("#smpPrev").onclick = () => stepSample(-1); $("#smpNext").onclick = () => stepSample(1);
-$("#smpName").onclick = () => { const sel = document.createElement("select"); sel.size = 12;
-  sel.style.cssText = "position:absolute;left:16px;top:114px;width:196px;z-index:20;background:#0d0b0a;color:var(--txt);border:1px solid var(--acc);border-radius:8px;font-size:12px";
-  SAMPLE_NAMES.forEach((n, i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; sel.appendChild(o); }); sel.value = Math.round(P.sample);
-  const close = () => sel.remove(); sel.onchange = () => { setParam("sample", +sel.value); close(); }; sel.onblur = close; $("#left").appendChild(sel); sel.focus(); };
 $("#zoom").onchange = e => setPref("zoom", +e.target.value);
 
 // =============================================================================

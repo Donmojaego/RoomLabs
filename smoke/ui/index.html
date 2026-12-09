@@ -136,7 +136,7 @@ body.bleu #fx{filter:sepia(.45) hue-rotate(160deg) saturate(1.9) brightness(1.05
   <div id="nav" class="abs"><button id="prev" title="Preset précédent">◀</button><div id="pname" title="Liste des presets"><b>—</b><span>—</span></div><button id="next" title="Preset suivant">▶</button></div>
   <div id="bEq" class="abs ico" title="Réglages du son"><img class="tint" data-src="icon_eq.webp" alt=""><span class="cap">SON</span></div>
   <div id="bGear" class="abs ico" title="Préférences et licence"><img class="tint" data-src="icon_gear.webp" alt=""><span class="cap">RÉGLAGES</span></div>
-  <div id="bPow" class="abs ico tint on" title="Animation de la fumée : marche / arrêt"><img class="tint" data-src="icon_power.webp" alt=""><span class="cap">ANIM. <b id="powState">ON</b></span></div>
+  <div id="bPow" class="abs ico tint on" title="Layout : prune → bleu → vert (l'animation se règle dans Réglages)"><img class="tint" data-src="icon_power.webp" alt=""><span class="cap">LAYOUT <b id="powState">PRUNE</b></span></div>
 
   <div id="banks"></div>
   <div id="chords" class="abs"><div class="lab">Accord</div><div class="grid"></div></div>
@@ -146,7 +146,7 @@ body.bleu #fx{filter:sepia(.45) hue-rotate(160deg) saturate(1.9) brightness(1.05
   <div id="pSound" class="abs panel"><button class="x">✕</button><h2>Son</h2><div id="soundRows"></div></div>
   <div id="pPrefs" class="abs panel"><button class="x">✕</button><h2>Préférences</h2>
     <div class="row"><div class="lab">Thème</div><div class="seg" data-pref="theme"><div class="chip" data-val="prune">Prune</div><div class="chip" data-val="bleu">Bleu</div><div class="chip" data-val="vert">Vert</div></div></div>
-    <div class="row"><div class="lab">Animation</div><div class="seg" data-pref="visual"><div class="chip" data-val="anime">Animé</div><div class="chip" data-val="reduit">Réduit</div><div class="chip" data-val="statique">Statique</div></div></div>
+    <div class="row"><div class="lab">Anim.</div><div class="seg" data-pref="visual"><div class="chip" data-val="anime">Animé</div><div class="chip" data-val="reduit">Réduit</div><div class="chip" data-val="statique">Statique</div></div></div>
     <div class="row"><div class="lab">Taille</div><div class="seg" data-pref="zoom"><div class="chip" data-val="75">75 %</div><div class="chip" data-val="100">100 %</div><div class="chip" data-val="125">125 %</div><div class="chip" data-val="150">150 %</div></div></div>
     <div class="ver" id="ver"></div>
     <div id="licBox"></div>
@@ -273,7 +273,7 @@ function segment(parent, id, label, names) {
 function build() {
   // banques : pastilles de la maquette (repos / allumée) + libellé lisible
   const bimg = ["btn_keys.webp","btn_rhodes.webp","btn_keys.webp","btn_rhodes.webp","btn_risers.webp","btn_sub.webp"];
-  BANKS.forEach((b, i) => { const el = document.createElement("div"); el.className = "abs bank"; el.dataset.i = i; el.style.top = 84 + i * 60 + "px"; el.style.transform = "scale(.7)"; el.style.transformOrigin = "left top";
+  BANKS.forEach((b, i) => { const el = document.createElement("div"); el.className = "abs bank"; el.dataset.i = i; el.style.top = 106 + i * 52 + "px"; el.style.transform = "scale(.6)"; el.style.transformOrigin = "left top";
     el.innerHTML = `<img class="lo tint" src="${ASSET(bimg[i] === "btn_risers.webp" ? "btn_keys.webp" : bimg[i])}" alt=""><img class="hi tint" src="${ASSET("btn_risers.webp")}" alt=""><b>${b.toUpperCase()}</b>`;
     el.addEventListener("click", () => { selectBank(i, true); smokeAt(el, .9, 10); }); $("#banks").appendChild(el); });
   // accords
@@ -309,7 +309,8 @@ function build() {
   $("#pname").onclick = () => { fillList(); open("pList"); };
   $("#bEq").onclick = () => open("pSound"); $("#bGear").onclick = () => open("pPrefs");
   $$(".panel .x").forEach(b => b.onclick = () => open(""));
-  $("#bPow").onclick = () => setPref("visual", prefs.visual === "statique" ? "anime" : "statique");
+  const LAYOUTS = ["prune", "bleu", "vert"];
+  $("#bPow").onclick = () => setPref("theme", LAYOUTS[(LAYOUTS.indexOf(prefs.theme) + 1) % 3]);
   $$("#pPrefs .seg").forEach(s => s.querySelectorAll(".chip").forEach(c => c.onclick = () => setPref(s.dataset.pref, s.dataset.pref === "zoom" ? +c.dataset.val : c.dataset.val)));
   $("#ver").innerHTML = `Smoke ${VERSION} · Room Labs Audio<br>Molettes : glisser vers le haut ou le bas · Maj : réglage fin · double-clic : valeur par défaut<br>Jouer au clavier d'ordinateur : touches A à K · Z / X : octave · F2 : mesures d'animation`;
   $$("[data-src]").forEach(i => i.src = ASSET(i.dataset.src));
@@ -362,8 +363,8 @@ function applyPrefs() {
   Object.assign($("#ember").style, {left: TIP[0] + "px", top: TIP[1] + "px"});
   fx.setSprite(ASSET(T.smoke), th); if (fx !== fxSprite) fxSprite.setSprite(ASSET(T.smoke), th);
   $$("#pPrefs .seg").forEach(s => s.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", String(prefs[s.dataset.pref]) === c.dataset.val)));
-  $("#bPow").classList.toggle("on", prefs.visual !== "statique"); $("#bPow").classList.toggle("off", prefs.visual === "statique");
-  const ps = $("#powState"); if (ps) ps.textContent = prefs.visual === "statique" ? "OFF" : "ON";
+  $("#bPow").classList.add("on"); $("#bPow").classList.remove("off");
+  const ps = $("#powState"); if (ps) ps.textContent = th.toUpperCase();
   anim.wake("prefs");
 }
 
@@ -425,8 +426,8 @@ const fxSprite = (() => {
   function puff(vel) { if (prefs.visual === "statique") return; const n = prefs.visual === "reduit" ? 2 : 4; for (let i = 0; i < n; i++) add(26 + 34 * vel, 30 + 30 * vel, .35 + .45 * vel); }
   // grosse bouffée à la pointe du joint : 1 note = beaucoup de fumée, 2-3 notes et plus = énormément
   function burst(vel, notes) { if (prefs.visual === "statique") return;
-    const n = Math.round((prefs.visual === "reduit" ? 8 : 14) * Math.min(3.5, .8 + .55 * notes));
-    for (let i = 0; i < n; i++) add(50 + 60 * vel + 10 * Math.min(4, notes), 40 + 50 * vel + 8 * Math.min(4, notes), Math.min(1, .72 + .3 * vel)); }
+    const n = Math.round((prefs.visual === "reduit" ? 3 : 5) * Math.min(2.5, .8 + .4 * notes));   // 0.2.2 : bouffée plus discrète
+    for (let i = 0; i < n; i++) add(34 + 36 * vel + 6 * Math.min(4, notes), 30 + 30 * vel + 5 * Math.min(4, notes), Math.min(.8, .5 + .25 * vel)); }
   function step(dt, rate, t, amt) {
     acc += rate * dt; while (acc >= 1) { add(24 + 30 * Math.min(1, fbk.e), 28 + 22 * fbk.e, .25 + .45 * Math.min(1, fbk.e * 1.2)); acc -= 1; }
     const cap = amt < 1 ? 36 : amt > 1.6 ? 240 : amt > 1 ? 170 : 80; if (parts.length > cap) parts.splice(0, parts.length - cap);
@@ -657,8 +658,8 @@ const anim = (() => {
     const grow = 1 + Math.min(3, holdT * 0.75);
     // 0.2.2 : un joint allumé fume toujours — filet léger au repos (animation ON), panache quand on joue.
     // Sans fumée WebGL (certains logiciels hôtes), le panache du joint passe par les volutes en images.
-    const jointRate = k > 0 ? (10 + 10 * k) * grow * amt : Math.max(e > .03 ? 6 * e * amt : 0, 5 * amt);
-    if (fx !== tipSmoke) { fx.step(dt, rate, t, amt); tipSmoke.step(dt, jointRate, t, 1.5 * Math.min(2, 1 + holdT * .25)); }
+    const jointRate = k > 0 ? (4 + 4 * k) * grow * amt : Math.max(e > .03 ? 6 * e * amt : 0, 5 * amt);
+    if (fx !== tipSmoke) { fx.step(dt, rate, t, amt); tipSmoke.step(dt, jointRate, t, 1.1 * Math.min(1.5, 1 + holdT * .15)); }
     else fx.step(dt, Math.max(rate, jointRate), t, amt);
     perf.sample(performance.now() - t0, fx.count);
     const quiet = e < .004 && Math.abs(red - ti) < .004 && ti < .004 && !fx.busy() && !tipSmoke.busy() && performance.now() - fbk.at > 200;

@@ -1,0 +1,34 @@
+Room Labs Audio — Licence propriétaire
+© 2026 Room Labs Audio (Ghislain Paluku Bwamandege, alias DonMoja). Tous droits réservés.
+https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
+
+Ce dépôt contient le code source, les interfaces, les illustrations, les presets et les sons
+des plugins Room Labs Audio (Shake It, Smoke, Ma Petite Soupe Ouselem, Bruce Lay, 7Reverb,
+EQ7, L7/L701, Candy Shop, Windup Dogs, Kaleidoscope, Loopy, African Riddim, etc.).
+Ces plugins sont des produits commerciaux. Le fait que ce dépôt soit public ne vaut pas licence.
+
+1. CE QUI EST INTERDIT sans accord écrit de Room Labs Audio
+   a) Copier, redistribuer, revendre ou publier tout ou partie du code, des binaires,
+      des presets, des samples, des images ou des interfaces.
+   b) Reproduire les CONCEPTS DE DESIGN des plugins : l'idée visuelle et interactive propre à
+      chaque produit (ex. une basse pilotée par une danseuse animée, un instrument en forme de
+      joint qui fume au rythme des notes, une soupe / un bol de ramen dont les ingrédients sont
+      les sons, etc.), leur mise en scène, leurs personnages et leur charte graphique.
+   c) Reproduire les COMBINAISONS D'EFFETS SPÉCIFIQUES conçues par Room Labs Audio
+      (l'association et l'ordre précis de traitements, de macros et de réglages qui définissent
+      le son et l'identité d'un plugin ou d'un preset).
+   d) Utiliser les noms, logos (dont l'éprouvette Room Labs Audio) et marques de Room Labs Audio.
+
+2. CE QUI EST AUTORISÉ
+   L'inspiration générale reste libre : les techniques audio courantes (réverbération,
+   délai, filtres, compression, synthèse, etc.), les idées génériques et les bonnes pratiques
+   de développement ne sont pas réservées. Vous pouvez lire ce code pour apprendre.
+
+3. Les sons et samples inclus appartiennent à Room Labs Audio ; ils ne peuvent être utilisés
+   que dans le cadre d'une licence d'utilisation du plugin achetée sur roomlabsaudio.com.
+
+4. Composants tiers : JUCE (licence JUCE 8), stb_vorbis (domaine public / MIT) et autres
+   composants mentionnés dans chaque docs/LICENCE(S).txt, qui restent soumis à leur propre licence.
+   VST est une marque déposée de Steinberg Media Technologies GmbH.
+
+LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE. Contact : via https://roomlabsaudio.com

@@ -5,3 +5,9 @@ Tous les sons sont synthétisés par le moteur du plugin (aucun échantillon tie
 
 Ce logiciel utilise le framework JUCE (https://juce.com), selon la licence JUCE 8 choisie par Room Labs.
 VST est une marque déposée de Steinberg Media Technologies GmbH.
+
+— Licence Room Labs Audio —
+Logiciel commercial propriétaire. Il est interdit de copier les concepts de design de ce plugin
+(son idée visuelle, sa mise en scène, ses personnages) et ses combinaisons d’effets spécifiques.
+L’inspiration générale (techniques audio courantes) reste libre. Voir le fichier LICENSE du dépôt
+et https://roomlabsaudio.com.

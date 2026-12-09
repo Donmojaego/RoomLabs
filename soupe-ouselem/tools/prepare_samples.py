@@ -48,7 +48,7 @@ for k, ((mode, sachet), files) in enumerate(PLAN.items()):
         hz = yin(x); midi = int(round(69 + 12 * np.log2(hz / 440))) if hz else 60
         midi = max(36, min(96, midi))
         idx = len(meta); name = f"s{idx:02d}"
-        p = subprocess.run(["ffmpeg", "-v", "quiet", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, name + ".ogg")], input=x.astype(np.float32).tobytes())
+        p = subprocess.run(["ffmpeg", "-v", "quiet", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", "-fflags", "+bitexact", "-map_metadata", "-1", "-metadata", "artist=Room Labs Audio", "-metadata", "copyright=Room Labs Audio", "-metadata", "comment=RLA", os.path.join(OUT, name + ".ogg")], input=x.astype(np.float32).tobytes())
         assert p.returncode == 0
         meta.append({"id": idx, "file": name + ".ogg", "mode": mode, "sachet": sachet, "slot": j, "root": midi, "dur": round(len(x) / SR, 2), "source": f.split("/")[0]})
 json.dump(meta, open(os.path.join(OUT, "samples.json"), "w"), indent=0)

@@ -214,6 +214,8 @@ import re as _re
 _tab = (pathlib.Path(__file__).resolve().parent.parent / "source" / "engine" / "SampleTable.h").read_text(encoding="utf-8")
 SAMPLES = [(m.group(1), float(m.group(2))) for m in _re.finditer(r'\{ "([^"]+)", ([0-9.]+)f,', _tab)]
 SIDX = {n: i for i, (n, _) in enumerate(SAMPLES)}
+# anciens noms (« 808 01 », « Bass 01 ») -> index : les samples ont été renommés en 0.4.1
+SIDX.update({f"808 {i + 1:02d}": i for i in range(37)}); SIDX.update({f"Bass {i + 1:02d}": 37 + i for i in range(10)})
 smp = [
     # nom du preset, sample, glide, drive, harm, tone, release
     ("Échantillon Rond", "808 01", 90, 0.0, 0.0, 18000, 160), ("Grosse Caisse Longue", "808 24", 120, 0.0, 0.0, 18000, 220),
@@ -291,6 +293,13 @@ for n, r, d, t in [("Pluck Booty", 38, 2.2, 7000), ("Basse Hanches", 40, 1.8, 90
 for x in presets[_o:]:
     x["params"]["output"] = round(x["params"]["output"] - 3.0, 1)
 assert len(presets) == 195, len(presets)
+
+# ---------------------------------------------------------------- v0.4.1 : un preset par sample, nommé comme le sample (mode SAMPLE = liste de presets)
+for idx, (sname, root) in enumerate(SAMPLES):
+    rt = int(round(root))
+    presets.append(p(sname, SECTIONS[5], "Sample", rt + 12 if rt < 30 else rt, sample=idx, sustain=1.0, decay=8.0, punch=0.0,
+                     drive=0.0, harm=0.0, tone=18000.0, glide=100.0, release=200.0, attack=0.5, output=-9.0))
+assert len(presets) == 242, len(presets)
 import collections as _c; _d = [k for k, v in _c.Counter(x["name"] for x in presets).items() if v > 1]; assert not _d, _d
 
 out = pathlib.Path(__file__).resolve().parent.parent / "presets" / "factory.json"
