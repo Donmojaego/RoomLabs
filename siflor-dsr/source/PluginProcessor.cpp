@@ -12,6 +12,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     l.add (std::make_unique<APF> (PID { "focus", 1 }, "Focus", skew (2000.f, 16000.f, 6500.f), 6500.f, juce::AudioParameterFloatAttributes().withLabel ("Hz")));
     l.add (std::make_unique<APC> (PID { "mode", 1 }, "Mode", juce::StringArray { "Split", "Wide", "Spectral" }, 0));
     l.add (std::make_unique<APB> (PID { "delta", 1 }, "Delta", false));
+    l.add (std::make_unique<APB> (PID { "hq", 1 }, "Aigle Royal (haute precision)", false));
     return l;
 }
 
@@ -21,7 +22,7 @@ SiflorProcessor::SiflorProcessor()
 {
     license.start();
     pThr = state.getRawParameterValue ("threshold"); pRange = state.getRawParameterValue ("range"); pFocus = state.getRawParameterValue ("focus");
-    pMode = state.getRawParameterValue ("mode"); pDelta = state.getRawParameterValue ("delta");
+    pMode = state.getRawParameterValue ("mode"); pDelta = state.getRawParameterValue ("delta"); pHq = state.getRawParameterValue ("hq");
 }
 
 bool SiflorProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -35,6 +36,7 @@ bool SiflorProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 void SiflorProcessor::prepareToPlay (double sr, int block)
 {
     engine.prepare (sr, block);
+    latHq = pHq->load() > .5f; setLatencySamples (sf::Engine::latencyFor (latHq));
     for (auto& s : scratch) s.assign ((size_t) juce::jmax (1, block), 0.f);
 }
 
@@ -44,6 +46,8 @@ void SiflorProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffe
     const int nIn = getTotalNumInputChannels(), nOut = getTotalNumOutputChannels(), n = b.getNumSamples();
     sf::Params q; q.thresholdDb = pThr->load (std::memory_order_relaxed); q.rangeDb = pRange->load (std::memory_order_relaxed);
     q.focusHz = pFocus->load (std::memory_order_relaxed); q.mode = (int) pMode->load (std::memory_order_relaxed); q.delta = pDelta->load (std::memory_order_relaxed) > .5f;
+    q.hq = pHq->load (std::memory_order_relaxed) > .5f;
+    if (q.hq != latHq) { latHq = q.hq; setLatencySamples (sf::Engine::latencyFor (latHq)); engine.reset(); }   // l'hôte recompense la latence (2048 éch.)
     engine.setParams (q);
     const int chunk = (int) scratch[0].size();
     for (int o = 0; o < n; o += chunk)

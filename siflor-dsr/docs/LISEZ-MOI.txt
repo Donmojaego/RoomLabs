@@ -17,6 +17,9 @@ AFFICHAGES : PEAK (spectre et pics détectés), WAVE (forme d'onde, enveloppe de
 2 LIGNES (spectres entrée / sortie : l'écart rouge = l'atténuation).
 TÉMOINS : l'oiseau ouvre le bec et s'illumine quand la réduction commence ; le sifflet passe au vert
 (légère), à l'ambre (modérée) puis au rouge (forte), avec la valeur en dB.
-LAYOUT : Martin-pêcheur, Canari, Volière — changer de layout ne modifie aucun réglage audio.
+OISEAU : Martin-pêcheur, Canari, Volière (apparences, traitement standard, aucune latence).
+AIGLE ROYAL : mode HAUTE PRÉCISION (CPU élevé). Analyse spectrale fine (2048 points, recouvrement 8×),
+  atténuation sélective des composantes sifflantes, voyelles protégées. Latence 2048 échantillons
+  (43 ms à 48 kHz), annoncée à l'hôte qui la compense. Le mode est enregistré avec le projet.
 
-Aucune latence. Mono et stéréo (détection liée). 20 presets d'usine.
+Aucune latence (sauf Aigle royal). Mono et stéréo (détection liée). 20 presets d'usine.

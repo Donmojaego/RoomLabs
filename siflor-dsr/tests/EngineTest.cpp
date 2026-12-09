@@ -97,6 +97,27 @@ int main (int argc, char** argv)
         const double f = e.meter.suggestHz.load();
         ok (f > 6800 && f < 9400 && e.meter.suggestConf.load() > 50, "AUTO : zone sifflante trouvée à " + f1 (f) + " Hz (attendu ≈ 8 kHz)");
     }
+    // 9) AIGLE ROYAL (haute précision) : latence annoncée exacte, reconstruction parfaite au repos, sifflante réduite, voyelle intacte, Delta cohérent
+    {
+        const int M = 48128;
+        Engine e; e.prepare (sr, 512); Params p; p.hq = true; p.thresholdDb = 0; e.setParams (p); e.reset();
+        std::mt19937 rng (3); std::normal_distribution<float> nd (0, 0.1f); std::vector<float> x ((size_t) M); for (auto& v : x) v = nd (rng);
+        auto y = render (e, x, 256); const int L = Engine::latencyFor (true); double d = 0;
+        for (int i = L; i < M; ++i) d = std::max (d, (double) std::abs (y[(size_t) i] - x[(size_t) (i - L)]));
+        ok (d < 1e-5, "AIGLE ROYAL au repos : sortie = entrée retardée de " + std::to_string (L) + " échantillons (latence annoncée à l'hôte), écart " + f1 (db (d)) + " dB");
+        for (int md = 0; md < 3; ++md)
+        {
+            Engine a; a.prepare (sr, 512); Params q; q.hq = true; q.mode = md; a.setParams (q); a.reset();
+            auto s = tone (6500, 0.5, M); auto o = render (a, s, 256); const double red = db (rmsTail (s, M / 2)) - db (rmsTail (o, M / 2));
+            Engine v; v.prepare (sr, 512); v.setParams (q); v.reset(); auto w = tone (300, 0.5, M); auto ow = render (v, w, 256);
+            const double keep = db (rmsTail (w, M / 2)) - db (rmsTail (ow, M / 2));
+            ok (red > 6.0 && red < 9.0 && std::abs (keep) < 0.1, std::string ("AIGLE ROYAL ") + modes[md] + " : sifflante réduite de " + f1 (red) + " dB, voyelle 300 Hz " + f1 (-keep) + " dB");
+        }
+        Engine a, b; a.prepare (sr, 512); b.prepare (sr, 512); Params q; q.hq = true; a.setParams (q); q.delta = true; b.setParams (q); a.reset(); b.reset();
+        auto s = tone (7000, 0.5, M); auto ya = render (a, s, 256), yb = render (b, s, 256); double dd = 0;
+        for (int i = L; i < M; ++i) dd = std::max (dd, (double) std::abs (ya[(size_t) i] + yb[(size_t) i] - s[(size_t) (i - L)]));
+        ok (dd < 1e-5, "AIGLE ROYAL : sortie + delta = entrée retardée");
+    }
     // 8) presets : réglages dans les plages des paramètres
     {
         bool good = true; for (auto& pr : kPresets) if (pr.thr < -60 || pr.thr > 0 || pr.range < 0 || pr.range > 24 || pr.focus < 2000 || pr.focus > 16000 || pr.mode < 0 || pr.mode > 2) good = false;

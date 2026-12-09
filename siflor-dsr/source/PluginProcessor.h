@@ -34,7 +34,7 @@ public:
     juce::var ui;                              // layout choisi pour ce projet
 private:
     std::vector<float> scratch[2];
-    std::atomic<float>* pThr {}, * pRange {}, * pFocus {}, * pMode {}, * pDelta {};   // pointeurs mis en cache
+    std::atomic<float>* pThr {}, * pRange {}, * pFocus {}, * pMode {}, * pDelta {}, * pHq {}; bool latHq = false;   // pointeurs mis en cache
     bool licOk = true;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SiflorProcessor)
 };

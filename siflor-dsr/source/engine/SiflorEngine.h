@@ -10,6 +10,7 @@
 
 namespace sf
 {
+constexpr int kHqN = 2048, kHqHop = 256, kHqBins = kHqN / 2 + 1;
 constexpr int kSpecBands = 6, kScanBands = 12, kRing = 8192, kHist = 512;
 
 struct Svf   // filtre d'état TPT (Zavalishin / Simper) : passe-bande à gain unité au centre
@@ -35,6 +36,7 @@ struct Params
     float thresholdDb = -30.f, rangeDb = 8.f, focusHz = 6500.f;
     int mode = 0;             // 0 Split, 1 Wide, 2 Spectral
     bool delta = false;
+    bool hq = false;          // Aigle royal : analyse STFT haute précision (latence kHqN échantillons)
 };
 
 struct Meter   // télémétrie lue par l'interface (fil UI), écrite par le fil audio sans verrou
@@ -57,8 +59,17 @@ public:
     void scanReset() { scanClear = true; }
     Meter meter;
 
+    static constexpr int latencyFor (bool hq) { return hq ? kHqN : 0; }
+
 private:
     void updateFilters();
+    void hqSample (float* x, float* y, int nc, float& grShown);
+    void hqFrame (int nc);
+    void fft (float* re, float* im, bool inverse);
+    // --- Aigle royal : STFT 2048 points, recouvrement 8× (pas de 256), atténuation par composante
+    std::vector<float> hqIn[2], hqOut[2], hqWin, hqRe[2], hqIm[2], hqGr, hqLvl, hqW, cosT, sinT; std::vector<int> bitrev;
+    int hqPos = 0, hqCount = 0; float hqGrMax = 0, hqAtk = 0, hqRel = 0, hqScale = 1;
+
     float sr = 48000.f;
     Params cur, next;
     float lastFocus = -1.f;
