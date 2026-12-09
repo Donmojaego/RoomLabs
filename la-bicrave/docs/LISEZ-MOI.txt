@@ -1,0 +1,22 @@
+LA BICRAVE — instrument virtuel — Room Labs Audio
+https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
+
+Le coffre ouvert d'une voiture est l'interface. Chaque famille de sons a sa voiture et son décor :
+WEED (Hangar) : pads aériens, nappes, synthés planants, arpèges doux.
+HASHISH (Garage Lowrider) : contrebasse, saxos, cuivres, cordes, violon, flûtes, sitar, percussions « air bouca ».
+PILLS (Sous le pont) : saws, supersaws, saw + sinus / triangle, leads saturés, plucks, arpèges de plucks.
+CRACK (Parking souterrain) : textures modulées, sons qui se déforment, stutter, échos, séquences.
+COCAÏNE (Port de nuit) : leads, pianos, guitares très réverbérés, vibraphone, kalimba, xylophone.
+Choisir un preset d'une autre famille change automatiquement le décor (aucun son n'est joué par ce changement).
+
+FAÇADE : TUNE, CUTOFF, RESO, ENV, DRIVE ; BANK pour passer d'une famille à l'autre ; ARP (arpégiateur synchronisé).
+PIÈCE (réverbe) : tirez les 4 coins du carré. Grand = grande pièce, haut et étroit = queue plus longue,
+forme irrégulière = plus diffuse, centre bas = plus sombre. Double-clic : carré d'origine. Les arêtes ne peuvent pas se croiser.
+SEMI (delay) : synchronisé ou libre, ping-pong, feedback borné.
+DÉTAIL (stutter) : TENIR (temporaire) ou VERROU (continu), taille synchronisée au tempo.
+AVANCÉ : 5 oscillateurs par voix (saw, sinus, triangle, pulse, onde modulée : niveau, octave, accordage, pan, phase),
+corde pincée, souffle, ADSR, master, arpège, réglages fins des effets.
+Ordre des effets : DÉTAIL → SEMI → PIÈCE.
+
+Les sachets et substances sont des accessoires fictifs de décor. 60 presets d'usine (12 par famille).
+Version 0.1 : sons entièrement synthétisés ; les instruments acoustiques seront complétés par des multi-samples.
