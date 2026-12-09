@@ -647,12 +647,15 @@ const anim = (() => {
     const hq = Math.round(Math.min(1, red * .8 + e * .3) * 50) / 50; if (hq !== hazeQ) { hazeQ = hq; haze.style.opacity = hq; }
     // fumée : densité avec le niveau, s'arrête à la relâche (les volutes finissent de monter)
     const rate = fbk.k > 0 ? (3 + 16 * e) * amt : (e > .03 ? 3 * e * amt : 0);   // (volutes en images seulement)
-    fx.step(dt, rate, t, amt);
     // fumée du joint : beaucoup quand on joue, encore plus avec plusieurs notes (débit proportionnel aux notes tenues)
     const k = Math.min(6, fbk.k || 0);
     holdT = k > 0 ? holdT + dt : 0;   // 0.2 : plus la note est tenue, plus le panache du joint s'épaissit (jusqu'à ×4 en ~4 s)
     const grow = 1 + Math.min(3, holdT * 0.75);
-    if (fx !== tipSmoke) tipSmoke.step(dt, k > 0 ? (10 + 10 * k) * grow * amt : (e > .03 ? 6 * e * amt : 0), t, 1.5 * Math.min(2, 1 + holdT * .25));
+    // 0.2.2 : un joint allumé fume toujours — filet léger au repos (animation ON), panache quand on joue.
+    // Sans fumée WebGL (certains logiciels hôtes), le panache du joint passe par les volutes en images.
+    const jointRate = k > 0 ? (10 + 10 * k) * grow * amt : Math.max(e > .03 ? 6 * e * amt : 0, 5 * amt);
+    if (fx !== tipSmoke) { fx.step(dt, rate, t, amt); tipSmoke.step(dt, jointRate, t, 1.5 * Math.min(2, 1 + holdT * .25)); }
+    else fx.step(dt, Math.max(rate, jointRate), t, amt);
     perf.sample(performance.now() - t0, fx.count);
     const quiet = e < .004 && Math.abs(red - ti) < .004 && ti < .004 && !fx.busy() && !tipSmoke.busy() && performance.now() - fbk.at > 200;
     if ((quiet && t - idle > 1000) || document.hidden) { running = false; perf.idle(); return; }

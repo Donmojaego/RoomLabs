@@ -608,6 +608,23 @@ const scene = (() => {
     ctx.restore(); ctx.globalAlpha = 1;
     // accent lumineux à l'attaque
     if (s.y > .2) { ctx.globalAlpha = Math.min(.5, s.y * .4) * reduce; ctx.drawImage(glow, CX - 90, footY - 30, 180, 60); ctx.globalAlpha = 1; }
+    // 0.4.1 — EFFETS dans l'animation : STRING / TANGA / SHORTY apparaissent dans le cercle dès que l'effet est réglé,
+    // taille selon le réglage (5 images, très petit → très grand) et rebond sur les attaques
+    if (!draw.fx) { draw.fx = {}; for (const n of ["string", "tanga", "shorty"]) for (let i = 0; i < 5; i++) { const im = new Image(); im.src = `assets/fx_${n}_${i}.webp`; draw.fx[n + i] = im; } }
+    const FXS = [["fxString", "string", -1, "STRING"], ["fxTanga", "tanga", 0, "TANGA"], ["fxShorty", "shorty", 1, "SHORTY"]];
+    for (const [id, n, side, lab] of FXS) {
+      const v = P[id] || 0; if (v < .01) continue;
+      const im = draw.fx[n + Math.min(4, Math.floor(v * 5))]; if (!im.complete || !im.naturalWidth) continue;
+      const bump = 1 + Math.min(.18, s.y * .14) * reduce, w = (62 + 58 * v) * bump, h = w * im.naturalHeight / im.naturalWidth;
+      const POS = {string: [-138, 62], tanga: [-138, -78], shorty: [138, 62]};
+      const cx = CX + POS[n][0], cy = CY + POS[n][1] - Math.sin(t * .004 + side) * 3 * s.energy * reduce;
+      ctx.save(); ctx.globalAlpha = .35 + .65 * Math.min(1, v * 1.6);
+      ctx.shadowColor = acc; ctx.shadowBlur = 6 + 18 * Math.min(1, s.energy + v * .5);
+      const r = 10; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, r); ctx.fillStyle = "#000"; ctx.fill(); ctx.clip();
+      ctx.shadowBlur = 0; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); ctx.restore();
+      ctx.save(); ctx.globalAlpha = .9; ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 10); ctx.stroke();
+      ctx.fillStyle = acc; ctx.font = "800 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(lab + " " + Math.round(v * 100) + " %", cx, cy + h / 2 + 15); ctx.restore();
+    }
     // vignettes « Danse » + vumètre (DOM, peu coûteux)
     if (s.pose !== draw.lastPose) { draw.lastPose = s.pose; (window.__poseLog = window.__poseLog || []).push(s.pose); }
     $("#meterFill").style.width = Math.round(Math.min(1, Math.sqrt(motion.l)) * 100) + "%";
