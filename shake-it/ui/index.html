@@ -23,6 +23,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg0);color:var
 /* --- barre du haut */
 #top{left:12px;top:10px;width:976px;height:62px}
 #wordmark{position:absolute;left:18px;top:6px;height:50px}
+#rlBrand{position:absolute;display:flex;align-items:center;gap:7px;font:700 12px/1.15 system-ui,"Segoe UI",sans-serif;letter-spacing:.16em;color:var(--muted);opacity:.85;pointer-events:none;z-index:5}
+#rlBrand i{display:block;width:16px;height:27px;background:var(--acc);-webkit-mask:url(assets/rl_tube.webp) center/contain no-repeat;mask:url(assets/rl_tube.webp) center/contain no-repeat}
+#left #rlBrand{left:0;right:0;bottom:12px;justify-content:center}
 #browser{position:absolute;left:250px;top:12px;width:470px;height:38px;display:flex;align-items:center;gap:6px}
 .btn{background:linear-gradient(180deg,#2c241e,#1a1512);border:1px solid var(--line);color:var(--txt);border-radius:8px;
   height:30px;min-width:30px;padding:0 10px;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center}
@@ -137,6 +140,7 @@ select.btn{appearance:none;-webkit-appearance:none;padding:0 8px}
     <div class="label" id="setLbl" style="position:absolute;left:18px;top:92px">Réglages</div>
     <div id="smpBar"><button class="btn" id="smpPrev" title="Sample précédent">◀</button><span id="smpName" title="Clic : liste des samples"></span><button class="btn" id="smpNext" title="Sample suivant">▶</button></div>
     <div id="knobs"></div>
+    <div id="rlBrand" title="Room Labs Audio"><i></i><span>ROOM LABS AUDIO</span></div>
   </div>
 
   <div id="center"><canvas id="scene" width="500" height="470"></canvas></div>

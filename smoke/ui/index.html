@@ -19,6 +19,9 @@ body.vert #bg,body.vert .tint{filter:hue-rotate(112deg) saturate(.8)}
 
 /* barre du haut */
 #logo{left:20px;top:8px;height:62px}
+#rlBrand{position:absolute;display:flex;align-items:center;gap:7px;font:700 12px/1.15 system-ui,"Segoe UI",sans-serif;letter-spacing:.16em;color:var(--acc2);opacity:.85;pointer-events:none;z-index:5}
+#rlBrand i{display:block;width:16px;height:27px;background:var(--acc);-webkit-mask:url(assets/rl_tube.webp) center/contain no-repeat;mask:url(assets/rl_tube.webp) center/contain no-repeat}
+#rlBrand{left:30px;top:68px}
 #lockup{left:22px;top:612px;height:0}
 #nav{left:300px;top:14px;width:400px;height:52px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.25));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center}
 #nav button{width:46px;height:46px;margin:0 3px;border:0;border-radius:50%;background:transparent;color:var(--acc2);font-size:20px;cursor:pointer;transition:background .15s}
@@ -124,6 +127,7 @@ body.bleu #fx{filter:sepia(.45) hue-rotate(160deg) saturate(1.9) brightness(1.05
   <div id="haze" class="abs"></div>
   <div id="eyes" class="abs"><img id="eyesN" alt=""><img id="eyesOpen" alt=""><img id="eyesRed" alt=""></div>
   <img id="joint" class="abs" alt="">
+  <div id="rlBrand" title="Room Labs Audio"><i></i><span>ROOM LABS AUDIO</span></div>
   <canvas id="smoke" class="abs"></canvas>
   <canvas id="fx" class="abs"></canvas>
   <div id="ember" class="abs"></div>
