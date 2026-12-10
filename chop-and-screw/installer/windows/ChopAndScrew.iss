@@ -27,10 +27,10 @@ WizardStyle=modern
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Files]
-Source: "{#BuildDir}\VST3\Chop & Screw.vst3\*"; DestDir: "{commoncf64}\VST3\Chop & Screw.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#BuildDir}\Standalone\Chop & Screw.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\VST3\ChopAndScrew.vst3\*"; DestDir: "{commoncf64}\VST3\ChopAndScrew.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BuildDir}\Standalone\ChopAndScrew.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\third-party\stretch\LICENSE.txt"; DestDir: "{app}\Licences"; DestName: "Signalsmith-Stretch-MIT.txt"; Flags: ignoreversion
 Source: "..\..\third-party\linear\LICENSE.txt"; DestDir: "{app}\Licences"; DestName: "Signalsmith-Linear-MIT.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Chop and Screw"; Filename: "{app}\Chop & Screw.exe"
+Name: "{group}\Chop and Screw"; Filename: "{app}\ChopAndScrew.exe"

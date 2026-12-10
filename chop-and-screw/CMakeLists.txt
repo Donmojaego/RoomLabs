@@ -35,7 +35,7 @@ endif()
 juce_add_plugin(ChopAndScrew
   COMPANY_NAME "Room Labs Audio" COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
   BUNDLE_ID com.roomlabsaudio.chopandscrew
-  PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE CsRw PRODUCT_NAME "Chop & Screw"
+  PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE CsRw PLUGIN_NAME "Chop & Screw" PRODUCT_NAME "ChopAndScrew"
   AU_MAIN_TYPE kAudioUnitType_Effect
   FORMATS ${formats} NEEDS_WEB_BROWSER TRUE ${webview_options})
 juce_add_binary_data(ChopAssets SOURCES

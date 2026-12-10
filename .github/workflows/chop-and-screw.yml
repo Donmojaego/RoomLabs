@@ -39,7 +39,7 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv
           $exe = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
-          $vst = (Resolve-Path 'build/ChopAndScrew_artefacts/Release/VST3/Chop & Screw.vst3').Path
+          $vst = (Resolve-Path 'build/ChopAndScrew_artefacts/Release/VST3/ChopAndScrew.vst3').Path
           $log = Join-Path $PWD 'build/pluginval-Windows.txt'
           $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
           Get-Content $log
@@ -82,8 +82,8 @@ jobs:
           release=build/ChopAndScrew_artefacts/Release
           components="$HOME/Library/Audio/Plug-Ins/Components"
           mkdir -p "$components"
-          cp -R "$release/AU/Chop & Screw.component" "$components/"
-          component="$components/Chop & Screw.component"
+          cp -R "$release/AU/ChopAndScrew.component" "$components/"
+          component="$components/ChopAndScrew.component"
           codesign --force --deep --sign - "$component"
           codesign --verify --deep --strict "$component"
           plist="$component/Contents/Info.plist"
@@ -103,8 +103,8 @@ jobs:
             if ! grep -qi "didn't find the component" build/auval.txt; then break; fi
           done
           test "$valid" -eq 1
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/Chop & Screw.component" 2>&1 | tee build/pluginval-AU.txt
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/Chop & Screw.vst3" 2>&1 | tee build/pluginval-VST3.txt
+          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/ChopAndScrew.component" 2>&1 | tee build/pluginval-AU.txt
+          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/ChopAndScrew.vst3" 2>&1 | tee build/pluginval-VST3.txt
       - name: Installeur macOS
         run: |
           version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')

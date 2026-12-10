@@ -7,10 +7,10 @@ work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 pkg="$work/root"
 mkdir -p "$pkg/Library/Audio/Plug-Ins/"{VST3,Components} "$pkg/Applications" "$work/dmg" "$work/resources"
-cp -R "$release/VST3/Chop & Screw.vst3" "$pkg/Library/Audio/Plug-Ins/VST3/"
-cp -R "$release/AU/Chop & Screw.component" "$pkg/Library/Audio/Plug-Ins/Components/"
-cp -R "$release/Standalone/Chop & Screw.app" "$pkg/Applications/"
-for binary in "$pkg/Library/Audio/Plug-Ins/VST3/Chop & Screw.vst3" "$pkg/Library/Audio/Plug-Ins/Components/Chop & Screw.component" "$pkg/Applications/Chop & Screw.app"; do
+cp -R "$release/VST3/ChopAndScrew.vst3" "$pkg/Library/Audio/Plug-Ins/VST3/"
+cp -R "$release/AU/ChopAndScrew.component" "$pkg/Library/Audio/Plug-Ins/Components/"
+cp -R "$release/Standalone/ChopAndScrew.app" "$pkg/Applications/"
+for binary in "$pkg/Library/Audio/Plug-Ins/VST3/ChopAndScrew.vst3" "$pkg/Library/Audio/Plug-Ins/Components/ChopAndScrew.component" "$pkg/Applications/ChopAndScrew.app"; do
   codesign --force --deep --sign - "$binary"
 done
 cp "$root/docs/LICENCE.txt" "$work/resources/"
