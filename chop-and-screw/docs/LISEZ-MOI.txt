@@ -1,0 +1,11 @@
+Chop & Screw · Room Labs Audio
+
+Insère le plugin sur une piste audio mono ou stéréo. Règle Hauteur pour
+transposer la voix et Formant pour modifier la couleur vocale. Ajuste le
+mixage et la sortie selon le niveau du signal.
+
+Pour changer la durée d’un fichier, ouvre Exporter un WAV, désactive
+Garder la durée et choisis le ratio souhaité. Le résultat est écrit en
+WAV 24 bits à la fréquence du fichier source.
+
+https://roomlabsaudio.com/plugins

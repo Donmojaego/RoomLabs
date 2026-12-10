@@ -1,0 +1,158 @@
+name: Chop & Screw
+
+on:
+  push:
+    paths: ['chop-and-screw/**', 'common/licensing/**', '.github/workflows/chop-and-screw.yml']
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        description: Créer un brouillon de release si toutes les validations réussissent
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: chop-and-screw
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDK WebView2
+        shell: pwsh
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.3485.44 -OutputDirectory nuget -NonInteractive
+      - name: Compilation
+        shell: pwsh
+        run: |
+          cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$PWD/nuget"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --config Release --target ChopAndScrew_VST3 ChopAndScrew_Standalone ChopEngineTest --parallel 2
+      - name: Tests DSP
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Validation VST3
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          $exe = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $vst = (Resolve-Path 'build/ChopAndScrew_artefacts/Release/VST3/Chop & Screw.vst3').Path
+          $log = Join-Path $PWD 'build/pluginval-Windows.txt'
+          $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          Get-Content $log
+          if ($result.ExitCode) { exit $result.ExitCode }
+      - name: Installeur Windows
+        shell: pwsh
+        run: |
+          $v = (Select-String CMakeLists.txt -Pattern 'VERSION ([0-9.]+) LANGUAGES').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$v" installer/windows/ChopAndScrew.iss
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Chop-and-Screw-Windows
+          path: |
+            chop-and-screw/installer/windows/output/*.exe
+            chop-and-screw/build/RAPPORT-TESTS.md
+            chop-and-screw/build/pluginval-Windows.txt*
+  macos:
+    runs-on: macos-15
+    defaults:
+      run:
+        shell: bash
+        working-directory: chop-and-screw
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilation universelle
+        run: |
+          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build --config Release --target ChopAndScrew_VST3 ChopAndScrew_AU ChopAndScrew_Standalone ChopEngineTest --parallel 2 -- -quiet
+      - name: Tests DSP
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Validation AU et VST3
+        run: |
+          curl -fLsS https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip -o pv.zip
+          unzip -q pv.zip -d pv
+          pv="$(find pv -type f -name pluginval -print -quit)"
+          test -x "$pv"
+          release=build/ChopAndScrew_artefacts/Release
+          components="$HOME/Library/Audio/Plug-Ins/Components"
+          mkdir -p "$components"
+          cp -R "$release/AU/Chop & Screw.component" "$components/"
+          component="$components/Chop & Screw.component"
+          codesign --force --deep --sign - "$component"
+          codesign --verify --deep --strict "$component"
+          plist="$component/Contents/Info.plist"
+          type=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:type' "$plist")
+          subtype=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:subtype' "$plist")
+          manufacturer=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:manufacturer' "$plist")
+          printf 'Audio Unit : %s %s %s\n' "$type" "$subtype" "$manufacturer"
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$component" || true
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          valid=0
+          for attempt in 1 2 3 4 5; do
+            sleep 3
+            if auval -v "$type" "$subtype" "$manufacturer" 2>&1 | tee build/auval.txt; then
+              valid=1
+              break
+            fi
+            if ! grep -qi "didn't find the component" build/auval.txt; then break; fi
+          done
+          test "$valid" -eq 1
+          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/Chop & Screw.component" 2>&1 | tee build/pluginval-AU.txt
+          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/Chop & Screw.vst3" 2>&1 | tee build/pluginval-VST3.txt
+      - name: Installeur macOS
+        run: |
+          version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
+          bash installer/macos/build_dmg.sh "$version" build/ChopAndScrew_artefacts/Release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Chop-and-Screw-macOS
+          path: |
+            chop-and-screw/Chop-and-Screw-macOS-*.dmg
+            chop-and-screw/build/RAPPORT-TESTS.md
+            chop-and-screw/build/auval.txt
+            chop-and-screw/build/pluginval-*.txt
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.draft_release)
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: chop-and-screw/livraison
+      - name: Mettre à disposition les builds validés
+        shell: bash
+        working-directory: chop-and-screw
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
+          test -n "$version"
+          mapfile -t assets < <(find livraison -type f \( -name '*.exe' -o -name '*.dmg' \))
+          test "${#assets[@]}" -eq 2
+          for platform in Windows macOS; do
+            report=$(find "livraison/Chop-and-Screw-$platform" -type f -name RAPPORT-TESTS.md -print -quit)
+            cp "$report" "livraison/RAPPORT-TESTS-$platform.md"
+            assets+=("livraison/RAPPORT-TESTS-$platform.md")
+          done
+          tag="chop-and-screw-v$version-build-$RUN_NUMBER"
+          notes="Version à tester dans le DAW. Windows x64 (VST3 et autonome) et macOS universel (AU, VST3 et autonome). Sources au commit $GITHUB_SHA. [Exécution et validations](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" --clobber "${assets[@]}"
+          else
+            flags=(--prerelease)
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then flags+=(--draft); fi
+            gh release create "$tag" --target "$GITHUB_SHA" "${flags[@]}" \
+              --title "Chop & Screw $version · compilation $RUN_NUMBER" --notes "$notes" "${assets[@]}"
+          fi

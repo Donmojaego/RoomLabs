@@ -188,3 +188,5 @@ Le suivi détaillé de chaque plugin se trouve dans les docs du projet Claude «
 Pour les plugins traités dans Codex, mettre à jour ce dépôt avec les sources, les ressources nécessaires au build et le workflow de validation.
 
 Sur main, publier automatiquement une préversion GitHub après chaque compilation de livraison validée déclenchée par une mise à jour des sources. Joindre les installeurs et les rapports au commit compilé, puis mettre le lien de release dans le chat « Compilation » lorsque ce chat est accessible.
+
+Assembler chaque interface d’après la référence visuelle propre au plugin et à sa variante. Vérifier le cadrage, les proportions, le calage des calques et la correspondance entre les commandes visibles et leurs paramètres. Examiner un rendu de chaque variante au format du plugin avant le build. Pour un élément mobile, contrôler aussi sa position au repos et ses limites de mouvement. Conserver les visuels Room Labs fournis et retoucher les éléments qui nécessitent un ajustement.
