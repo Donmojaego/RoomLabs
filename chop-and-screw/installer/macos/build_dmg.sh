@@ -31,4 +31,10 @@ cat > "$work/distribution.xml" <<XML
 </installer-gui-script>
 XML
 productbuild --distribution "$work/distribution.xml" --resources "$work/resources" --package-path "$work" "$work/dmg/Installer Chop and Screw.pkg"
-hdiutil create -volname "Chop & Screw $version" -srcfolder "$work/dmg" -ov -format UDZO "$root/Chop-and-Screw-macOS-$version.dmg"
+payload_kib=$(du -sk "$work/dmg" | awk '{print $1}')
+image_mib=$(( (payload_kib + 1023) / 1024 + 64 ))
+image="$root/Chop-and-Screw-macOS-$version.dmg"
+df -h "$work" "$root"
+hdiutil create -volname "Chop & Screw $version" -fs HFS+ -size "${image_mib}m" \
+  -srcfolder "$work/dmg" -ov -format UDZO "$image"
+hdiutil verify "$image"
