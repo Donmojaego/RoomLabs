@@ -64,6 +64,7 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: zigzag
     steps:
       - uses: actions/checkout@v4
       - name: Compilation universelle
@@ -113,6 +114,7 @@ jobs:
           path: zigzag/livraison
       - name: Mettre à disposition les builds validés
         shell: bash
+        working-directory: zigzag
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
