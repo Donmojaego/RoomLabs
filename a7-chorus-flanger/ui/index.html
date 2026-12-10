@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>A7 CHORUS / FLANGER — Room Labs Audio / ToonToy</title>
+<style>
+:root{--txt:#192a23;--c1:#67ffd2;--c2:#ffbd4f}
+body.C{--txt:#dbeaff;--c1:#41cfff;--c2:#ac80ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#d9d4cb;font-family:system-ui,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+#app{position:absolute;left:0;top:0;width:720px;height:720px;transform-origin:0 0}
+.lay{position:absolute;left:0;top:0;width:720px;height:720px;pointer-events:none}
+#beams{position:absolute;left:0;top:0;width:720px;height:720px}
+.abs{position:absolute}
+.lbl{position:absolute;transform:translateX(-50%);font:800 15px/1 system-ui,sans-serif;letter-spacing:.04em;color:var(--txt);white-space:nowrap;pointer-events:none;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+body.C .lbl{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.knob{position:absolute;touch-action:none;cursor:ns-resize;border-radius:50%}
+.knob img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.knob:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.tip{position:absolute;transform:translate(-50%,0);padding:3px 7px;border-radius:6px;background:rgba(10,14,16,.88);color:#fff;font:700 12px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+.tip.show{opacity:1}
+.btn{position:absolute;cursor:pointer;background-size:contain;background-repeat:no-repeat;background-position:center}
+.btn:focus-visible{outline:2px solid var(--c1);outline-offset:-6px;border-radius:30%}
+.btn .bl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 13px/1 system-ui,sans-serif;letter-spacing:.04em;color:#f3f0ea;pointer-events:none;white-space:nowrap}
+/* skin A : sélecteur à levier */
+#lever{position:absolute;left:0;top:0;width:144px;height:144px;transform-origin:51.4% 55.7%;transition:transform .22s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
+.mz{position:absolute;cursor:pointer;border-radius:8px}
+.mz:hover{background:rgba(255,255,255,.08)}
+.mz:focus-visible{outline:2px solid var(--txt)}
+.led{position:absolute;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a4f4c,#151816 70%);box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 0 0 2px rgba(80,60,30,.5)}
+.led i{position:absolute;inset:3px;border-radius:50%;opacity:0;transition:opacity .2s}
+.led.on i{opacity:1}
+#menu{position:absolute;width:260px;background:rgba(14,18,20,.97);border-radius:10px;border:1px solid rgba(255,255,255,.18);padding:6px;display:none;z-index:20;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#menu .g{font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;padding:8px 8px 4px}
+#menu .it{font:600 14px/1 system-ui,sans-serif;color:#e6eef0;padding:8px 10px;border-radius:6px;cursor:pointer}
+#menu .it:hover{background:rgba(255,255,255,.08)}#menu .it.on{font-weight:800}
+#menu .cur{font:600 12px/1.3 system-ui,sans-serif;color:#9fb1b6;padding:6px 10px 2px;border-top:1px solid rgba(255,255,255,.1);margin-top:4px}
+#brand{position:absolute;left:88px;top:60px;display:flex;align-items:center;gap:8px;font:700 15px/1 system-ui,sans-serif;color:var(--txt);cursor:pointer}
+#brand i{display:block;width:11px;height:19px;background:var(--txt);-webkit-mask:url(a7_tube.webp) center/contain no-repeat;mask:url(a7_tube.webp) center/contain no-repeat}
+#setBox{position:absolute;left:58px;top:90px;width:360px;padding:12px;background:rgba(14,18,20,.97);color:#e6eef0;border-radius:10px;display:none;z-index:25;font-size:13px;border:1px solid rgba(255,255,255,.2)}
+#setBox .row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.chip{display:inline-block;height:24px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.25);font:700 12px/22px system-ui,sans-serif;cursor:pointer}
+.chip.on{background:#e6eef0;color:#111}
+#focusTag{position:absolute;font:800 12px/1 system-ui,sans-serif;letter-spacing:.1em;padding:4px 8px;border-radius:5px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none}
+</style></head>
+<body class="A">
+<div id="app">
+  <img id="bg" class="lay" alt="">
+  <canvas id="beams" width="1440" height="1440"></canvas>
+  <img id="over" class="lay" alt="">
+  <div id="focusTag"></div>
+  <div id="ctl"></div>
+  <div id="brand" title="Réglages, licence et liens"><i></i>Room Labs Audio</div>
+  <div id="menu"></div>
+  <div id="setBox"><b>RÉGLAGES</b>
+    <div class="row"><span style="width:70px">Taille</span><span id="zoomBtns" style="display:flex;gap:4px"></span></div>
+    <div class="row" style="color:#9fb1b6;font-size:12px">© 2026 Room Labs Audio · ℗ 2026 Room Labs Audio · <a href="#" style="color:#9fe" data-url="https://roomlabsaudio.com/plugins">roomlabsaudio.com/plugins</a></div>
+    <div id="licBox"></div>
+  </div>
+</div>
+<script src="rl_license_ui.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
+const call = NATIVE ? (() => { let n = 0; const pend = new Map();
+  window.__JUCE__.backend.addEventListener("__juce__complete", ({promiseId, result}) => { const f = pend.get(promiseId); if (f) { pend.delete(promiseId); f(result); } });
+  return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : (async () => null);
+const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
+
+// placement.json (artboard 3000 → éditeur 720)
+const S = 720 / 3000;
+const PL = {
+  A: {screens: [[212, 563, 1478, 1213], [1522, 563, 2788, 1213]], knobs: {rate: [490, 1990, 530], depth: [1163, 1990, 530], feedback: [1837, 1990, 530], mix: [2510, 1990, 530]},
+      btn: {bypass: [500, 2617, 480], sync: [2500, 2617, 480], preset: [1500, 2617, 680], skin: [2600, 340, 355]}},
+  C: {screens: [[214, 560, 2022, 2140]], knobs: {rate: [2450, 733, 390], depth: [2450, 1144, 390], feedback: [2450, 1555, 390], mix: [2450, 1966, 390]},
+      btn: {chorus: [506, 2360, 430], flanger: [1085, 2360, 430], both: [1665, 2360, 430], bypass: [500, 2680, 480], sync: [2500, 2680, 480], preset: [1500, 2680, 680], skin: [2600, 340, 355]}},
+};
+const PRESETS = [
+  {bank: "ch", name: "Soft Double", v: [0.35, 18, 4, 20]}, {bank: "ch", name: "Wide Ensemble", v: [0.82, 46, 10, 43]}, {bank: "ch", name: "Deep Swell", v: [1.65, 85, 26, 73]}, {bank: "ch", name: "Glass Vibrato", v: [4.25, 60, 0, 96]},
+  {bank: "fl", name: "Soft Sweep", v: [0.24, 24, 15, 25]}, {bank: "fl", name: "Jet Sweep", v: [0.54, 62, 42, 54]}, {bank: "fl", name: "Reactor", v: [0.31, 92, 77, 76]}, {bank: "fl", name: "Hollow Ripple", v: [2.70, 68, -63, 65]}];
+const DIVS = ["2 mesures", "1 mesure", "1/2", "1/4", "1/8", "1/16"];
+const P = {mode: 2, bypass: 0, chRate: .82, chDepth: 46, chFb: 10, chMix: 43, chSync: 0, chDiv: 3, flRate: .54, flDepth: 62, flFb: 42, flMix: 54, flSync: 0, flDiv: 3};
+let ui = Object.assign({skin: "A", focus: "ch"}, init("ui") || {});
+const prefs = Object.assign({zoom: 100}, init("prefs") || {});
+
+function setParam(id, v) { P[id] = v; refresh(); if (NATIVE) call("setParam", id, v); }
+function gesture(id, on) { if (NATIVE) call("gesture", id, on); }
+function saveUi() { if (NATIVE) call("setUi", ui); }
+// moteur édité : en mode simple, le moteur actif ; en DUAL, le faisceau choisi
+const target = () => P.mode == 0 ? "ch" : P.mode == 1 ? "fl" : ui.focus;
+const engName = e => e === "ch" ? "Chorus" : "Flanger";
+
+// ---------------- potards
+const KN = {
+  rate: {lab: "RATE", id: () => target() + (P[target() + "Sync"] > .5 ? "Div" : "Rate"),
+    min: () => P[target() + "Sync"] > .5 ? 0 : .05, max: () => P[target() + "Sync"] > .5 ? 5 : 8, log: () => P[target() + "Sync"] <= .5, step: () => P[target() + "Sync"] > .5 ? 1 : 0,
+    fmt: v => P[target() + "Sync"] > .5 ? DIVS[Math.round(v)] : (v < 1 ? v.toFixed(2) : v.toFixed(1)) + " Hz"},
+  depth: {lab: "DEPTH", id: () => target() + "Depth", min: () => 0, max: () => 100, fmt: v => Math.round(v) + " %"},
+  feedback: {lab: "FEEDBACK", id: () => target() + "Fb", min: () => -85, max: () => 85, fmt: v => (v > 0 ? "+" : "") + Math.round(v) + " %"},
+  mix: {lab: "MIX", id: () => target() + "Mix", min: () => 0, max: () => 100, fmt: v => Math.round(v) + " %"},
+};
+const toN = (k, v) => k.log && k.log() ? Math.log(v / k.min()) / Math.log(k.max() / k.min()) : (v - k.min()) / (k.max() - k.min());
+const fromN = (k, n) => { n = Math.min(1, Math.max(0, n)); let v = k.log && k.log() ? k.min() * Math.pow(k.max() / k.min(), n) : k.min() + n * (k.max() - k.min()); const st = k.step && k.step(); return st ? Math.round(v / st) * st : v; };
+const zoomF = () => Math.min(window.innerWidth / 720, window.innerHeight / 720);
+const ctl = $("#ctl"); let els = {};
+function build() {
+  ctl.innerHTML = ""; els = {}; const sk = ui.skin, L = PL[sk];
+  for (const [name, [cx, cy, side]] of Object.entries(L.knobs)) {
+    const k = KN[name], s = side * S * 0.92, el = document.createElement("div"); el.className = "knob"; el.tabIndex = 0; el.setAttribute("role", "slider");
+    Object.assign(el.style, {left: (cx * S - s / 2) + "px", top: (cy * S - s / 2) + "px", width: s + "px", height: s + "px"});
+    el.innerHTML = `<img src="a7_kbase_${sk}.webp" alt=""><img class="cap" src="a7_kcap_${sk}.webp" alt="">`; ctl.appendChild(el);
+    const lab = document.createElement("div"); lab.className = "lbl"; lab.textContent = k.lab;
+    Object.assign(lab.style, sk === "A" ? {left: cx * S + "px", top: (cy * S - s / 2 - 22) + "px"} : {left: cx * S + "px", top: (cy * S - s / 2 - 18) + "px"}); ctl.appendChild(lab);
+    const tip = document.createElement("div"); tip.className = "tip"; Object.assign(tip.style, {left: cx * S + "px", top: (cy * S + s / 2 + 2) + "px"}); ctl.appendChild(tip);
+    let drag = null;
+    const show = on => tip.classList.toggle("show", on);
+    el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); drag = {y: e.clientY, n: toN(k, P[k.id()]), id: k.id()}; gesture(drag.id, true); show(true); });
+    el.addEventListener("pointermove", e => { if (!drag) return; setParam(drag.id, fromN(k, drag.n + (drag.y - e.clientY) * (e.shiftKey ? .001 : .005) / zoomF())); });
+    const end = () => { if (drag) { gesture(drag.id, false); drag = null; setTimeout(() => show(false), 700); } };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("mouseenter", () => show(true)); el.addEventListener("mouseleave", () => { if (!drag) show(false); });
+    el.addEventListener("dblclick", () => { const id = k.id(), d = {Rate: target() === "ch" ? .82 : .54, Div: 3, Depth: 50, Fb: 0, Mix: 50}[id.slice(2)]; gesture(id, true); setParam(id, d); gesture(id, false); });
+    el.addEventListener("wheel", e => { e.preventDefault(); const id = k.id(), st = k.step && k.step(); gesture(id, true); setParam(id, fromN(k, toN(k, P[id]) - Math.sign(e.deltaY) * (st ? 1 / (k.max() - k.min()) : .02))); gesture(id, false); show(true); setTimeout(() => show(false), 900); }, {passive: false});
+    el.addEventListener("keydown", e => { const d = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1}[e.key]; if (!d) return; e.preventDefault(); const id = k.id(), st = k.step && k.step(); gesture(id, true); setParam(id, fromN(k, toN(k, P[id]) + d * (st ? 1 / (k.max() - k.min()) : .02))); gesture(id, false); });
+    els[name] = {el, tip, k};
+  }
+  const mkBtn = (name, [cx, cy, side], onClick, label, cap) => {
+    const s = side * S, b = document.createElement("div"); b.className = "btn"; b.tabIndex = 0; b.setAttribute("role", "button");
+    Object.assign(b.style, {left: (cx * S - s / 2) + "px", top: (cy * S - s / 2) + "px", width: s + "px", height: s + "px"});
+    if (label) b.innerHTML = `<span class="bl">${label}</span>`;
+    b.onclick = onClick; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(e); } };
+    ctl.appendChild(b); els["b_" + name] = b;
+    if (cap) { const l = document.createElement("div"); l.className = "lbl"; l.textContent = cap; Object.assign(l.style, {left: cx * S + "px", top: (cy * S + s * .26) + "px", fontSize: "13px"}); ctl.appendChild(l); }
+    return b;
+  };
+  mkBtn("bypass", L.btn.bypass, () => { gesture("bypass", true); setParam("bypass", P.bypass > .5 ? 0 : 1); gesture("bypass", false); }, "", "BYPASS");
+  mkBtn("sync", L.btn.sync, () => { const id = target() + "Sync"; gesture(id, true); setParam(id, P[id] > .5 ? 0 : 1); gesture(id, false); }, "", "SYNC");
+  mkBtn("preset", L.btn.preset, e => { e.stopPropagation(); openMenu(); }, "PRESET ▾");
+  mkBtn("skin", L.btn.skin, () => { ui.skin = ui.skin === "A" ? "C" : "A"; saveUi(); applySkin(); }, "SKIN");
+  const setMode = m => () => { gesture("mode", true); setParam("mode", m); gesture("mode", false); };
+  if (sk === "C") {
+    mkBtn("chorus", L.btn.chorus, setMode(0), "CHORUS"); mkBtn("flanger", L.btn.flanger, setMode(1), "FLANGER"); mkBtn("both", L.btn.both, setMode(2), "DUAL");
+  } else {
+    // levier : pivot au centre de l'embase (1500, 1430) ; gauche = Chorus, haut = Dual, droite = Flanger
+    const lv = document.createElement("img"); lv.id = "lever"; lv.src = "a7_levier.webp"; lv.alt = "";
+    const px = 1500 * S, py = 1430 * S; Object.assign(lv.style, {left: (px - 144 * .514) + "px", top: (py - 144 * .557) + "px"}); ctl.appendChild(lv); els.lever = lv;
+    const zone = (x, y, w, h, m, t) => { const z = document.createElement("div"); z.className = "mz"; z.tabIndex = 0; z.title = t; z.setAttribute("role", "radio"); Object.assign(z.style, {left: x + "px", top: y + "px", width: w + "px", height: h + "px"}); z.onclick = setMode(m); z.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setMode(m)(); } }; ctl.appendChild(z); return z; };
+    els.zc = zone(px - 150, py - 22, 112, 44, 0, "Chorus"); els.zd = zone(px - 32, py - 58, 64, 44, 2, "Dual (les deux)"); els.zf = zone(px + 38, py - 22, 112, 44, 1, "Flanger");
+    const t = (txt, x, y, sz) => { const l = document.createElement("div"); l.className = "lbl"; l.textContent = txt; Object.assign(l.style, {left: x + "px", top: y + "px", fontSize: sz + "px"}); ctl.appendChild(l); return l; };
+    t("CHORUS", px - 94, py - 8, 15); t("FLANGER", px + 94, py - 8, 15); els.dualTxt = t("DUAL", px, py + 30, 12);
+    const led = (x, col) => { const d = document.createElement("div"); d.className = "led"; d.style.left = (x - 8) + "px"; d.style.top = (py - 8) + "px"; d.innerHTML = `<i style="background:radial-gradient(circle,#fff 0,${col} 45%,${col}00 100%);box-shadow:0 0 12px 4px ${col}99"></i>`; ctl.appendChild(d); return d; };
+    els.ledC = led(px - 172, "#67FFD2"); els.ledF = led(px + 172, "#FFBD4F");
+  }
+  refresh();
+}
+function applySkin() {
+  document.body.className = ui.skin; $("#bg").src = `a7_bg_${ui.skin}.jpg`; $("#over").src = `a7_over_${ui.skin}.webp`; build();
+}
+
+// ---------------- presets : groupes Chorus / Flanger, nom ou « Personnalisé »
+function presetName(bank) {
+  const f = (a, b) => Math.abs(a - b) < .006 * Math.max(1, Math.abs(b));
+  const p = PRESETS.find(p => p.bank === bank && P[bank + "Sync"] <= .5 && f(P[bank + "Rate"], p.v[0]) && f(P[bank + "Depth"], p.v[1]) && f(P[bank + "Fb"], p.v[2]) && f(P[bank + "Mix"], p.v[3]));
+  return p ? p.name : "Personnalisé";
+}
+function openMenu() {
+  const m = $("#menu"); if (m.style.display === "block") return m.style.display = "none";
+  m.innerHTML = "";
+  [["ch", "CHORUS", "var(--c1)"], ["fl", "FLANGER", "var(--c2)"]].forEach(([b, t, col]) => {
+    const g = document.createElement("div"); g.className = "g"; g.style.color = col; g.textContent = t; m.appendChild(g);
+    PRESETS.forEach((p, i) => { if (p.bank !== b) return; const it = document.createElement("div"); it.className = "it" + (presetName(b) === p.name ? " on" : ""); it.textContent = p.name; it.onclick = () => { loadPreset(i); m.style.display = "none"; }; m.appendChild(it); });
+  });
+  const c = document.createElement("div"); c.className = "cur"; c.textContent = `Chorus : ${presetName("ch")} · Flanger : ${presetName("fl")}`; m.appendChild(c);
+  const b = els.b_preset.getBoundingClientRect(), a = $("#app").getBoundingClientRect(), z = zoomF();
+  m.style.left = ((b.left - a.left) / z + b.width / z / 2 - 130) + "px"; m.style.top = Math.max(10, (b.top - a.top) / z - 330) + "px"; m.style.display = "block";
+}
+async function loadPreset(i) {
+  const p = PRESETS[i];
+  if (P.mode == 2) ui.focus = p.bank; saveUi();   // en DUAL, le focus passe à la banque chargée
+  if (NATIVE) { await call("loadPreset", i); const st = await call("getState"); Object.assign(P, st.params); refresh(); }
+  else { const b = p.bank; Object.assign(P, {[b + "Rate"]: p.v[0], [b + "Depth"]: p.v[1], [b + "Fb"]: p.v[2], [b + "Mix"]: p.v[3], [b + "Sync"]: 0}); if (P.mode != 2) P.mode = b === "ch" ? 0 : 1; refresh(); }
+}
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#menu") && !(els.b_preset && els.b_preset.contains(e.target))) $("#menu").style.display = "none"; if (!e.target.closest("#setBox,#brand")) $("#setBox").style.display = "none"; });
+
+// ---------------- état visuel
+function refresh() {
+  const sk = ui.skin, t = target();
+  for (const [name, o] of Object.entries(els)) if (o && o.k) {
+    const id = o.k.id(), n = toN(o.k, +P[id]);
+    o.el.querySelector(".cap").style.transform = `rotate(${-135 + n * 270}deg)`;
+    o.tip.textContent = o.k.fmt(+P[id]);
+    o.el.setAttribute("aria-label", `${o.k.lab} ${engName(t)}`); o.el.setAttribute("aria-valuetext", o.k.fmt(+P[id])); o.el.title = `${o.k.lab} · ${engName(t)}`;
+  }
+  const img = (b, name, on) => { if (b) b.style.backgroundImage = `url(a7_${name}_${on ? "on" : "off"}_${sk}.webp)`; };
+  img(els.b_bypass, "bypass", P.bypass > .5); img(els.b_sync, "sync", P[t + "Sync"] > .5); img(els.b_preset, "preset", false); img(els.b_skin, "skin", false);
+  if (els.b_sync) els.b_sync.title = "Synchro au tempo de l'hôte — " + engName(t);
+  if (els.b_preset) els.b_preset.title = `Chorus : ${presetName("ch")} · Flanger : ${presetName("fl")}`;
+  if (sk === "C") { img(els.b_chorus, "chorus", P.mode == 0); img(els.b_flanger, "flanger", P.mode == 1); img(els.b_both, "both", P.mode == 2); }
+  else if (els.lever) {
+    els.lever.style.transform = `rotate(${[-152, 28, -62][P.mode | 0]}deg)`;
+    const on = !(P.bypass > .5); els.ledC.classList.toggle("on", on && P.mode != 1); els.ledF.classList.toggle("on", on && P.mode != 0);
+    [els.zc, els.zf, els.zd].forEach((z, i) => z.setAttribute("aria-checked", (P.mode | 0) === [0, 1, 2][i]));
+    els.dualTxt.style.opacity = P.mode == 2 ? 1 : .55;
+  }
+  const tag = $("#focusTag");
+  if (P.mode == 2) {
+    const sc = PL[sk].screens, r = sk === "A" ? sc[ui.focus === "ch" ? 0 : 1] : sc[0];
+    tag.style.display = "block"; tag.textContent = "ÉDITION · " + engName(ui.focus).toUpperCase(); tag.style.color = ui.focus === "ch" ? "var(--c1)" : "var(--c2)";
+    tag.style.left = (r[0] * S + 10) + "px"; tag.style.top = (r[1] * S + 8) + "px";
+  } else tag.style.display = "none";
+  wake();
+}
+
+// en DUAL : un clic sur le faisceau (ou sa fenêtre) choisit le moteur à éditer
+$("#beams").addEventListener("pointerdown", e => {
+  if (P.mode != 2) return;
+  const r = $("#app").getBoundingClientRect(), z = zoomF(), x = (e.clientX - r.left) / z / S, y = (e.clientY - r.top) / z / S;
+  if (ui.skin === "A") { const sc = PL.A.screens; if (y >= sc[0][1] && y <= sc[0][3]) { if (x >= sc[0][0] && x <= sc[0][2]) ui.focus = "ch"; else if (x >= sc[1][0] && x <= sc[1][2]) ui.focus = "fl"; } }
+  else { const yy = beamY.ch !== null && beamY.fl !== null ? (Math.abs(y * S - beamY.ch) < Math.abs(y * S - beamY.fl) ? "ch" : "fl") : (ui.focus === "ch" ? "fl" : "ch"); ui.focus = yy; }
+  saveUi(); refresh();
+});
+
+// ---------------- faisceaux : ruban de filaments, piloté par la phase et le déplacement réels du DSP
+const cv = $("#beams"), cx = cv.getContext("2d"); cx.setTransform(2, 0, 0, 2, 0, 0);
+let fb = {ch: {phase: 0, disp: 0, depth: 0, wet: 0, active: 0}, fl: {phase: 0, disp: 0, depth: 0, wet: 0, active: 0}};
+const sm = {ch: 0, fl: 0}, beamY = {ch: null, fl: null}; let running = false, last = 0;
+function ribbon(rect, eng, col, glowBoost) {
+  const [l, t, r, b] = rect.map(v => v * S), w = r - l, h = b - t, d = fb[eng];
+  const env = sm[eng]; if (env < .004) { beamY[eng] = null; return false; }
+  const amp = h * .36 * Math.min(1, .15 + .85 * d.depth) * Math.min(1, env), mid = t + h / 2, cyc = eng === "ch" ? 1.6 : 2.3;
+  cx.save(); cx.beginPath(); cx.rect(l, t, w, h); cx.clip(); cx.globalCompositeOperation = "lighter";
+  const ph = d.phase * Math.PI * 2, wob = d.disp * .35;
+  for (let f = 0; f < 22; f++) {
+    const o = (f - 11) / 11, a = (1 - Math.abs(o)) * .22 * Math.min(1, env * 1.2) * glowBoost;
+    cx.strokeStyle = col; cx.globalAlpha = a; cx.lineWidth = f === 11 ? 2.4 : .9; cx.beginPath();
+    for (let x = 0; x <= w; x += 4) {
+      const u = x / w, y = mid + amp * Math.sin(u * cyc * Math.PI * 2 - ph + o * .5) * (1 + wob * Math.sin(u * 7 + o)) + o * h * .06 * Math.cos(u * 5 - ph);
+      x ? cx.lineTo(l + x, y) : cx.moveTo(l, y);
+    }
+    cx.stroke();
+  }
+  cx.globalAlpha = .9 * Math.min(1, env); cx.lineWidth = 1.6; cx.strokeStyle = "#fff"; cx.beginPath();
+  for (let x = 0; x <= w; x += 4) { const u = x / w, y = mid + amp * Math.sin(u * cyc * Math.PI * 2 - ph); x ? cx.lineTo(l + x, y) : cx.moveTo(l, y); }
+  cx.stroke(); cx.restore(); beamY[eng] = mid; return true;
+}
+function draw(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+  for (const e of ["ch", "fl"]) { const tgt = P.bypass > .5 ? 0 : Math.min(1, fb[e].wet * 12) * (fb[e].active > .001 ? 1 : 0); sm[e] += (tgt - sm[e]) * (tgt > sm[e] ? 1 - Math.exp(-dt / .025) : 1 - Math.exp(-dt / .1)); }
+  cx.clearRect(0, 0, 720, 720);
+  const sc = PL[ui.skin].screens; let any = false;
+  if (ui.skin === "A") { any = ribbon(sc[0], "ch", getComputedStyle(document.body).getPropertyValue("--c1"), P.mode == 2 && ui.focus === "ch" ? 1.3 : 1) | any; any = ribbon(sc[1], "fl", getComputedStyle(document.body).getPropertyValue("--c2"), P.mode == 2 && ui.focus === "fl" ? 1.3 : 1) | any; }
+  else { any = ribbon(sc[0], "ch", "#41cfff", P.mode == 2 && ui.focus === "ch" ? 1.3 : 1) | any; any = ribbon(sc[0], "fl", "#ac80ff", P.mode == 2 && ui.focus === "fl" ? 1.3 : 1) | any; }
+  // aucun mouvement autonome : sans signal, on arrête de redessiner
+  if (any || sm.ch > .004 || sm.fl > .004 || pendingData) { pendingData = false; requestAnimationFrame(draw); } else running = false;
+}
+let pendingData = false;
+function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(draw); } }
+
+// ---------------- réglages
+$("#brand").onclick = () => { const b = $("#setBox"); b.style.display = b.style.display === "block" ? "none" : "block"; };
+[75, 100, 125, 150].forEach(z => { const c = document.createElement("span"); c.className = "chip"; c.textContent = z + " %"; c.dataset.z = z;
+  c.onclick = () => { prefs.zoom = z; if (NATIVE) call("setPref", "zoom", z); document.querySelectorAll("#zoomBtns .chip").forEach(x => x.classList.toggle("on", +x.dataset.z === z)); }; $("#zoomBtns").appendChild(c); });
+document.querySelectorAll("[data-url]").forEach(a => a.onclick = e => { e.preventDefault(); if (NATIVE) call("openUrl", a.dataset.url); else window.open(a.dataset.url); });
+function fit() { $("#app").style.transform = `scale(${zoomF()})`; }
+window.addEventListener("resize", fit);
+
+async function start() {
+  if (NATIVE) {
+    const st = await call("getState"); Object.assign(P, st.params); if (st.ui && st.ui.skin) ui = Object.assign(ui, st.ui);
+    window.__JUCE__.backend.addEventListener("params", o => { Object.assign(P, o); refresh(); });
+    window.__JUCE__.backend.addEventListener("fb", d => { fb.ch = d.ch; fb.fl = d.fl; if (d.ch.wet > 0 || d.fl.wet > 0) { pendingData = true; wake(); } });
+  } else {
+    // aperçu : signal simulé (le faisceau suit une phase qui avance au rythme de RATE)
+    let ph = {ch: 0, fl: 0}, tt = 0;
+    setInterval(() => { tt += .016; const sig = Math.max(0, Math.sin(tt * .7)) > .15 ? 1 : 0;
+      for (const e of ["ch", "fl"]) { const on = P.bypass < .5 && (P.mode == 2 || (P.mode == 0) === (e === "ch"));
+        ph[e] = (ph[e] + .016 * (P[e + "Sync"] > .5 ? 2 : P[e + "Rate"])) % 1;
+        fb[e] = {phase: ph[e], disp: Math.sin(ph[e] * 6.28) * P[e + "Depth"] / 100, depth: P[e + "Depth"] / 100, wet: on ? sig * .05 * P[e + "Mix"] / 100 : 0, active: on ? P[e + "Mix"] / 100 : 0}; }
+      pendingData = true; wake(); }, 16);
+  }
+  document.querySelectorAll("#zoomBtns .chip").forEach(x => x.classList.toggle("on", +x.dataset.z === (prefs.zoom | 0)));
+  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "A7 CHORUS / FLANGER", version: init("version") || "0.1.0"});
+  applySkin(); fit();
+}
+start();
+</script>
+</body></html>

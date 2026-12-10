@@ -1,0 +1,10 @@
+A7 CHORUS / FLANGER — Room Labs Audio / ToonToy
+https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
+
+Modes : CHORUS, FLANGER, DUAL (les deux en série : Chorus puis Flanger, chacun avec son propre MIX).
+RATE (0,05 à 8 Hz, ou division du tempo avec SYNC : 2 mesures, 1 mesure, 1/2, 1/4, 1/8, 1/16), DEPTH, FEEDBACK (−85 à +85 %), MIX.
+Les deux moteurs gardent chacun leurs réglages. En DUAL, cliquez sur le faisceau (ou la fenêtre) Chorus ou Flanger pour choisir celui qu'on règle.
+PRESET : 4 presets Chorus et 4 presets Flanger ; un preset ne modifie que sa banque. « Personnalisé » s'affiche dès qu'une valeur change.
+SKIN : A (émail vert et bronze, sélecteur à levier, deux écrans) ou C (aluminium bleu et chrome, grand écran). Le skin ne change jamais le son.
+BYPASS : le signal passe sans changement. Aucune latence. Mono et stéréo.
+Les faisceaux suivent la modulation réellement appliquée et s'éteignent dans le silence.
