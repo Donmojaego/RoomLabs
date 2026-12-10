@@ -15,7 +15,7 @@ insts = []
 for k, (iid, origin, name, cat, model) in enumerate(rows):
     fam = FAMILY.get(iid, iid)
     img = k if k < 54 else (idx[fam] if fam in idx and idx[fam] < 54 else FAMIMG.get(fam, -1))
-    bank = None if model != "Sample" else ("test" if iid.endswith("_t") else "cc0")
+    bank = None if model != "Sample" else ("test" if iid.endswith(("_t", "_arab")) else "cc0")
     insts.append({"i": k, "id": iid, "name": name, "origin": origin, "cat": CATN[cat], "smp": bank, "img": img, "fam": fam})
 data = {"mapPlace": meta["mapPlace"], "countries": [], "anchors": {k: v["anchors"] for k, v in meta["maps"].items()}, "insts": insts,
         "fusion": [idx[k] for k in FUSION], "cityPos": {}}

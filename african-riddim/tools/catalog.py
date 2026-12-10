@@ -44,7 +44,7 @@ CITIES = {
  "zw": [("Harare", -17.83, 31.05, ["zw", "mbira_s"]), ("Bulawayo", -20.15, 28.58, ["marimba_s", "marimba_t"]), ("Mutare", -18.97, 32.67, ["gtr_el", "bass_el"])],
  "bw": [("Gaborone", -24.65, 25.91, ["bw", "gtr_el"]), ("Francistown", -21.17, 27.51, ["shaker_s", "cg"]), ("Maun", -19.98, 23.42, ["na", "bass_el"])],
  "na": [("Windhoek", -22.56, 17.08, ["gtr_el", "bass_el"]), ("Swakopmund", -22.68, 14.53, ["shaker_s", "cg"]), ("Rundu", -17.92, 19.77, ["na", "kal_tz"])],
- "za": [("Johannesburg (Soweto)", -26.20, 28.05, ["logdrum", "logdrum_t", "logdrum2_t", "piano_cd", "epiano_t"]), ("Durban", -29.86, 31.02, ["za", "vuvu"]), ("Le Cap", -33.92, 18.42, ["gtr_el", "sax_s"])],
+ "za": [("Johannesburg (Soweto)", -26.20, 28.05, ["logdrum", "logdrum_t", "logdrum2_t", "piano_cd", "epiano_t", "ama_kit_t", "ama_log_t", "dm_sub_t"]), ("Durban", -29.86, 31.02, ["za", "vuvu"]), ("Le Cap", -33.92, 18.42, ["gtr_el", "sax_s"])],
  "ls": [("Maseru", -29.31, 27.48, ["ls", "gtr_el"]), ("Teyateyaneng", -29.15, 27.75, ["sz", "bass_el"]), ("Mafeteng", -29.82, 27.24, ["cg", "shaker_s"])],
  "sz": [("Mbabane", -26.31, 31.14, ["sz", "gtr_el"]), ("Manzini", -26.49, 31.38, ["cg", "shaker_s"]), ("Lobamba", -26.45, 31.21, ["za", "bass_el"])],
  "bi": [("Gitega", -3.43, 29.92, ["bi", "cg"]), ("Bujumbura", -3.38, 29.36, ["gtr_el", "bass_el"]), ("Ngozi", -2.91, 29.83, ["kal_tz", "shaker_s"])],
@@ -60,22 +60,22 @@ CITIES = {
 }
 # banque générale du pays (en plus des instruments des villes)
 GENERAL = {
- "ma": ["tn"], "dz": ["qraqeb"], "tn": ["ma", "qraqeb"], "ly": ["tn"], "eg": ["sitar"], "sd": ["ss"], "mr": ["djembe_t"],
- "ml": ["shaker_s", "shaker_t", "xylo_t", "flute_t"], "sn": ["conga_s", "bass_el", "djembe_t"], "gm": ["sabar_t"], "gn": ["xylo_t", "djembe_t", "flute_t"], "gw": [],
- "sl": ["djembe_syn"], "lr": [], "ci": ["djembe_t", "epiano_t", "conga_s", "b808_t"], "bf": ["djembe_t", "xylo_t"],
- "gh": ["agogo_s", "cloches_t", "conga_s", "sax_s", "dundun_t", "trumpet_t"], "tg": ["dundun_t", "cloches_t"], "bj": ["cloches_t", "dundun_t"], "ne": [],
- "ng": ["sax_t", "trumpet_t", "conga_s", "brass_syn", "bass_el", "shaker_s", "agogo_s", "dundun_t", "cloches_t", "epiano_t"],
- "td": [], "cm": ["sax_t", "lead"], "cf": [], "cg": ["conga_t"], "cd": ["conga_s", "conga_t", "gtr_ac_t"], "ga": [], "gq": [], "st": [],
- "ao": ["conga_t"], "cv": ["shaker_t"], "km": [], "mg": ["gtr_ac_t"], "mu": ["conga_s", "tabla_t"], "sc": ["steel_t"], "mz": ["shaker_s", "marimba_t"],
- "mw": [], "zm": [], "zw": ["shaker_s", "cg", "kalimba_t"], "bw": [], "na": [], "za": ["marimba_s", "shaker_s", "bass_syn", "b808_t"], "ls": [], "sz": [],
- "bi": [], "rw": [], "ug": [], "ke": ["cg", "shaker_s", "kalimba_t"], "tz": ["kalimba_t"], "et": ["trumpet_syn", "dz"], "er": [], "dj": [], "so": ["sax_s"], "ss": [],
+ "ma": ["tn", "perc_arab", "kit_arab"], "dz": ["qraqeb", "perc_arab", "vox_arab"], "tn": ["ma", "qraqeb", "perc_arab", "kit_arab"], "ly": ["tn", "perc_arab", "b808_arab"], "eg": ["sitar", "perc_arab", "kit_arab", "vox_arab", "b808_arab"], "sd": ["ss", "perc_arab"], "mr": ["djembe_t", "perc_arab"],
+ "ml": ["shaker_s", "shaker_t", "xylo_t", "flute_t", "dm_main_t"], "sn": ["conga_s", "bass_el", "djembe_t", "dm_main_t"], "gm": ["sabar_t"], "gn": ["xylo_t", "djembe_t", "flute_t"], "gw": [],
+ "sl": ["djembe_syn"], "lr": [], "ci": ["djembe_t", "epiano_t", "conga_s", "b808_t", "dm_saw_t", "dm_pad_t", "ama_kit_t"], "bf": ["djembe_t", "xylo_t"],
+ "gh": ["agogo_s", "cloches_t", "conga_s", "sax_s", "dundun_t", "trumpet_t", "dm_main_t", "ama_kit_t"], "tg": ["dundun_t", "cloches_t"], "bj": ["cloches_t", "dundun_t"], "ne": ["dm_main_t", "perc_arab"],
+ "ng": ["sax_t", "trumpet_t", "conga_s", "brass_syn", "bass_el", "shaker_s", "agogo_s", "dundun_t", "cloches_t", "epiano_t", "dm_main_t", "dm_vox_t", "dm_growl_t", "ama_kit_t"],
+ "td": ["dm_main_t", "perc_arab"], "cm": ["sax_t", "lead", "dm_main_t", "dm_saw_t"], "cf": [], "cg": ["conga_t", "dm_main_t", "dm_strings_t"], "cd": ["conga_s", "conga_t", "gtr_ac_t", "dm_main_t", "dm_vox_t", "dm_mood_t"], "ga": [], "gq": [], "st": [],
+ "ao": ["conga_t", "ama_kit_t", "dm_sub_t"], "cv": ["shaker_t"], "km": ["perc_arab"], "mg": ["gtr_ac_t"], "mu": ["conga_s", "tabla_t"], "sc": ["steel_t"], "mz": ["shaker_s", "marimba_t", "ama_perc_t"],
+ "mw": [], "zm": [], "zw": ["shaker_s", "cg", "kalimba_t", "ama_log_t"], "bw": ["ama_kit_t"], "na": ["ama_perc_t"], "za": ["marimba_s", "shaker_s", "bass_syn", "b808_t", "ama_perc_t", "dm_stab_t", "dm_vox_t"], "ls": ["ama_log_t"], "sz": ["ama_kit_t"],
+ "bi": [], "rw": [], "ug": [], "ke": ["cg", "shaker_s", "kalimba_t", "ama_kit_t", "dm_pad_t"], "tz": ["kalimba_t", "ama_perc_t"], "et": ["trumpet_syn", "dz"], "er": [], "dj": ["perc_arab"], "so": ["sax_s", "perc_arab"], "ss": [],
 }
 # banque Fusion (hors carte) : sons d'origine non rattachée à un pays, palette orientale et moderne
-FUSION = ["sitar", "lead", "bass_syn", "brass_syn", "piano_cd", "orgue", "conga_s", "steel_t", "tabla_t", "keys_t", "b808_t", "synth_t", "percu_t", "epiano_t", "gtr_ac_t"]
+FUSION = ["sitar", "lead", "bass_syn", "brass_syn", "piano_cd", "orgue", "conga_s", "steel_t", "tabla_t", "keys_t", "b808_t", "synth_t", "percu_t", "epiano_t", "gtr_ac_t", "dm_saw_t", "dm_strings_t", "dm_mood_t", "dm_pad_t", "dm_growl_t", "kit_arab", "vox_arab", "b808_arab"]
 # un instrument = une famille (pour compter « au moins 5 instruments distincts par pays » sans compter deux fois les variantes)
 FAMILY = {
  "balafon_s": "gn", "xylo_t": "gn", "djembe_t": "djembe_syn", "sabar_t": "sn", "dundun_t": "ng", "agogo_s": "bj", "cloches_t": "bj",
  "conga_t": "conga_s", "shaker_t": "shaker_s", "logdrum_t": "logdrum", "logdrum2_t": "logdrum", "marimba_t": "marimba_s",
  "kalimba_t": "kal_ke", "kal_tz": "kal_ke", "sax_t": "sax_s", "trumpet_t": "trumpet_syn", "maghreb_t": "darbuka_s", "epiano_t": "piano_cd",
- "mbira_s": "zw", "gq": "cm", "rw": "bi", "er": "et", "so": "dj", "ss": "ug", "lr": "slit",
+ "mbira_s": "zw", "ama_kit_t": "logdrum", "ama_perc_t": "percu_t", "ama_log_t": "logdrum", "dm_saw_t": "synth_t", "dm_strings_t": "synth_t", "dm_mood_t": "synth_t", "dm_pad_t": "keys_t", "dm_stab_t": "synth_t", "dm_sub_t": "b808_t", "dm_growl_t": "b808_t", "dm_vox_t": "percu_t", "dm_main_t": "conga_s", "kit_arab": "darbuka_s", "perc_arab": "darbuka_s", "vox_arab": "darbuka_s", "b808_arab": "b808_t", "gq": "cm", "rw": "bi", "er": "et", "so": "dj", "ss": "ug", "lr": "slit",
 }

@@ -30,7 +30,7 @@ struct Inst
 };
 
 // id, pays, instrument, catégorie, modèle, octave, decay, bright, buzz, body, Q, gain, pos, detune, special
-inline constexpr int kNumInst = 106;
+inline constexpr int kNumInst = 122;
 inline constexpr Inst kInst[kNumInst] = {
  { "ma", "Maroc", "Guembri", Cat::Cordes, Model::Pluck, -2, 1.4f, .35f, .55f, 110, 1.2f, .9f, .18f, 0, 0 },
  { "dz", "Algérie", "Gasba", Cat::Vents, Model::Wind, 0, 0, .25f, 0, 900, 1.5f, .5f, .9f, 0, 0 },
@@ -141,6 +141,22 @@ inline constexpr Inst kInst[kNumInst] = {
  { "steel_t", "Fusion", "Steel drum (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "steel_t" },
  { "percu_t", "Fusion", "Petites percussions (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "percu_t" },
  { "keys_t", "Fusion", "Accords de claviers (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "keys_t" },
+ { "ama_kit_t", "Afrique du Sud", "Kit amapiano DonMoja (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "ama_kit_t" },
+ { "ama_perc_t", "Afrique du Sud", "Percussions amapiano DonMoja (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "ama_perc_t" },
+ { "ama_log_t", "Afrique du Sud", "Log drum Sliz (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "ama_log_t" },
+ { "dm_saw_t", "Fusion", "Synthé saw DonMoja (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_saw_t" },
+ { "dm_strings_t", "Fusion", "Cordes saw DonMoja (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_strings_t" },
+ { "dm_mood_t", "Fusion", "Synthé mood DonMoja (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_mood_t" },
+ { "dm_pad_t", "Fusion", "Nappe ambiance DonMoja (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_pad_t" },
+ { "dm_stab_t", "Afrique du Sud", "Stab synthé amapiano (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_stab_t" },
+ { "dm_sub_t", "Afrique du Sud", "Basse sub DonMoja (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_sub_t" },
+ { "dm_growl_t", "Fusion", "Basse growl DonMoja (test)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_growl_t" },
+ { "dm_vox_t", "RDC", "Voix et sifflets DonMoja (test)", Cat::Vents, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_vox_t" },
+ { "dm_main_t", "Afrique centrale", "Bongos, claves, maracas DonMoja (test)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "dm_main_t" },
+ { "kit_arab", "Moyen-Orient", "Kit batterie arab (à retirer)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "kit_arab" },
+ { "perc_arab", "Moyen-Orient", "Percussions arab (à retirer)", Cat::Percussions, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "perc_arab" },
+ { "vox_arab", "Moyen-Orient", "Voix et effets arab (à retirer)", Cat::Vents, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "vox_arab" },
+ { "b808_arab", "Moyen-Orient", "Basse 808 arab (à retirer)", Cat::Claviers, Model::Sample, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "b808_arab" },
 };
 inline const char* catName (Cat c) { switch (c) { case Cat::Cordes: return "Cordes"; case Cat::Percussions: return "Percussions"; case Cat::Lamellophones: return "Lamellophones"; case Cat::Claviers: return "Claviers"; default: return "Vents"; } }
 } // namespace afr

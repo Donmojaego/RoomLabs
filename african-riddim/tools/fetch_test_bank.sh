@@ -10,9 +10,12 @@ while read -r id h; do
   [ "$got" = "$h" ] || { echo "partie $k : empreinte incorrecte"; exit 1; }
   k=$((k+1))
 done <<'L'
-1lKLbf58HC4EklHd9JI0Zlr5l-ODn-6o6 446f87f45dffacf1eadd513256e3d7eaa3b4c02a4ea6e4e89143e2de5d7cb81a
-1tVUthwGKGp4lCKmUO7wOt7KnQsK_YYIw 9543de112c6a3a07cb78ae5abc06fd72c6cbcdb76633cc18c8ec6d0974f353b0
-1nuxYucelOGKtNzou6BivorJ02aViibLW 7be7cb6413f3f5996fb7307c75f5870cf41ca256be5f3fd6996f5dafa5c7f0e3
-1FLU_rKHv2dYQnbqARbMeafGAWQWj_Fx4 17870596ebe2135b466c5d402b3535279c042f1762bb287043d8aa8913981b20
+1QoX5m0k2T4GDHX6ufmsGHNMAAT41n5rQ 9e11b34d8adc1567ac8a3a1c665ae9401b0578a7080f0fa8e420915928ef8586
+1xKayEXtn99ZmQQYWIA9wkx2UFOZDMLzh 0523c687fd1164cdccf2b31146033ed2be35474dff11c446cf9022a1a3300e83
+1gi3EcgCBSMyOzpYTj5-x838Akdz7WSUE 47762fd91e9c6832155110c4a54e41dd14a70d619e8e734fab4dc9c68b356ff7
+14bQpvk6UrWh4YqagzV8AzEFd5rk7dUGE 52269fc6b43ce8a53bc262cb31f0f7a1b4f12f6b92ffbabacb3e678609cd7c24
+1OIt4v_xa6x_eHHSvZi-tREO8-Q8CALoO 0759f033f742b304d4b5b93d10a5a0fd79acc9247c06411506118053ed85fbf4
+1NzvhlMY6wmqyX-ByjUU0IM6u7IjjFk3b 1513d69c8ef2bbfddcb598cf49c1e5afe1537868db0eb94fea116e175d62d3ee
+12EXK2v2RUnrEWaIzD7QE7BcB27UyOZK4 1b60344adad03c138c971f8c354b8b43a40240bfb745aa5d0ce29e6a12728123
 L
-cat "$T"/p0 "$T"/p1 "$T"/p2 "$T"/p3 > "$OUT"; rm -rf "$T"; ls -l "$OUT"
+cat $(for i in $(seq 0 $((k-1))); do echo "$T/p$i"; done) > "$OUT"; rm -rf "$T"; ls -l "$OUT"
