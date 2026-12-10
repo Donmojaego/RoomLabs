@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NASA7 Spatializer · Room Labs Audio</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;padding:13px;background:#111719;color:#172125}
+main{--accent:#8dffe8;--metal:#aa8f6e;--frame:#a78766;--screen:#071c18;--face:#dbc8a7;--ink:#202624;--edge:#6c56407d;max-width:1200px;margin:auto;padding:17px 21px 12px;border:3px solid var(--frame);border-radius:24px;
+background:repeating-linear-gradient(5deg,#ffffff12 0 1px,transparent 1px 5px),linear-gradient(125deg,#ede1c7,#c4b397 85%);box-shadow:inset 0 0 0 2px #f4e3bf,inset 0 0 0 5px #5b51467d,0 6px 21px #000b;position:relative;color:var(--ink)}
+main[data-skin="1"]{--accent:#a891ff;--metal:#7195a4;--frame:#31515e;--face:#112d3a;--ink:#e0eafc;--edge:#88bbdf50;--screen:#080d22;background:radial-gradient(ellipse at 30% 0%,#385c7b,#0d2735 52%,#091727);box-shadow:inset 0 0 0 2px #9dc3cc,inset 0 0 0 5px #132331,0 6px 21px #000b}
+main[data-skin="2"]{--accent:#84ffb3;--metal:#aa9d82;--frame:#565450;--face:#2e2f2c;--ink:#f4efe4;--edge:#bab6a93d;--screen:#09190e;background:repeating-linear-gradient(17deg,#ffffff08 0 1px,transparent 1px 4px),linear-gradient(#424641,#222523);border-radius:14px;box-shadow:inset 0 0 0 2px #8e8d82,inset 0 0 0 5px #242622,0 6px 21px #000b}
+.screw{position:absolute;width:14px;height:14px;border:1px solid #534939;border-radius:50%;background:conic-gradient(#f2e7d0,#867764,#d1b097,#4e4740,#f2e7d0);box-shadow:0 2px 3px #0009}
+.screw::after{content:'';position:absolute;inset:5px 2px;border-radius:2px;background:#40372d;transform:rotate(-30deg)}
+.nw{top:12px;left:12px}.ne{top:12px;right:12px}.sw{bottom:12px;left:12px}.se{bottom:12px;right:12px}
+header{margin:0 13px 12px;text-align:center;border-bottom:1px solid var(--edge);padding-bottom:10px}
+h1{font-size:clamp(23px,4vw,47px);letter-spacing:.105em;text-transform:uppercase;line-height:1.04;margin:2px 0 6px;font-weight:800;text-shadow:0 1px #fff3}
+header p{display:flex;align-items:center;justify-content:center;gap:14px;margin:0;font-size:12px;font-weight:750;letter-spacing:.23em;text-transform:uppercase}
+header p::before,header p::after{content:'';width:14%;height:1px;background:var(--metal)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.toolbar{margin:0 0 10px}.toolbar label{display:flex;align-items:center;gap:6px}
+button,select{background:linear-gradient(#45382b,#241c18);color:#fff1cf;border:1px solid var(--metal);border-radius:6px;padding:7px 9px;font:inherit;cursor:pointer;box-shadow:inset 0 1px #ffffff36,0 2px 3px #0007}
+[data-skin="1"] button,[data-skin="1"] select{background:linear-gradient(#253b55,#112431);color:#e8f4ff}
+[data-skin="2"] button,[data-skin="2"] select{background:linear-gradient(#3e423c,#20241f);color:#f2ecd9}
+button[aria-pressed="true"]{background:linear-gradient(#f6d29c,#bb803c);color:#19140d;border-color:#ffdcb3;box-shadow:0 0 8px #f0ad5966}
+[data-skin="1"] button[aria-pressed="true"]{background:#534d83;color:#fff4ff;border-color:#b996ff;box-shadow:0 0 9px #a37aff88}
+[data-skin="2"] button[aria-pressed="true"]{background:#314b32;color:#e3ffe2;border-color:#9ef190}
+:focus-visible{outline:2px solid #d27824;outline-offset:3px}
+.console{display:grid;grid-template-columns:115px minmax(0,1fr) 155px;grid-template-areas:"switch scope metrics" "controls controls controls";gap:12px}
+[data-skin="1"] .console{grid-template-columns:minmax(0,1fr) 295px;grid-template-areas:"scope controls" "metrics metrics" "switch switch"}
+[data-skin="2"] .console{grid-template-columns:minmax(0,1fr) 170px;grid-template-areas:"scope metrics" "controls controls" "switch switch"}
+.scope{grid-area:scope;height:clamp(240px,41vh,415px);position:relative;overflow:hidden;border:5px solid #262521;border-radius:21px;background-color:var(--screen);background-position:center 45%;background-size:cover;
+box-shadow:0 0 0 2px var(--metal),inset 0 0 24px #000e;color:#dbfff5}
+[data-skin="1"] .scope{border-radius:15px;border-color:#152c3b;box-shadow:0 0 0 1px #8ab3c5,inset 0 0 25px #000}
+[data-skin="2"] .scope{height:clamp(225px,35vh,360px);border-radius:11px;border-color:#222721;box-shadow:0 0 0 2px #656d5d,inset 0 0 25px #000}
+.scope::after{content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 38px #000c;background:linear-gradient(140deg,#ccffff13,transparent 32%)}
+.scope canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scope-info{position:absolute;display:flex;justify-content:space-between;gap:12px;left:12px;right:12px;top:10px;font:650 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;text-shadow:0 0 8px #0f9}
+.scope-bottom{top:auto;bottom:10px}
+.switch{grid-area:switch;display:flex;gap:7px;flex-direction:column;align-self:stretch;justify-content:center}
+[data-skin="1"] .switch,[data-skin="2"] .switch{flex-direction:row;justify-content:flex-start;align-items:center}
+.switch label{display:grid;gap:5px}.switch select{width:100%}
+.metrics{grid-area:metrics;display:flex;flex-direction:column;justify-content:center;gap:13px;padding:11px;border:1px solid var(--edge);border-radius:10px;background:#0001}
+[data-skin="1"] .metrics{flex-direction:row;align-items:center;justify-content:space-between;gap:20px}
+.scale{display:grid;gap:4px;width:100%}.scale>span{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:700}
+.scale output{font:650 14px Consolas,monospace}
+.corr{position:relative;height:12px;background:linear-gradient(90deg,#ac5432,#554638 50%,#42644c);box-shadow:inset 0 1px 3px #0008;border:1px solid #242921;border-radius:3px}
+.corr::after{content:'';position:absolute;left:var(--corr,50%);top:-2px;height:14px;width:2px;background:var(--accent);box-shadow:0 0 4px var(--accent)}
+meter{width:100%;height:10px}meter::-webkit-meter-optimum-value{background:var(--accent)}
+.controls{grid-area:controls;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:11px;border:1px solid var(--edge);border-radius:12px;background:#0001}
+[data-skin="1"] .controls{grid-template-columns:repeat(4,1fr);gap:5px;padding:8px 4px}
+.dial{--size:clamp(54px,8.5vw,88px);display:grid;place-items:center;gap:5px;min-width:0;text-align:center}
+.dial label{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.dial output{font:650 13px Consolas,monospace;white-space:nowrap}
+.dial .hit{width:calc(var(--size) + 10px);height:calc(var(--size) + 10px);position:relative;display:grid;place-items:center;border-radius:50%;cursor:ns-resize;touch-action:none;
+background:repeating-conic-gradient(from -134deg,#0000 0deg 8deg,var(--metal) 8deg 9deg,#0000 9deg 12deg)}
+.dial .cap{width:var(--size);height:var(--size);position:relative;border-radius:50%;transform:rotate(var(--angle,0deg));background:conic-gradient(#4c4940,#efeee3,#766b5c,#cfbe9e,#3b3830,#4c4940);
+box-shadow:inset 0 0 0 3px #211d18,inset 0 0 0 5px #aa8c65,0 5px 8px #0009}
+.dial .cap::after{content:'';position:absolute;left:calc(50% - 1px);width:2px;height:16%;top:9%;border-radius:3px;background:#fff0aa;box-shadow:0 0 5px #fff5}
+.cap img{position:absolute;inset:-12.5%;width:125%;height:125%;object-fit:contain;clip-path:circle(35.5%);pointer-events:none}
+.dial .subtle-range{position:absolute;width:1px;height:1px;opacity:0}
+.dial:focus-within .hit{outline:2px solid #d27824;outline-offset:3px}
+[data-skin="1"] .dial{align-content:space-evenly}.dial input{accent-color:#8c73e1}
+[data-skin="1"] .dial input{writing-mode:vertical-lr;direction:rtl;width:15px;height:clamp(145px,26vh,250px);margin:7px 0;appearance:none;background:#071821;border:1px solid #6d79a5;border-radius:20px;box-shadow:inset 0 1px 5px #000b}
+[data-skin="1"] .dial input::-webkit-slider-thumb{appearance:none;width:29px;height:16px;border:1px solid #495568;border-radius:3px;background:linear-gradient(#c0c5d3,#f1f3ff 37%,#798099 54%,#444b69);box-shadow:0 2px 6px #000b,0 0 6px #9777fd9c}
+[data-skin="1"] .dial input::-moz-range-thumb{width:29px;height:16px;border:1px solid #495568;border-radius:3px;background:linear-gradient(#c0c5d3,#f1f3ff 37%,#798099 54%,#444b69)}
+details{margin-top:11px;padding:8px 0;border-top:1px solid var(--edge)}summary{cursor:pointer;font-weight:700}
+.advanced{display:flex;flex-wrap:wrap;gap:10px 15px;margin-top:8px;align-items:center}
+.advanced label{display:flex;align-items:center;gap:7px}.advanced input[type=range]{width:90px;accent-color:#b17738}
+footer{padding:5px 10px 0;font-size:12px}.brand{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-weight:750;letter-spacing:.09em}.brand img{width:16px;height:21px;object-fit:contain;filter:brightness(.7) sepia(1) saturate(160%)}
+[hidden]{display:none!important}
+@media(max-width:750px){main{padding-left:15px;padding-right:15px}.console{grid-template-columns:104px minmax(0,1fr) 125px}[data-skin="1"] .console{grid-template-columns:minmax(0,1fr) 230px}[data-skin="2"] .console{grid-template-columns:minmax(0,1fr) 145px}}
+</style></head>
+<body><main id="panel" data-skin="0"><i class="screw nw"></i><i class="screw ne"></i><i class="screw sw"></i><i class="screw se"></i>
+<header><h1>NASA7 Spatializer</h1><p id="subtitle">Mission Control</p></header>
+<div class="row toolbar">
+  <label>Préréglage <select id="preset"><option>Orbite lente</option><option>Arc profond</option><option>Champ mobile</option><option>En position</option></select></label>
+  <label>Façade <select id="skin"><option>Mission Control</option><option>Deep Space</option><option>Orbit Radar</option></select></label>
+</div>
+<section class="console">
+  <div class="switch" id="switches"><button type="button" id="sync">Synchro DAW</button><button type="button" id="bypass">Contourner</button></div>
+  <div class="scope" id="scope" aria-label="Écran orbital stéréo"><canvas id="canvas"></canvas>
+    <div class="scope-info"><span id="clock"></span><span id="angle"></span></div>
+    <div class="scope-info scope-bottom"><span>G</span><span id="pan"></span><span>D</span></div>
+  </div>
+  <div class="metrics">
+    <div class="scale"><span>Corrélation <output id="correlation">0,00</output></span><div class="corr" id="corr"></div></div>
+    <div class="scale"><span>Gauche</span><meter id="left" min="0" max="1" value="0" aria-label="Niveau gauche"></meter></div>
+    <div class="scale"><span>Droite</span><meter id="right" min="0" max="1" value="0" aria-label="Niveau droite"></meter></div>
+  </div>
+  <div class="controls" id="controls"></div>
+</section>
+<details><summary>Réglages</summary><div class="advanced" id="advanced"></div><p>© 2026 Ghislain Paluku Bwamandege · ℗ 2026 Room Labs Audio</p><button id="license" hidden>Licence</button></details>
+<footer class="row"><span id="preview">Aperçu interactif · 120 BPM</span><span class="brand"><img id="logo" alt="">ROOM LABS AUDIO</span></footer>
+</main><script>
+const backend=window.__JUCE__?.backend;
+const pending=new Map();
+let next=0;
+backend?.addEventListener('__juce__complete',({promiseId,result})=>{
+  pending.get(promiseId)?.(result);pending.delete(promiseId);
+});
+function native(name,...params){
+  if(!backend)return Promise.resolve();
+  return new Promise(resolve=>{const resultId=next++;pending.set(resultId,resolve);backend.emitEvent('__juce__invoke',{name,params,resultId});});
+}
+const defs=[["mode","Trajectoire",0,4,1,"Arc 180°|Orbite 360°|Ping-pong|Aléatoire|Manuel"],["depth","Profondeur",0,1,0.35,0.01],["rate","Vitesse",0.02,8,0.25,0.01],["width","Largeur",0,1,1,0.01],["position","Position",-1,1,0,0.01],["division","Division",0,5,3,"Croche|Noire|Blanche|1 mesure|2 mesures|4 mesures"],["sync","Synchro DAW",0,1,0,true],["reverse","Sens inverse",0,1,0,true],["mix","Mixage",0,1,1,0.01],["output","Sortie (dB)",-24,12,0,0.1],["start","Phase initiale",0,360,0,1],["view","Rotation de vue",-45,45,0,1],["scenery","Décor",0,1,1,true],["bypass","Contourner",0,1,0,true]];
+const G=id=>document.getElementById(id);
+const path=name=>(backend?'':'assets/')+name+'.png';
+const state=Object.fromEntries(defs.map(([id,,,,value])=>[id,value]));
+const handles=new Map(), active=new Set();
+const scenes=[
+  {name:'Mission Control', asset:'Mission_Control', glow:'#8dffe8'},
+  {name:'Deep Space', asset:'Deep_Space', glow:'#b497ff'},
+  {name:'Orbit Radar', asset:'Orbit_Radar', glow:'#84ffb3'}
+];
+const presetValues=[[1,.35,.25,1,0],[0,.6,.125,.8,0],[1,.68,.42,.92,0],[4,0,.25,1,.35]];
+const divisions=[.5,1,2,4,8,16];
+const dialNames={depth:'Depth', rate:'Rate', width:'Width',position:null};
+let skin=-1;
+let feedback=[0,0,.35,0,0,0,0,0];
+let cycle=0, shownPan=0;
+const trail=[];
+function begin(id){if(!active.has(id)){active.add(id);native('gesture',id,true);}}
+function end(id){if(active.delete(id))native('gesture',id,false);}
+function edit(id,value){
+  const one=!active.has(id);
+  if(one)begin(id);
+  state[id]=value;
+  native('setParam',id,value);
+  if(one)end(id);
+  refresh();
+}
+for(const [id,title,min,max,initial,step] of defs){
+  if(id==='sync'||id==='bypass')continue;
+  const dial=id in dialNames;
+  const box=document.createElement(dial?'div':'label');
+  const label=document.createElement(dial?'label':'span');
+  label.textContent=title;
+  label.title=title;
+  const input=document.createElement(typeof step==='string'?'select':'input');
+  input.id='p-'+id;
+  if(dial)label.htmlFor=input.id;
+  const out=document.createElement('output');
+  let hit,cap,icon;
+  if(typeof step==='string')step.split('|').forEach((choice,i)=>input.add(new Option(choice,i)));
+  else {
+    input.type=step===true?'checkbox':'range';
+    Object.assign(input,{min,max,step});
+  }
+  input.addEventListener('pointerdown',e=>{
+    if(input.type!=='range'||input.classList.contains('subtle-range'))return;
+    input.setPointerCapture(e.pointerId);begin(id);
+  });
+  input.addEventListener('lostpointercapture',()=>end(id));
+  input.addEventListener('input',()=>edit(id,step===true?Number(input.checked):Number(input.value)));
+  box.append(label);
+  if(dial){
+    box.className='dial';
+    hit=document.createElement('div');hit.className='hit';
+    cap=document.createElement('div');cap.className='cap';
+    icon=document.createElement('img');icon.alt='';
+    icon.hidden=!dialNames[id];
+    let startY=0,startValue=0;
+    hit.onpointerdown=e=>{
+      if(e.button!==0||input.disabled)return;
+      input.focus({preventScroll:true});startY=e.clientY;startValue=state[id];
+      hit.setPointerCapture(e.pointerId);begin(id);
+    };
+    hit.onlostpointercapture=()=>end(id);
+    hit.onpointermove=e=>{
+      if(!active.has(id))return;
+      const delta=(startY-e.clientY)*(max-min)/(e.shiftKey?700:160);
+      edit(id,Math.max(min,Math.min(max,Math.round((startValue+delta)/step)*step)));
+    };
+    hit.ondblclick=()=>edit(id,initial);
+    cap.append(icon);hit.append(cap);box.append(hit,input,out);
+    G('controls').append(box);
+  }else{
+    box.append(input);
+    if(input.type==='range')box.append(out);
+    if(id==='mode'||id==='division')G('switches').append(box);
+    else G('advanced').append(box);
+  }
+  handles.set(id,{box,label,input,out,hit,cap,icon,min,max,step});
+}
+function fmt(v,digits=2){return Number(v.toFixed(digits)).toLocaleString('fr');}
+function refresh(){
+  for(const [id,{box,input,out,cap,min,max,step}] of handles){
+    if(step===true)input.checked=!!state[id];else input.value=state[id];
+    if(cap)cap.style.setProperty('--angle',(-135+270*(state[id]-min)/(max-min))+'deg');
+    out.textContent=['depth','width','mix'].includes(id)?fmt(100*state[id],0)+' %':
+      id==='position'?fmt(state[id]*100,0)+' %':
+      id==='rate'?fmt(state.rate)+' Hz':
+      id==='output'?fmt(state.output,1)+' dB':fmt(state[id],0)+'°';
+    box.hidden=id==='division'&&!state.sync;
+    input.disabled=(id==='rate'&&!!state.sync&&feedback[6]>0)||(id==='reverse'&&![1,3].includes(state.mode));
+  }
+  for(const id of ['sync','bypass'])G(id).setAttribute('aria-pressed',String(!!state[id]));
+  const scene=scenes[skin]??scenes[0];
+  const background=state.scenery ? 'linear-gradient(#00101858,#000907a1),url('+path('NASA7_Fond_'+scene.asset+'_3000x3000')+')' : 'none';
+  G('scope').style.backgroundImage=background;
+}
+function setSkin(index){
+  if(!scenes[index]||skin===index)return;
+  skin=index;G('skin').selectedIndex=skin;
+  G('panel').dataset.skin=skin;G('subtitle').textContent=scenes[skin].name;
+  for(const [id,{label,hit,icon,input}] of handles){
+    if(!hit)continue;
+    if(id==='depth')label.textContent=skin===1?'Prof.':'Profondeur';
+    hit.hidden=skin===1;
+    input.classList.toggle('subtle-range',skin!==1);
+    if(dialNames[id])icon.src=path('NASA7_'+scenes[skin].asset+'_Knob_'+dialNames[id]+'_1400');
+  }
+  trail.length=0;refresh();
+}
+function receive(values){
+  if(!values)return;
+  for(const [id,value] of Object.entries(values))if(!active.has(id))state[id]=value;
+  setSkin(state.skin);refresh();
+}
+for(const id of ['sync','bypass'])G(id).onclick=()=>edit(id,state[id]?0:1);
+G('skin').onchange=e=>{setSkin(e.target.selectedIndex);native('setUi',skin);};
+G('preset').onchange=e=>{
+  const i=e.target.selectedIndex;
+  if(backend)native('preset',i).then(receive);
+  else {['mode','depth','rate','width','position'].forEach((id,j)=>state[id]=presetValues[i][j]);refresh();}
+};
+G('logo').src=path('rl_eprouvette_mask');
+setSkin(backend?0:Number(new URLSearchParams(location.search).get('decor'))||0);
+if(skin<0)setSkin(0);
+if(backend){
+  G('preview').hidden=true;
+  backend.addEventListener('params',receive);
+  backend.addEventListener('fb',values=>{const changed=values[6]!==feedback[6];feedback=values;if(changed)refresh();});
+  native('getState').then(receive);
+  native('license').then(status=>G('license').hidden=!status?.configured);
+  G('license').onclick=()=>native('license','ouvrir');
+}
+const canvas=G('canvas'), ctx=canvas.getContext('2d');
+const TAU=Math.PI*2;
+let previous=performance.now();
+function draw(now){
+  const dt=Math.min(.1,(now-previous)/1000);
+  previous=now;
+  if(!backend){
+    const bpm=state.sync?120:0, speed=bpm?2/divisions[state.division]:state.rate;
+    cycle+=dt*speed*(state.reverse?-1:1);
+    let p=cycle+state.start/360;
+    p-=Math.floor(p);
+    let a=p*TAU;
+    if(state.mode===0)a=Math.PI*(1-2*Math.abs(p-.5));
+    if(state.mode===2)a=p<.5?Math.PI:0;
+    if(state.mode===3)a=Math.acos(Math.sin(cycle*2.7)*.81);
+    if(state.mode===4)a=Math.acos(state.position);
+    const target=Math.max(-1,Math.min(1,(state.mode===4?state.position:Math.cos(a)+state.position)*state.width));
+    shownPan+=(target-shownPan)*(1-Math.exp(-dt*30));
+    feedback=[a,shownPan,state.depth,Math.max(0,1-Math.abs(shownPan)*.74),
+      .46*Math.sqrt(.5-.5*shownPan),.46*Math.sqrt(.5+.5*shownPan),bpm,state.mode===4?0:.5+.5*Math.sin(a)];
+    if (G('p-rate').disabled !== !!bpm) refresh();
+  }
+  const [phase,pan,depth,corr,left,right,bpm,far]=feedback;
+  const {width:w,height:h}=canvas.getBoundingClientRect();
+  const dpi=devicePixelRatio||1;
+  if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){
+    canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi);trail.length=0;
+  }
+  ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h);
+  const glow=scenes[skin].glow;
+  const rx=Math.min(w*.395,h*(skin===2?.99:.70)), ry=Math.min(h*.40,rx*.74)*(1-.63*depth);
+  const theta=state.view*Math.PI/180;
+  const project=(x,y)=>[w/2+x*Math.cos(theta)-y*Math.sin(theta),h/2+x*Math.sin(theta)+y*Math.cos(theta)];
+  ctx.lineWidth=1;
+  ctx.strokeStyle=glow+'2d';
+  ctx.beginPath();
+  const unit=Math.max(15,Math.min(w,h)/11);
+  for(let x=w/2%unit;x<w;x+=unit){ctx.moveTo(x,0);ctx.lineTo(x,h);}
+  for(let y=h/2%unit;y<h;y+=unit){ctx.moveTo(0,y);ctx.lineTo(w,y);}
+  ctx.stroke();
+  ctx.setLineDash([3,5]);
+  ctx.beginPath();ctx.moveTo(w/2,10);ctx.lineTo(w/2,h-10);ctx.moveTo(9,h/2);ctx.lineTo(w-9,h/2);ctx.stroke();ctx.setLineDash([]);
+  const mode=state.mode;
+  const locus=(a,r)=>project(rx*r*(mode===4?state.position*state.width:Math.max(-1,Math.min(1,(Math.cos(a)+state.position)*state.width))),ry*r*Math.sin(a));
+  ctx.lineWidth=1.5;
+  for(const r of [.49,.74,1]){
+    ctx.strokeStyle=glow+(r===1?'be':'40');
+    ctx.beginPath();
+    if(mode===2||mode===4){
+      const a=project(-rx*r,0),b=project(rx*r,0);
+      ctx.moveTo(...a);ctx.lineTo(...b);
+    }else{
+      const limit=[0,3].includes(mode)?Math.PI:TAU;
+      for(let i=0;i<=124;i++){
+        const point=locus(limit*i/124,r);
+        if(i===0)ctx.moveTo(...point);else ctx.lineTo(...point);
+      }
+    }
+    ctx.stroke();
+  }
+  const pos=project(rx*pan,[2,4].includes(mode)?0:ry*(mode===3?Math.sin(phase):2*far-1));
+  trail.push([...pos,now]);while(trail.length&&now-trail[0][2]>480)trail.shift();
+  for(const [x,y,t] of trail){
+    const a=1-(now-t)/480;
+    ctx.globalAlpha=.48*a;
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,1+3*a,0,TAU);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.shadowBlur=15;ctx.shadowColor=glow;ctx.fillStyle=glow;
+  for(const [x,y,size] of [[w/2,h/2,2.7],[...pos,5.8]]){
+    ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.fill();
+  }
+  ctx.shadowBlur=0;
+  G('angle').textContent=fmt(phase*180/Math.PI,0)+'°';
+  G('clock').textContent=bpm?fmt(bpm,0)+' BPM · SYNC':fmt(state.rate)+' Hz · LIBRE';
+  G('pan').textContent=state.bypass?'CONTOURNEMENT':(pan<-.015?'G ':pan>.015?'D ':'CENTRE ')+fmt(Math.abs(pan)*100,0)+' %';
+  G('left').value=left;G('right').value=right;
+  G('correlation').textContent=(corr>=0?'+':'')+corr.toFixed(2).replace('.',',');
+  G('corr').style.setProperty('--corr',50*(1+corr)+'%');
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script></body></html>

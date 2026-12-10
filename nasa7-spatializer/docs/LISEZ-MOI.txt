@@ -1,0 +1,9 @@
+NASA7 Spatializer · Room Labs Audio
+
+Insère le plugin sur une piste audio mono ou stéréo. Les cinq
+trajectoires incluent l’arc, l’orbite, le ping-pong, le mouvement
+aléatoire lissé et une position manuelle. Règle la profondeur,
+la largeur et la vitesse. Avec la synchro active, le plugin
+utilise la division et le tempo fournis par le DAW.
+
+https://roomlabsaudio.com/plugins
