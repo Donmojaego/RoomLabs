@@ -83,9 +83,26 @@ jobs:
           components="$HOME/Library/Audio/Plug-Ins/Components"
           mkdir -p "$components"
           cp -R "$release/AU/ZigZag.component" "$components/"
-          codesign --force --deep --sign - "$components/ZigZag.component"
-          killall AudioComponentRegistrar 2>/dev/null || true
-          auval -v aufx ZgZg Rmlb 2>&1 | tee build/auval.txt
+          component="$components/ZigZag.component"
+          codesign --force --deep --sign - "$component"
+          codesign --verify --deep --strict "$component"
+          plist="$component/Contents/Info.plist"
+          type=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:type' "$plist")
+          subtype=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:subtype' "$plist")
+          manufacturer=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:manufacturer' "$plist")
+          printf 'Audio Unit : %s %s %s\n' "$type" "$subtype" "$manufacturer"
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$component" || true
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          valid=0
+          for attempt in 1 2 3 4 5; do
+            sleep 3
+            if auval -v "$type" "$subtype" "$manufacturer" 2>&1 | tee build/auval.txt; then
+              valid=1
+              break
+            fi
+            if ! grep -qi "didn't find the component" build/auval.txt; then break; fi
+          done
+          test "$valid" -eq 1
           "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/ZigZag.component" 2>&1 | tee build/pluginval-AU.txt
           "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/ZigZag.vst3" 2>&1 | tee build/pluginval-VST3.txt
       - name: Installeur macOS
