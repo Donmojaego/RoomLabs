@@ -173,8 +173,8 @@ public:
     explicit Editor(Processor& p) : AudioProcessorEditor(p), processor(p), web(options()) {
         addAndMakeVisible(web);
         setResizable(true, true);
-        setResizeLimits(720, 600, 1600, 1100);
-        setSize(980, 740);
+        setResizeLimits(490, 368, 1470, 1103); getConstrainer()->setFixedAspectRatio(980.0 / 735.0);
+        setSize(735, 551);   // taille par défaut : 75 % du dessin (980 × 735)
         web.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
         processor.license.start();
         startTimerHz(25);
@@ -222,6 +222,11 @@ private:
             .withNativeFunction("license", [this](const auto& args, auto complete) {
                 if (args.size() == 1 && args[0].toString() == "ouvrir") processor.license.showPanel(*this);
                 complete(processor.license.status());
+            })
+            .withNativeFunction("openUrl", [](const auto& args, auto complete) {
+                const auto u = args.size() == 1 ? args[0].toString() : juce::String();
+                if (u == "https://roomlabsaudio.com/" || u == "https://roomlabsaudio.com/plugins") juce::URL(u).launchInDefaultBrowser();
+                complete({});
             })
             .withNativeFunction("reset", [this](const auto&, auto complete) {
                 processor.reset.store(true);

@@ -2,253 +2,342 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZigZag · Room Labs Audio</title>
+<title>ToonToy ZigZag · Room Labs Audio</title>
 <style>
-:root{color-scheme:dark;--accent:#f4c578;--ink:#f7ecdb;--line:#ffffff28;font:14px system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:#161411;color:var(--ink)}main{max-width:1450px;margin:auto;padding:20px;display:grid;gap:14px}
-header,footer,.row,.edge{display:flex;align-items:center;justify-content:space-between;gap:14px}h1{font-size:38px;line-height:1;margin:0;letter-spacing:-.05em}header p{margin:5px 0 0;color:#c5b8a6}
-button,select,input{font:inherit;accent-color:var(--accent)}button,select,input[type=number]{background:#24221d;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}button:hover,select:hover{border-color:var(--accent)}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.scene{height:clamp(240px,44vh,540px);position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;background-position:center;background-size:cover;isolation:isolate}
-.scene:before{content:"";position:absolute;inset:0;background:linear-gradient(#12110dcf,transparent 37%,#12110de0);z-index:-1}
-canvas{width:100%;height:100%;display:block}.scene img{position:absolute;pointer-events:none;object-fit:contain;filter:drop-shadow(0 4px 8px #000b);transform:translate(-50%,-50%);width:clamp(100px,18%,220px);height:45%}
-.scene #dust{width:24%;height:30%;opacity:.72}.scene #globe{width:min(58%,620px);height:160%;z-index:-1}
-.scene[data-skin="1"] #character{width:31%;height:83%}
-.edge{position:absolute;inset:auto 16px 13px;pointer-events:none}.meter{display:grid;gap:4px;font-weight:650;letter-spacing:.04em}.meter:last-child{text-align:right}meter{width:clamp(80px,16vw,180px);height:11px}meter::-webkit-meter-optimum-value{background:var(--accent)}
-#cycle{position:absolute;top:14px;left:16px;font-weight:650;text-shadow:0 2px 6px black}
-.panel,details{background:#211e19;border:1px solid var(--line);border-radius:12px;padding:12px}summary{cursor:pointer;font-weight:650}summary+div{margin-top:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px 16px}
-.field{display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0}.field span{display:flex;justify-content:space-between;gap:4px}.field output{color:var(--accent);font-variant-numeric:tabular-nums}.field input,.field select{min-width:0}.field input[type=checkbox]{align-self:start;margin:5px 0;width:18px;height:18px}
-footer{position:sticky;bottom:0;padding:7px 0;background:#161411;color:#c5b8a6;font-size:12px}.brand{margin-left:auto;display:flex;align-items:center;gap:6px;letter-spacing:.1em;color:var(--accent)}.brand img{width:16px;height:20px;object-fit:contain;filter:brightness(.85) sepia(1) saturate(170%) hue-rotate(var(--logo-hue,0deg))} [hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0d0c0b;overflow:hidden;font-family:system-ui,"Segoe UI",sans-serif}
+#wrap{position:absolute;left:0;top:0;width:980px;height:735px;transform-origin:0 0}
+.L{position:absolute;pointer-events:none}
+img.L{display:block}
+#panel{left:0;top:0;width:980px;height:735px}
+.screen{position:absolute;overflow:hidden}
+canvas.path{position:absolute;inset:0;width:100%;height:100%}
+.txt{position:absolute;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-weight:800;letter-spacing:.06em;font-size:15px;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.7)}
+body[data-skin="1"] .txt.dark{color:#2b2016;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.small{font-size:12px;font-weight:600;letter-spacing:.04em;opacity:.85}
+#brand{position:absolute;display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--ink);font:800 14px/1.05 system-ui,sans-serif;letter-spacing:.12em;text-shadow:0 1px 2px #000}
+#brand i{width:14px;height:24px;background:var(--accent);-webkit-mask:url(ASSET_rl_eprouvette_mask.png) center/contain no-repeat;mask:url(ASSET_rl_eprouvette_mask.png) center/contain no-repeat}
+#title{position:absolute;transform:translateX(-50%);text-align:center;color:var(--ink);pointer-events:none}
+#title .t1{font:700 13px/1 system-ui,sans-serif;letter-spacing:.42em}
+#title .t2{font:900 46px/1 system-ui,sans-serif;letter-spacing:.12em;margin-top:4px;background:linear-gradient(#fff,#c9c4bb 55%,#8d877d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
+#title .t3{font:700 12px/1 system-ui,sans-serif;letter-spacing:.42em;margin-top:5px;opacity:.85}
+#sub{position:absolute;color:var(--ink);font:700 12px/1.25 system-ui,sans-serif;letter-spacing:.2em;text-align:left;opacity:.85;pointer-events:none}
+.knob{position:absolute;cursor:ns-resize;touch-action:none}
+.knob img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.knob .cap{transition:transform .05s linear}
+.knob .arc{position:absolute;inset:-6%;pointer-events:none}
+.btn{position:absolute;cursor:pointer}
+.btn img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.btn .ico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 22px/1 system-ui,sans-serif;color:#2a2018;pointer-events:none}
+.btn.on .ico{color:#ffd28a;text-shadow:0 0 8px #ffa53a}
+.val{position:absolute;transform:translate(-50%,-50%);font:700 13px/1 system-ui,sans-serif;color:#ffcf8d;white-space:nowrap;pointer-events:none;letter-spacing:.04em}
+#tip{position:absolute;padding:4px 9px;border-radius:6px;background:rgba(0,0,0,.82);color:#fff;font:700 13px/1 system-ui,sans-serif;pointer-events:none;display:none;transform:translate(-50%,-100%);white-space:nowrap}
+#gear{position:absolute;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);font-size:17px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25)}
+#skinBtn{position:absolute;padding:6px 12px;border-radius:7px;cursor:pointer;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25)}
+#drawer{position:absolute;right:24px;top:24px;bottom:24px;width:360px;background:rgba(14,13,12,.96);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:14px;overflow:auto;display:none;color:#eee;font-size:13px;z-index:30}
+#drawer h3{margin:2px 0 10px;font-size:14px;letter-spacing:.12em}
+#drawer .f{display:flex;flex-direction:column;gap:3px;margin:0 0 10px}
+#drawer .f span{display:flex;justify-content:space-between;font-weight:600}
+#drawer output{color:var(--accent)}
+#drawer select,#drawer input[type=range]{width:100%;accent-color:var(--accent)}
+#drawer select{background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:4px}
+#drawer .legal{opacity:.7;font-size:12px;margin-top:12px}
+#drawer a{color:var(--accent)}
+#drawer .x{position:absolute;right:12px;top:10px;cursor:pointer;font-size:18px}
+body[data-skin="0"]{--ink:#f5e6cc;--accent:#ffb44a}
+body[data-skin="1"]{--ink:#f1ece4;--accent:#ff7a2e}
+body[data-skin="2"]{--ink:#e8eefa;--accent:#ffc35a}
+.skin{display:none}
+body[data-skin="0"] .s0,body[data-skin="1"] .s1,body[data-skin="2"] .s2{display:block}
+#globe{position:absolute;border-radius:50%;background-repeat:repeat-x;background-size:auto 100%;box-shadow:inset -40px -30px 70px rgba(0,0,0,.85),inset 12px 10px 30px rgba(140,190,255,.35),0 0 40px rgba(90,150,255,.35)}
+#caravan{position:absolute;height:110px;transition:transform .25s}
+#wheel{transition:none}
 </style>
 </head>
-<body><main>
-<header><div><h1>ZigZag</h1><p>Panoramique automatique</p></div><div class="row"><label for="skin">Décor</label><select id="skin"><option value="0">Caravane</option><option value="1">Rallye raid</option><option value="2">Terre / orbite</option></select><button id="reset">Recaler</button></div></header>
-<section class="scene" id="scene" aria-label="Trajectoire stéréo">
-<img id="globe" alt="" hidden><img id="dust" alt="" hidden><img id="character" alt="" hidden>
-<canvas id="path" aria-label="Position du signal"></canvas><div id="cycle"></div>
-<div class="edge"><div class="meter"><span>G · GAUCHE</span><meter id="left" min="0" max="1" value="0" aria-label="Niveau gauche"></meter></div><div class="meter"><span>D · DROITE</span><meter id="right" min="0" max="1" value="0" aria-label="Niveau droite"></meter></div></div>
-</section>
-<section class="panel grid" id="primary" aria-label="Commandes principales"></section>
-<details open><summary>Réglages du mouvement</summary><div class="grid" id="movement"></div><button id="seedButton" hidden>Nouvelle graine</button></details>
-<details><summary>Sortie et informations</summary><div class="grid" id="outputControls"></div><p>© 2026 Ghislain Paluku Bwamandege · ℗ 2026 Room Labs Audio</p><button id="license" hidden>Licence</button></details>
-<footer><span id="preview">Aperçu interactif · 120 BPM</span><span class="brand"><img id="logo" alt="">ROOM LABS AUDIO</span></footer>
-</main>
+<body data-skin="0">
+<div id="wrap">
+  <img id="panel" class="L" alt="">
+
+  <!-- A · Caravane -->
+  <div class="skin s0">
+    <div class="screen" id="scrA" style="left:105px;top:160px;width:770px;height:209px">
+      <img class="L" id="desert" style="left:0;top:0;width:100%;height:100%;object-fit:cover" alt="">
+      <img id="caravan" class="L" alt="">
+      <canvas class="path" id="pathA"></canvas>
+    </div>
+    <img class="L" id="frameA" style="left:88px;top:146px;width:804px;height:236px" alt="">
+    <img class="L" id="glassA" style="left:120px;top:168px;width:360px;opacity:.55" alt="">
+    <img class="L" id="plaqueA" style="left:340px;top:651px;width:300px" alt="">
+  </div>
+
+  <!-- B · Rallye -->
+  <div class="skin s1">
+    <div class="screen" style="left:111px;top:136px;width:754px;height:192px;background:#000">
+      <img class="L" id="road" style="left:0;top:0;width:52%;height:100%;object-fit:cover" alt="">
+      <img class="L" id="carnet" style="left:51%;top:-4%;width:50%;height:108%" alt="">
+      <canvas class="path" id="pathB" style="left:51%;width:49%"></canvas>
+      <img class="L" id="flag" style="right:14px;top:10px;width:42px" alt="">
+      <img class="L" id="compass" style="right:14px;bottom:10px;width:46px" alt="">
+      <div class="L" id="stage" style="left:56%;top:14px;font:800 14px/1 system-ui;color:#2c2016;letter-spacing:.06em"></div>
+    </div>
+    <img class="L" id="frameB" style="left:96px;top:122px;width:784px;height:222px" alt="">
+    <img class="L" id="glassB" style="left:130px;top:146px;width:260px;opacity:.5" alt="">
+    <img class="L" id="wheel" style="left:370px;top:330px;width:240px;height:240px" alt="">
+    <img class="L" id="hub" style="left:451px;top:411px;width:78px;height:78px" alt="">
+  </div>
+
+  <!-- C · Orbite -->
+  <div class="skin s2">
+    <div class="screen" style="left:215px;top:92px;width:542px;height:313px;border-radius:50%;background:#02040c">
+      <img class="L" id="space" style="left:0;top:0;width:100%;height:100%;object-fit:cover" alt="">
+      <div id="globe" style="left:146px;top:32px;width:250px;height:250px"></div>
+      <canvas class="path" id="pathC"></canvas>
+    </div>
+    <img class="L" id="ringC" style="left:196px;top:76px;width:580px;height:346px" alt="">
+    <img class="L" id="glassC" style="left:260px;top:104px;width:200px;opacity:.6" alt="">
+    <img class="L" id="slotL" style="left:118px;top:178px;width:56px" alt="">
+    <img class="L" id="slotR" style="left:806px;top:178px;width:56px" alt="">
+    <img class="L" id="barL" style="left:128px;top:676px;width:170px" alt="">
+    <img class="L" id="barR" style="left:682px;top:676px;width:170px" alt="">
+    <img class="L" id="plaqueC" style="left:340px;top:672px;width:300px" alt="">
+  </div>
+
+  <div id="brand" title="Réglages, licence et liens"><img id="tube" alt="" style="width:14px;height:24px"><span>ROOM LABS<br>AUDIO</span></div>
+  <div id="title"><div class="t1">TOONTOY</div><div class="t2">ZIGZAG</div><div class="t3">AUTO PANNER</div></div>
+  <div id="ctl"></div>
+  <div id="skinBtn" title="Changer de skin">SKIN</div>
+  <div id="gear" title="Réglages avancés">⚙</div>
+  <div id="tip"></div>
+  <div id="drawer"><span class="x" id="dx">×</span><h3>RÉGLAGES AVANCÉS</h3><div id="fields"></div>
+    <div class="legal">© 2026 Room Labs Audio · ℗ 2026 Room Labs Audio<br><a href="#" data-url="https://roomlabsaudio.com/plugins">roomlabsaudio.com/plugins</a></div>
+    <div id="licBox"></div></div>
+</div>
 <script>
+"use strict";
 const backend = window.__JUCE__?.backend;
-const pending = new Map();
-let next = 0;
-backend?.addEventListener('__juce__complete', ({promiseId,result}) => {
-  pending.get(promiseId)?.(result);
-  pending.delete(promiseId);
-});
+const pending = new Map(); let next = 0;
+backend?.addEventListener('__juce__complete', ({promiseId, result}) => { pending.get(promiseId)?.(result); pending.delete(promiseId); });
 function native(name, ...params) {
   if (!backend) return Promise.resolve();
-  return new Promise(resolve => {
-    const resultId = next++;
-    pending.set(resultId, resolve);
-    backend.emitEvent('__juce__invoke', {name,params,resultId});
-  });
+  return new Promise(res => { const id = next++; pending.set(id, res); backend.emitEvent('__juce__invoke', {name, params, resultId: id}); });
 }
-const descriptors = [["mode","Mode",0,5,0,"Auto Pan|Ping-Pong|ZigZag|Aléatoire|Orbite 180°|Orbite 360°"],["direction","Sens",0,2,0,"L → R|R → L|Alterné"],["shape","Forme",0,2,0,"Sinus|Triangle|Carré lissé"],["division","Division",0,5,1,"1/8|1/4|1/2|Noire pointée|1 mesure|2 mesures"],["repeats","Répétitions (0 = boucle)",0,32,0,1],["points","Nombre de points",2,8,4,1],["sync","Synchro DAW",0,1,1,true],["barReset","Recaler à la mesure",0,1,0,true],["halfSecond","Fixer à 0,5 s",0,1,0,true],["hold","Maintenir les pas",0,1,0,true],["bypass","Contourner",0,1,0,true],["seconds","Durée libre (s)",0.05,16,0.5,0.001],["degrees","Angle (0 = auto)",0,360,0,1],["width","Amplitude",0,1,1,0.01],["centre","Centre",-1,1,0,0.01],["phase","Phase (°)",0,360,0,1],["balance","Séjour gauche",0.05,0.95,0.5,0.01],["swing","Swing",0,0.75,0,0.01],["corners","Lissage des angles",0,1,0.25,0.01],["randomSmooth","Lissage du hasard",0,1,0.35,0.01],["mix","Mixage",0,1,1,0.01],["output","Sortie (dB)",-24,12,0,0.1],["randomRate","Pas aléatoires / cycle",1,16,2,1],["seed","Graine",0,16777215,43,1],["node0","Point 1",-1,1,-1,0.01],["node1","Point 2",-1,1,0.8,0.01],["node2","Point 3",-1,1,-0.5,0.01],["node3","Point 4",-1,1,1,0.01],["node4","Point 5",-1,1,-0.8,0.01],["node5","Point 6",-1,1,0.4,0.01],["node6","Point 7",-1,1,-0.2,0.01],["node7","Point 8",-1,1,0.7,0.01]];
-const state = Object.fromEntries(descriptors.map(([id,, , ,value]) => [id,value]));
-state.skin = 0;
+const A = n => (backend ? '' : 'assets/') + n;
+document.querySelectorAll('style').forEach(s => s.textContent = s.textContent.replaceAll('ASSET_', backend ? '' : 'assets/'));
 const G = id => document.getElementById(id);
-const asset = name => (backend ? '' : 'assets/') + name + '.png';
-const primary = ['mode','direction','sync','division','seconds','halfSecond','width','centre','phase','bypass'];
-const output = ['mix','output'];
-const controls = new Map();
+
+// ---------------- paramètres (identifiants publiés : ne jamais renommer)
+const D = {mode:[0,5,0,"Auto Pan|Ping-Pong|ZigZag|Aléatoire|Orbite 180°|Orbite 360°","Mode"], direction:[0,2,0,"L → R|R → L|Alterné","Sens"], shape:[0,2,0,"Sinus|Triangle|Carré lissé","Forme"],
+  division:[0,5,1,"1/8|1/4|1/2|Noire pointée|1 mesure|2 mesures","Division"], repeats:[0,32,0,1,"Répétitions (0 = boucle)"], points:[2,8,4,1,"Nombre de points"],
+  sync:[0,1,1,true,"Synchro DAW"], barReset:[0,1,0,true,"Recaler à la mesure"], halfSecond:[0,1,0,true,"Fixer à 0,5 s"], hold:[0,1,0,true,"Maintenir les pas"], bypass:[0,1,0,true,"Contourner"],
+  seconds:[.05,16,.5,.001,"Durée libre (s)"], degrees:[0,360,0,1,"Angle (0 = auto)"], width:[0,1,1,.01,"Amplitude"], centre:[-1,1,0,.01,"Centre"], phase:[0,360,0,1,"Phase (°)"],
+  balance:[.05,.95,.5,.01,"Séjour gauche"], swing:[0,.75,0,.01,"Swing"], corners:[0,1,.25,.01,"Lissage des angles"], randomSmooth:[0,1,.35,.01,"Lissage du hasard"],
+  randomRate:[.25,8,1,.01,"Vitesse du hasard"], seed:[0,16777215,1,1,"Graine"], mix:[0,1,1,.01,"Mélange"], output:[-24,12,0,.1,"Sortie (dB)"]};
+for (let i = 0; i < 8; i++) D['node' + i] = [-1, 1, [-1, 1, -.4, .6, -.8, .2, -.2, .8][i], .01, 'Point ' + (i + 1)];
+const S = Object.fromEntries(Object.entries(D).map(([k, d]) => [k, d[2]])); S.skin = 0;
 const active = new Set();
-const modeOnly = {shape:0,balance:1,swing:1,points:2,corners:2,seed:3,hold:3,randomRate:3,randomSmooth:3};
-let previewEpoch = performance.now();
-function apply(id, value) {
-  state[id] = value;
-  native('setParam', id, value);
-  updateFields();
+function set(id, v) { S[id] = v; native('setParam', id, v); refresh(); }
+function edit(id, v) { native('gesture', id, true); set(id, v); native('gesture', id, false); }
+
+// ---------------- mise en page des 3 skins (coordonnées du dessin 980 × 735)
+const LAY = [
+  {brand:[196,70], title:[540,46], gear:[858,70], skin:[780,66], panel:'A',
+   rate:[178,502,108], depth:[338,502,108], sync:[505,505,118], pp:[650,505,118], orbit:[808,505,104],
+   labels:{rate:[178,425], depth:[338,425], sync:[505,455], pp:[650,455], orbit:[808,428]}, ranges:true, seps:[[425,410,560],[730,410,560]]},
+  {brand:[172,62], title:[600,40], gear:[870,108], skin:[790,108], panel:'B',
+   rate:[218,428,104], depth:[762,428,104], vals:[[218,512],[762,512]],
+   labels:{rate:[218,355], depth:[762,355]}, toggles:{sync:[210,622], pp:[346,622]}, mode:[680,622]},
+  {brand:[200,48], title:[490,8], gear:[858,46], skin:[780,40], panel:'C',
+   rate:[205,530,112], depth:[775,530,112], sync:[400,500,112], pp:[580,500,112], orbit:[490,592,112],
+   labels:{rate:[205,452], depth:[775,452], sync:[400,452], pp:[580,452], orbit:[490,545]}, ranges:true},
+];
+const RATE = {min: .01, max: 20};   // RATE en Hz (libre) ou division (synchro)
+const DIV = ["1/8","1/4","1/2","1/4.","1 mes.","2 mes."];
+const rateNorm = () => S.sync ? S.division / 5 : Math.log(1 / S.seconds / RATE.min) / Math.log(RATE.max / RATE.min);
+function rateFromNorm(n) { n = Math.max(0, Math.min(1, n)); if (S.sync) return ['division', Math.round(n * 5)]; const hz = RATE.min * Math.pow(RATE.max / RATE.min, n); return ['seconds', Math.max(.05, Math.min(16, 1 / hz))]; }
+const rateTxt = () => S.sync ? DIV[S.division] : (1 / S.seconds < 1 ? (1 / S.seconds).toFixed(2) : (1 / S.seconds).toFixed(1)) + ' Hz';
+const isOrbit = () => S.mode >= 4, isPP = () => S.mode === 1;
+
+const ctl = G('ctl'); let E = {};
+function el(tag, cls, css, parent = ctl) { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); parent.appendChild(e); return e; }
+function txt(t, [x, y], cls = '') { const e = el('div', 'txt ' + cls, {left: x + 'px', top: y + 'px'}); e.textContent = t; return e; }
+function knob(name, [x, y, s], k) {
+  const w = el('div', 'knob', {left: x - s / 2 + 'px', top: y - s / 2 + 'px', width: s + 'px', height: s + 'px'}); w.tabIndex = 0; w.setAttribute('role', 'slider'); w.setAttribute('aria-label', name);
+  w.innerHTML = `<img src="${A('zz_' + k + '_ksocle.webp')}" alt=""><img class="cap" src="${A('zz_' + k + '_kcap.webp')}" alt="">`;
+  let drag = null; const tip = G('tip');
+  const show = on => { tip.style.display = on ? 'block' : 'none'; tip.style.left = x + 'px'; tip.style.top = y - s / 2 - 6 + 'px'; tip.textContent = name === 'RATE' ? rateTxt() : Math.round(S.width * 100) + ' %'; };
+  const setN = n => { if (name === 'RATE') { const [id, v] = rateFromNorm(n); set(id, v); } else set('width', Math.max(0, Math.min(1, n))); show(true); };
+  const ids = () => name === 'RATE' ? (S.sync ? 'division' : 'seconds') : 'width';
+  w.addEventListener('pointerdown', e => { w.setPointerCapture(e.pointerId); drag = {y: e.clientY, n: name === 'RATE' ? rateNorm() : S.width, id: ids()}; native('gesture', drag.id, true); active.add(drag.id); show(true); });
+  w.addEventListener('pointermove', e => { if (drag) setN(drag.n + (drag.y - e.clientY) * (e.shiftKey ? .001 : .005) / scale); });
+  const end = () => { if (drag) { native('gesture', drag.id, false); active.delete(drag.id); drag = null; setTimeout(() => show(false), 600); } };
+  w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
+  w.addEventListener('wheel', e => { e.preventDefault(); const id = ids(); native('gesture', id, true); setN((name === 'RATE' ? rateNorm() : S.width) - Math.sign(e.deltaY) * (S.sync && name === 'RATE' ? .2 : .02)); native('gesture', id, false); setTimeout(() => show(false), 700); }, {passive: false});
+  w.addEventListener('dblclick', () => { if (name === 'RATE') { if (S.sync) edit('division', 1); else edit('seconds', .5); } else edit('width', 1); });
+  w.addEventListener('keydown', e => { const d = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1}[e.key]; if (!d) return; e.preventDefault(); const id = ids(); native('gesture', id, true); setN((name === 'RATE' ? rateNorm() : S.width) + d * (S.sync && name === 'RATE' ? .2 : .02)); native('gesture', id, false); });
+  return w.querySelector('.cap');
 }
-for (const [id,label,min,max,value,step] of descriptors) {
-  const field = document.createElement('label');
-  field.className = 'field';
-  const heading = document.createElement('span'), caption = document.createElement('b'), readout = document.createElement('output');
-  caption.textContent = label;
-  heading.append(caption,readout);
-  const control = document.createElement(typeof step === 'string' ? 'select' : 'input');
-  if (typeof step === 'string') {
-    step.split('|').forEach((choice,index) => control.add(new Option(choice,index)));
+function button(kind, [x, y, w], k, ico, onClick, title) {
+  const img = kind === 'orbit' ? 'orbit' : 'btn', h = kind === 'orbit' ? w : w * .45;
+  const b = el('div', 'btn', {left: x - w / 2 + 'px', top: y - h / 2 + 'px', width: w + 'px', height: h + 'px'}); b.tabIndex = 0; b.setAttribute('role', 'switch'); b.title = title;
+  b.innerHTML = `<img alt=""><span class="ico">${ico}</span>`; b.onclick = onClick; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } };
+  b.upd = on => { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); const s = A(`zz_${k}_${img}_${on ? 'on' : 'off'}.webp`); if (b.firstChild.getAttribute('src') !== s) b.firstChild.src = s; };
+  return b;
+}
+const tubeImg = new Image(); tubeImg.src = A('rl_eprouvette_mask.png');
+function tintTube(col) {   // éprouvette teintée à la couleur du skin (canvas, sans masque CSS)
+  const go = () => { const c = document.createElement('canvas'); c.width = 62; c.height = 103; const x = c.getContext('2d'); x.drawImage(tubeImg, 0, 0, 62, 103); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, 62, 103); G('tube').src = c.toDataURL(); };
+  tubeImg.complete && tubeImg.naturalWidth ? go() : tubeImg.onload = go;
+}
+const togglePP = () => edit('mode', isPP() ? 0 : 1);
+const toggleOrbit = () => edit('mode', isOrbit() ? 0 : 5);
+const toggleSync = () => edit('sync', S.sync ? 0 : 1);
+
+function build() {
+  ctl.innerHTML = ''; E = {}; const sk = S.skin, L = LAY[sk], k = L.panel;
+  document.body.dataset.skin = sk;
+  G('panel').src = A(`zz_${k}_panneau.webp`); tintTube(['#ffb44a', '#ff7a2e', '#ffc35a'][sk]);
+  const pos = (id, [x, y]) => Object.assign(G(id).style, {left: x + 'px', top: y + 'px'});
+  pos('brand', [L.brand[0] - 70, L.brand[1] - 14]); pos('title', L.title); G('title').style.transform = 'translateX(-50%)' + (sk === 2 ? ' scale(.72)' : ''); G('title').style.transformOrigin = '50% 0'; pos('gear', [L.gear[0] - 15, L.gear[1] - 15]); pos('skinBtn', [L.skin[0] - 30, L.skin[1] - 12]);
+  E.rate = knob('RATE', L.rate, k); E.depth = knob('DEPTH', L.depth, k);
+  txt('RATE', L.labels.rate); txt('DEPTH', L.labels.depth);
+  if (L.ranges) { const r = L.rate, d = L.depth; E.rmin = txt('', [r[0] - r[2] * .42, r[1] + r[2] * .52], 'small'); E.rmax = txt('', [r[0] + r[2] * .42, r[1] + r[2] * .52], 'small'); txt('0 %', [d[0] - d[2] * .42, d[1] + d[2] * .52], 'small'); txt('100 %', [d[0] + d[2] * .42, d[1] + d[2] * .52], 'small'); }
+  if (sk !== 1) {
+    E.sync = button('btn', L.sync, k, '⟲', toggleSync, 'Synchro au tempo du DAW'); E.pp = button('btn', L.pp, k, '⇄', togglePP, 'Ping-Pong : alterne gauche / droite');
+    E.orbit = button('orbit', L.orbit, k, '360°', toggleOrbit, 'Orbite 360°'); E.orbit.querySelector('.ico').style.fontSize = '17px';
+    txt('SYNC', L.labels.sync); txt('PING-PONG', L.labels.pp); txt('ORBIT', L.labels.orbit);
+    (L.seps || []).forEach(([x, t, b]) => el('div', '', {position: 'absolute', left: x + 'px', top: t + 'px', width: '2px', height: b - t + 'px', background: 'linear-gradient(transparent,rgba(255,220,170,.35),transparent)'}));
   } else {
-    control.type = step === true ? 'checkbox' : id === 'seed' ? 'number' : 'range';
-    Object.assign(control,{min,max,step});
+    // valeurs dans leurs cadres
+    L.vals.forEach(([x, y], i) => { el('img', 'L', {left: x - 82 + 'px', top: y - 18 + 'px', width: '164px', height: '36px'}).src = A('zz_B_cadre_valeur.webp'); E['v' + i] = el('div', 'val', {left: x + 'px', top: y + 'px'}); });
+    // interrupteurs à bascule + LED
+    const tog = (name, [x, y], fn, lab) => { txt(lab, [x, y - 70], 'dark'); const b = el('div', 'btn', {left: x - 34 + 'px', top: y - 50 + 'px', width: '68px', height: '76px'}); b.tabIndex = 0; b.setAttribute('role', 'switch'); b.title = lab; b.innerHTML = '<img alt="">'; b.onclick = fn;
+      const led = el('img', 'L', {left: x + 40 + 'px', top: y - 24 + 'px', width: '26px'}); return {b, led}; };
+    E.tSync = tog('sync', L.toggles.sync, toggleSync, 'SYNC'); E.tPP = tog('pp', L.toggles.pp, togglePP, 'PING-PONG');
+    // sélecteur MODE : 360° ORBIT / LITE
+    const [mx, my] = L.mode; txt('MODE', [mx, my - 72], 'dark');
+    el('img', 'L', {left: mx - 50 + 'px', top: my - 50 + 'px', width: '100px'}).src = A('zz_B_selecteur_base.webp');
+    E.lever = el('img', 'L', {left: mx - 40 + 'px', top: my - 40 + 'px', width: '80px', height: '80px', transition: 'transform .2s cubic-bezier(.3,1.4,.5,1)'}); E.lever.src = A('zz_B_selecteur_manette.webp');
+    E.mo = txt('360° ORBIT', [mx - 118, my - 8], 'dark'); E.ml = txt('LITE', [mx + 100, my - 8], 'dark');
+    const z = el('div', 'btn', {left: mx - 175 + 'px', top: my - 45 + 'px', width: '350px', height: '90px'}); z.title = 'Mode : 360° Orbit / Lite'; z.tabIndex = 0; z.onclick = toggleOrbit;
   }
-  function end() {
-    if (active.delete(id)) native('gesture',id,false);
-  }
-  control.addEventListener('pointerdown', event => {
-    if (control.type !== 'range') return;
-    control.setPointerCapture(event.pointerId);
-    active.add(id);
-    native('gesture',id,true);
-  });
-  control.addEventListener('lostpointercapture',end);
-  control.addEventListener('blur',end);
-  control.addEventListener('input', () => {
-    const gesture = !active.has(id);
-    if (gesture) native('gesture',id,true);
-    apply(id, control.type === 'checkbox' ? +control.checked : +control.value);
-    if (gesture) native('gesture',id,false);
-  });
-  field.append(heading,control);
-  G(primary.includes(id) ? 'primary' : output.includes(id) ? 'outputControls' : 'movement').append(field);
-  controls.set(id,{field,control,readout,step});
+  refresh();
 }
-function updateFields() {
-  for (const [id,{field,control,readout,step}] of controls) {
-    const value = state[id];
-    if (!active.has(id) && document.activeElement !== control) {
-      if (step === true) control.checked = !!value;
-      else control.value = value;
+
+// ---------------- réglages avancés (tous les paramètres)
+function buildDrawer() {
+  const f = G('fields'); f.innerHTML = '';
+  for (const [id, [min, max, def, step, label]] of Object.entries(D)) {
+    const w = document.createElement('label'); w.className = 'f'; w.dataset.id = id;
+    const h = document.createElement('span'); h.innerHTML = `<b>${label}</b><output></output>`; w.appendChild(h);
+    let c;
+    if (typeof step === 'string') { c = document.createElement('select'); step.split('|').forEach((t, i) => c.add(new Option(t, i))); c.onchange = () => edit(id, +c.value); }
+    else if (step === true) { c = document.createElement('select'); ['Non', 'Oui'].forEach((t, i) => c.add(new Option(t, i))); c.onchange = () => edit(id, +c.value); }
+    else { c = document.createElement('input'); Object.assign(c, {type: 'range', min, max, step}); c.onpointerdown = () => { native('gesture', id, true); active.add(id); }; c.oninput = () => set(id, +c.value); c.onpointerup = c.onblur = () => { if (active.delete(id)) native('gesture', id, false); }; }
+    w.appendChild(c); f.appendChild(w); w.c = c; w.o = h.querySelector('output');
+  }
+}
+function refreshDrawer() {
+  if (G('drawer').style.display !== 'block') return;
+  for (const w of G('fields').children) { const id = w.dataset.id; if (document.activeElement !== w.c) w.c.value = S[id];
+    const pc = ['width', 'centre', 'balance', 'swing', 'corners', 'randomSmooth', 'mix'].includes(id); w.o.textContent = w.c.type === 'range' ? (pc ? Math.round(S[id] * 100) + ' %' : (+S[id]).toLocaleString('fr', {maximumFractionDigits: 3})) : '';
+    w.hidden = (['shape'].includes(id) && S.mode !== 0) || (['balance', 'swing'].includes(id) && S.mode !== 1) || ((id === 'points' || id === 'corners' || /^node/.test(id)) && S.mode !== 2) || (/^node/.test(id) && +id.slice(4) >= S.points)
+      || (['seed', 'hold', 'randomRate', 'randomSmooth'].includes(id) && S.mode !== 3) || (id === 'division' && !S.sync) || ((id === 'seconds' || id === 'halfSecond') && S.sync) || (id === 'barReset' && !S.sync); }
+}
+
+function refresh() {
+  const rot = n => `rotate(${-135 + 270 * Math.max(0, Math.min(1, n))}deg)`;
+  if (E.rate) E.rate.style.transform = rot(rateNorm());
+  if (E.depth) E.depth.style.transform = rot(S.width);
+  if (E.rmin) { E.rmin.textContent = S.sync ? '1/8' : '0.01 Hz'; E.rmax.textContent = S.sync ? '2 mes.' : '20 Hz'; }
+  E.sync?.upd(!!S.sync); E.pp?.upd(isPP()); E.orbit?.upd(isOrbit());
+  if (E.tSync) for (const [t, on] of [[E.tSync, !!S.sync], [E.tPP, isPP()]]) { t.b.firstChild.src = A(`zz_B_interrupteur_${on ? 'haut' : 'bas'}.webp`); t.led.src = A(`zz_B_led_${on ? 'on' : 'off'}.webp`); t.b.setAttribute('aria-checked', on); }
+  if (E.lever) { E.lever.style.transform = `rotate(${isOrbit() ? -50 : 50}deg)`; E.mo.style.opacity = isOrbit() ? 1 : .5; E.ml.style.opacity = isOrbit() ? .5 : 1; }
+  if (E.v0) { E.v0.textContent = rateTxt(); E.v1.textContent = Math.round(S.width * 100) + ' %'; }
+  refreshDrawer();
+}
+
+// ---------------- skins : images fixes
+function images() {
+  G('desert').src = A('zz_A_desert.webp'); G('caravan').src = A('zz_A_caravane.webp'); G('frameA').src = A('zz_A_cadre_ecran.webp'); G('glassA').src = A('zz_A_reflet_vitre.webp'); G('plaqueA').src = A('zz_A_plaque.webp');
+  G('road').src = A('zz_B_parebrise.webp'); G('carnet').src = A('zz_B_carnet.webp'); G('flag').src = A('zz_B_drapeau.webp'); G('compass').src = A('zz_B_boussole.webp'); G('frameB').src = A('zz_B_cadre_ecran.webp'); G('glassB').src = A('zz_B_reflet_vitre.webp'); G('wheel').src = A('zz_B_volant.webp'); G('hub').src = A('zz_B_moyeu.webp');
+  G('space').src = A('zz_C_espace.webp'); G('globe').style.backgroundImage = `url(${A('zz_C_terre.webp')})`; G('ringC').src = A('zz_C_hublot_anneau.webp'); G('glassC').src = A('zz_C_hublot_vitre.webp'); G('plaqueC').src = A('zz_C_plaque.webp');
+}
+G('skinBtn').onclick = () => { S.skin = (S.skin + 1) % 3; native('setUi', S.skin); build(); };
+G('gear').onclick = G('brand').onclick = () => { const d = G('drawer'); d.style.display = d.style.display === 'block' ? 'none' : 'block'; refreshDrawer(); };
+G('dx').onclick = () => G('drawer').style.display = 'none';
+document.querySelectorAll('[data-url]').forEach(a => a.onclick = e => { e.preventDefault(); native('openUrl', a.dataset.url); });
+
+// ---------------- échelle : le dessin 980 × 735 remplit la fenêtre
+let scale = 1;
+function fit() { scale = Math.min(innerWidth / 980, innerHeight / 735); G('wrap').style.transform = `scale(${scale})`; }
+addEventListener('resize', fit);
+
+// ---------------- état reçu du plugin
+function receive(v) { if (!v) return; const old = S.skin; for (const [id, x] of Object.entries(v)) if (!active.has(id)) S[id] = x; if (S.skin !== old) build(); else refresh(); }
+let fb = [0, 0, 0, 0, 0, 120, 4, 0];   // pan, angle, progression, niveau G, niveau D, BPM, temps, pas
+backend?.addEventListener('fb', r => fb = r);
+backend?.addEventListener('params', receive);
+
+// ---------------- animation : tracé en zigzag de segments droits, invisible sans son, allumé par le niveau
+const env = {lv: 0};
+const pts = n => Array.from({length: n + 1}, (_, i) => [i / n, i % 2 ? .78 : .22]);   // zigzag
+function zig(cv, col, mode, pan, prog) {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1, w = r.width / scale, h = r.height / scale;
+  if (cv.width !== Math.round(w * dpr * scale)) { cv.width = Math.round(w * dpr * scale); cv.height = Math.round(h * dpr * scale); }
+  const c = cv.getContext('2d'); c.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0); c.clearRect(0, 0, w, h);
+  const lv = env.lv; const P = mode === 'C' ? pts(6).map(([x, y], i) => [.08 + .84 * x, .5 + (i % 2 ? .14 : -.06) - .25 * Math.sin(Math.PI * x)]) : pts(mode === 'B' ? 7 : 8).map(([x, y]) => [.04 + .92 * x, mode === 'B' ? .25 + .55 * x * .0 + (y - .5) * .7 + .5 - .5 * x * .5 : y]);
+  const X = p => p[0] * w, Y = p => p[1] * h;
+  // point de repos : un petit point au centre, toujours visible
+  const head = (pan + 1) / 2; let hx = .5, hy = .5;
+  for (let i = 0; i < P.length - 1; i++) if (head >= P[i][0] && head <= P[i + 1][0] || i === P.length - 2) { const t = Math.max(0, Math.min(1, (head - P[i][0]) / (P[i + 1][0] - P[i][0] || 1))); hx = X(P[i]) + (X(P[i + 1]) - X(P[i])) * t; hy = Y(P[i]) + (Y(P[i + 1]) - Y(P[i])) * t; if (head <= P[i + 1][0]) break; }
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  if (lv > .01) {
+    // chaque segment s'allume et s'éteint : plus il est près de la tête, plus il brille
+    for (let i = 0; i < P.length - 1; i++) {
+      const mid = (P[i][0] + P[i + 1][0]) / 2, d = Math.abs(mid - head), a = lv * Math.max(.12, 1 - d * 3.2) * (.75 + .25 * Math.sin(prog * 12.6 + i * 1.7));
+      c.globalAlpha = Math.min(1, a); c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 16; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(X(P[i]), Y(P[i])); c.lineTo(X(P[i + 1]), Y(P[i + 1])); c.stroke();
+      c.shadowBlur = 0; c.globalAlpha = Math.min(1, a) * .9; c.strokeStyle = '#fff6dc'; c.lineWidth = 1.4; c.stroke();
+      if (mode !== 'A') { c.globalAlpha = Math.min(1, a); c.fillStyle = col; c.beginPath(); c.arc(X(P[i]), Y(P[i]), 5, 0, 7); c.fill(); }
     }
-    const percent = ['width','centre','balance','swing','corners','randomSmooth','mix'].includes(id);
-    readout.textContent = control.type !== 'range' ? '' : percent ? Math.round(value*100)+' %'
-      : Number(value.toFixed(3)).toLocaleString('fr');
-    field.hidden = (id in modeOnly && modeOnly[id] !== state.mode)
-      || (id.startsWith('node') && (state.mode !== 2 || +id.slice(4) >= state.points))
-      || (id === 'division' && !state.sync)
-      || (id === 'halfSecond' && !!state.sync)
-      || (id === 'seconds' && (!!state.sync || !!state.halfSecond))
-      || (id === 'barReset' && !state.sync)
-      || (id === 'randomSmooth' && !!state.hold);
   }
-  G('seedButton').hidden = state.mode !== 3;
+  c.globalAlpha = .35 + .65 * Math.min(1, lv * 1.5); c.shadowColor = col; c.shadowBlur = 14 * lv; c.fillStyle = lv > .01 ? '#fff' : col;
+  c.beginPath(); c.arc(lv > .01 ? hx : w / 2, lv > .01 ? hy : h / 2, lv > .01 ? 6 : 3.5, 0, 7); c.fill(); c.globalAlpha = 1; c.shadowBlur = 0;
 }
-G('seedButton').onclick = () => {
-  native('gesture','seed',true);
-  apply('seed',crypto.getRandomValues(new Uint32Array(1))[0] & 0xffffff);
-  native('gesture','seed',false);
-  G('seedButton').focus();
-};
-const backgrounds = ['Fond_Caravane_Desert_3000','Fond_Rallye_Cockpit_3000','Fond_Orbital_Terre_3000'];
-const accents = ['#f4c578','#ffb278','#9edbff'];
-function setSkin(index) {
-  state.skin = index;
-  G('skin').value = index;
-  G('scene').dataset.skin = index;
-  G('scene').style.backgroundImage = 'url(' + asset(backgrounds[index]) + ')';
-  document.documentElement.style.setProperty('--accent', accents[index]);
-  document.documentElement.style.setProperty('--logo-hue', ['0deg','-18deg','155deg'][index]);
-  G('globe').hidden = index !== 2;
-  G('dust').hidden = index !== 0;
-  G('character').hidden = index === 2;
-}
-G('skin').onchange = e => {setSkin(+e.target.value);native('setUi',state.skin);};
-G('reset').onclick = () => {previewEpoch = performance.now();native('reset');};
-G('logo').src = asset('rl_eprouvette_mask');
-G('globe').src = asset('Terre_Globe_1400');
-const frames = Array.from({length:8},(_,i) => String(i*45).padStart(3,'0'));
-function image(id,name) {
-  const element = G(id);
-  if (element.dataset.asset === name) return;
-  element.dataset.asset = name;
-  element.src = asset(name);
-}
-function position(id,x,y,rotation=0) {
-  Object.assign(G(id).style,{left:x+'px',top:y+'px',transform:'translate(-50%,-50%) rotate('+rotation+'deg)'});
-}
-function receive(values) {
-  if (!values) return;
-  for (const [id,value] of Object.entries(values)) if (!active.has(id)) state[id] = value;
-  updateFields();
-  setSkin(state.skin);
-}
-let feedback = [0,0,0,0,0,120,4];
-backend?.addEventListener('fb', result => {feedback = result;});
-backend?.addEventListener('params',receive);
-if (backend) {
-  G('preview').hidden = true;
-  native('getState').then(receive);
-  native('license').then(status => {G('license').hidden = !status?.configured;});
-  G('license').onclick = () => native('license','ouvrir');
-}
-updateFields();
-const previewSkin = Number(new URLSearchParams(location.search).get('decor'));
-setSkin(!backend && [0,1,2].includes(previewSkin) ? previewSkin : 0);
-const canvas = G('path'), ctx = canvas.getContext('2d');
-const divisions = ['1/8','1/4','1/2','Noire pointée','1 mesure','2 mesures'];
-const degrees = () => state.degrees || (state.mode === 4 ? 180 : 360);
-function curve(p,step) {
-  const angle = p * degrees() * Math.PI / 180;
-  if (state.mode === 0 && state.shape === 1) return 1-4*Math.abs(p-.5);
-  if (state.mode === 0 && state.shape === 2) return -Math.tanh(5*Math.cos(angle))/Math.tanh(5);
-  if (state.mode === 1) return p < Math.min(.98,state.balance+state.swing*(1-state.balance)*.5) ? -1 : 1;
-  if (state.mode === 2) {
-    const segment = p*state.points, index = Math.floor(segment)%state.points, x = segment%1;
-    const a=state['node'+index], b=state['node'+((index+1)%state.points)];
-    return a+(b-a)*(x+(x*x*(3-2*x)-x)*state.corners);
+let t0 = performance.now(), last = t0, globeX = 0;
+function curve(p) { const a = p * 2 * Math.PI; if (S.mode === 1) return p < .5 ? -1 : 1; return -Math.cos(a); }
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!backend) {   // aperçu : signal simulé, avec des silences pour voir le tracé s'éteindre
+    const tm = (now - t0) / 1000, secs = S.sync ? [.5, 1, 2, 1.5, 4, 8][S.division] * .5 : S.seconds, p = (tm / Math.max(.05, secs)) % 1, pan = S.bypass ? 0 : S.centre + S.width * curve(p);
+    const on = (tm % 9) < 6.5 && !S.bypass ? .75 : 0; fb = [pan, p * (isOrbit() ? 360 : 180), p, on * Math.sqrt((1 - pan) / 2), on * Math.sqrt((1 + pan) / 2), 120, 4, Math.floor(tm / secs)];
   }
-  if (state.mode === 3) {
-    const clock = (step+p)*state.randomRate, tick=Math.floor(clock);
-    const random = n => {
-      n = (n+state.seed)|0;
-      n = Math.imul(n^(n>>>16),0x7feb352d);
-      n = Math.imul(n^(n>>>15),0x846ca68b);
-      return ((n^(n>>>16))>>>0)/2147483648-1;
-    };
-    if (state.hold || !state.randomSmooth) return random(tick);
-    const x = Math.min(1,(clock-tick)/state.randomSmooth);
-    return random(tick-1)+(random(tick)-random(tick-1))*x*x*(3-2*x);
+  const [pan, angle, prog, l, r] = fb, lvl = Math.min(1, (l + r) * 1.4);
+  env.lv += (lvl - env.lv) * (lvl > env.lv ? 1 - Math.exp(-dt / .03) : 1 - Math.exp(-dt / .35));
+  const sk = S.skin;
+  if (sk === 0) {
+    const scr = 770, cw = 360 * .9; const cv = G('caravan'); cv.style.height = '96px';
+    cv.style.left = (scr / 2 - cw / 2 + pan * (scr / 2 - cw / 2 - 10)) + 'px'; cv.style.top = '104px'; cv.style.transform = `scaleX(${fb[1] < 0 ? -1 : 1})`;
+    zig(G('pathA'), '#ffc35a', 'A', pan, prog);
+  } else if (sk === 1) {
+    G('wheel').style.transform = `rotate(${pan * 75}deg)`; G('hub').style.transform = `rotate(${pan * 75}deg)`;
+    G('stage').textContent = `STAGE ${String((fb[7] | 0) % 99 + 1).padStart(2, '0')}`;
+    zig(G('pathB'), '#ff5a14', 'B', pan, prog);
+  } else {
+    globeX -= dt * 6 * (1 + (isOrbit() ? .6 : 0) * env.lv);   // rotation lente : environ 1 tour en 1 min 30
+    G('globe').style.backgroundPositionX = globeX + 'px';
+    zig(G('pathC'), '#ffcc55', 'C', pan, prog);
+    const L = l > .02, R = r > .02;
+    G('slotL').src = A(`zz_C_fente_${L ? 'on' : 'off'}.webp`); G('slotR').src = A(`zz_C_fente_${R ? 'on' : 'off'}.webp`);
+    G('slotL').style.opacity = .55 + .45 * Math.min(1, l * 2); G('slotR').style.opacity = .55 + .45 * Math.min(1, r * 2);
+    G('barL').src = A(`zz_C_barre_${env.lv > .05 ? 'on' : 'off'}.webp`); G('barR').src = G('barL').src;
   }
-  return -Math.cos(angle);
+  requestAnimationFrame(frame);
 }
-let previous = performance.now();
-function draw(now) {
-  const {width:w,height:h}=canvas.getBoundingClientRect();
-  const scale=devicePixelRatio || 1;
-  if (canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)) {
-    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-  }
-  ctx.setTransform(scale,0,0,scale,0,0);
-  ctx.clearRect(0,0,w,h);
-  const [,,,,,bpm=120,beats=4]=feedback;
-  const seconds = state.sync ? [0.5,1,2,1.5,beats,2*beats][state.division]*60/bpm : state.halfSecond ? .5 : state.seconds;
-  let step = feedback[7] || 0;
-  if (!backend) {
-    const time=(now-previewEpoch)/1000;
-    const cycle = state.barReset && state.sync ? time%(beats*60/bpm) : time;
-    const shifted = Math.min(cycle/seconds,state.repeats ? state.repeats-1e-8 : Infinity)+state.phase/360;
-    step=Math.floor(shifted);
-    const p=shifted-step, dir=state.direction===1||state.direction===2&&step%2 ? -1 : 1;
-    const target=Math.max(-1,Math.min(1,state.centre+dir*state.width*curve(p,step)));
-    const pan=feedback[0]+(target-feedback[0])*(1-Math.exp(-(now-previous)/22));
-    feedback=[pan,p*degrees()*dir,p,.72*Math.sqrt((1-pan)/2),.72*Math.sqrt((1+pan)/2),120,4,step];
-  }
-  previous=now;
-  const [pan,angle,progress,left,right]=feedback;
-  G('cycle').textContent = Math.round(angle)+'° · '+(state.sync ? divisions[state.division]+' · '+Math.round(bpm)+' BPM' : seconds.toFixed(3).replace('.',',')+' s')+' · '+(step+1);
-  G('left').value=left;G('right').value=right;
-  const orbital = state.mode >= 4;
-  const x = w*(.5+.38*pan), mid = h*.54;
-  const y = orbital ? mid - h*.22*Math.sin(Math.abs(angle)*Math.PI/180) : mid;
-  const direction=state.direction===1 || state.direction===2 && Math.abs(step%2)===1 ? -1 : 1;
-  ctx.lineWidth=3;
-  ctx.strokeStyle=accents[state.skin];
-  ctx.beginPath();
-  for(let i=0;i<=128;i++) {
-    const p=i/128, a=p*degrees()*Math.PI/180;
-    const mapped=Math.max(-1,Math.min(1,state.centre+direction*state.width*curve(p,step)));
-    const px=w*(.5+.38*mapped), py=orbital ? mid-h*.22*Math.sin(a) : mid+h*.18*(p-.5);
-    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-  }
-  ctx.stroke();
-  const markerY = orbital ? y : mid+h*.18*(progress-.5);
-  ctx.beginPath();ctx.setLineDash([4,5]);ctx.moveTo(x,markerY);ctx.lineTo(x,h*.78);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=accents[state.skin];ctx.beginPath();ctx.arc(x,markerY,7,0,Math.PI*2);ctx.fill();
-  const frame = frames[Math.round((angle%360+360)/45)%8];
-  if(state.skin===0){
-    image('character','Chameau_Rotation_'+frame);
-    image('dust','Sable_Souleve_'+String(1+Math.floor(progress*8)%8).padStart(2,'0'));
-    position('character',x,markerY-h*.13);position('dust',x,markerY+h*.02);
-  } else if(state.skin===1){
-    image('character','Volant_Rotation_000');position('character',w*.5,h*.78,angle);
-  } else position('globe',w*.5,h*.5,angle);
-  requestAnimationFrame(draw);
-}
-requestAnimationFrame(draw);
+images(); buildDrawer(); fit();
+if (backend) native('license').then(st => { if (st && st.configured) { const b = document.createElement('button'); b.textContent = 'Licence'; b.onclick = () => native('license', 'ouvrir'); G('licBox').appendChild(b); } });
+if (backend) native('getState').then(v => { receive(v); build(); });
+else { const q = +new URLSearchParams(location.search).get('skin'); if ([0, 1, 2].includes(q)) S.skin = q; build(); }
+requestAnimationFrame(frame);
 </script>
 </body></html>

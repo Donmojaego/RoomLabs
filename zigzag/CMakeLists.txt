@@ -29,7 +29,7 @@ endif()
 juce_add_plugin(ZigZag COMPANY_NAME "Room Labs Audio" BUNDLE_ID com.roomlabsaudio.zigzag
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE ZgZg PRODUCT_NAME ZigZag
   FORMATS ${formats} NEEDS_WEB_BROWSER TRUE ${webview_options})
-file(GLOB media CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.png")
+file(GLOB media CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.png" "${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.webp")
 juce_add_binary_data(ZigZagAssets SOURCES ui/index.html ${media})
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(ZigZag "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
