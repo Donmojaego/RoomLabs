@@ -33,13 +33,19 @@ body.C .lbl{text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #menu .it:hover{background:rgba(255,255,255,.08)}#menu .it.on{font-weight:800}
 #menu .cur{font:600 12px/1.3 system-ui,sans-serif;color:#9fb1b6;padding:6px 10px 2px;border-top:1px solid rgba(255,255,255,.1);margin-top:4px}
 #toontoy{position:absolute;top:30px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.32em;color:var(--txt);opacity:.85;pointer-events:none}
-body.A #toontoy{left:276px}body.C #toontoy{left:276px}
+body.A #toontoy,body.C #toontoy{left:282px;top:36px;font-size:15px}
 #brand{position:absolute;left:88px;top:60px;display:flex;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif;color:var(--txt);cursor:pointer}
 #brand i{display:block;width:11px;height:19px;background:var(--txt);-webkit-mask:url(a7_tube.webp) center/contain no-repeat;mask:url(a7_tube.webp) center/contain no-repeat}
 #setBox{position:absolute;left:58px;top:90px;width:360px;padding:12px;background:rgba(14,18,20,.97);color:#e6eef0;border-radius:10px;display:none;z-index:25;font-size:13px;border:1px solid rgba(255,255,255,.2)}
 #setBox .row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
 .chip{display:inline-block;height:24px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.25);font:700 12px/22px system-ui,sans-serif;cursor:pointer}
 .chip.on{background:#e6eef0;color:#111}
+.modeBox{position:absolute;border:3px solid var(--txt);border-radius:22px;opacity:.7;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 rgba(255,255,255,.2)}
+.modeBox span{position:absolute;left:50%;top:-11px;transform:translateX(-50%);padding:0 12px;font:800 16px/20px system-ui,sans-serif;letter-spacing:.24em;color:var(--txt);background:var(--modebg)}
+body.A{--modebg:#9cc5a6}body.C{--modebg:#0b2a52}
+#pname{position:absolute;transform:translate(-50%,-50%);padding:6px 18px;border-radius:8px;background:rgba(10,14,14,.78);border:1px solid rgba(255,255,255,.18);font:600 14px/1 system-ui,sans-serif;color:#e8efe9;white-space:nowrap;pointer-events:none}
+#pname b{font-weight:800;color:#9ff2d4}
+.btn .bl{font-size:15px!important}
 #focusTag{position:absolute;font:800 12px/1 system-ui,sans-serif;letter-spacing:.1em;padding:4px 8px;border-radius:5px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none}
 </style></head>
 <body class="A">
@@ -72,9 +78,9 @@ const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : 
 const S = 720 / 3000;
 const PL = {
   A: {screens: [[212, 563, 1478, 1213], [1522, 563, 2788, 1213]], knobs: {rate: [490, 1990, 530], depth: [1163, 1990, 530], feedback: [1837, 1990, 530], mix: [2510, 1990, 530]},
-      btn: {chorus: [890, 1425, 430], flanger: [1490, 1425, 430], both: [2090, 1425, 430], bypass: [500, 2617, 480], sync: [2500, 2617, 480], preset: [1500, 2617, 680], skin: [2600, 340, 355]}},
+      btn: {chorus: [880, 1440, 540], both: [1500, 1440, 540], flanger: [2120, 1440, 540], bypass: [640, 2617, 560], sync: [2360, 2617, 560], preset: [1500, 2617, 680], skin: [2540, 455, 355]}, modeBox: [540, 1300, 2460, 1590], presetName: [1500, 2330]},
   C: {screens: [[214, 560, 2022, 2140]], knobs: {rate: [2450, 733, 390], depth: [2450, 1144, 390], feedback: [2450, 1555, 390], mix: [2450, 1966, 390]},
-      btn: {chorus: [506, 2360, 430], flanger: [1085, 2360, 430], both: [1665, 2360, 430], bypass: [500, 2680, 480], sync: [2500, 2680, 480], preset: [1500, 2680, 680], skin: [2600, 340, 355]}},
+      btn: {chorus: [520, 2340, 500], both: [1110, 2340, 500], flanger: [1700, 2340, 500], bypass: [620, 2700, 540], sync: [2380, 2700, 540], preset: [1500, 2700, 680], skin: [2600, 340, 355]}, modeBox: [200, 2215, 2010, 2465]},
 };
 const PRESETS = [
   {bank: "ch", name: "Soft Double", v: [0.35, 18, 4, 20]}, {bank: "ch", name: "Wide Ensemble", v: [0.82, 46, 10, 43]}, {bank: "ch", name: "Deep Swell", v: [1.65, 85, 26, 73]}, {bank: "ch", name: "Glass Vibrato", v: [4.25, 60, 0, 96]},
@@ -140,6 +146,8 @@ function build() {
   mkBtn("skin", L.btn.skin, () => { ui.skin = ui.skin === "A" ? "C" : "A"; saveUi(); applySkin(); }, "SKIN");
   const setMode = m => () => { gesture("mode", true); setParam("mode", m); gesture("mode", false); };
   mkBtn("chorus", L.btn.chorus, setMode(0), "CHORUS"); mkBtn("flanger", L.btn.flanger, setMode(1), "FLANGER"); mkBtn("both", L.btn.both, setMode(2), "DUAL");
+  { const [l, t, r, b] = L.modeBox.map(v => v * S), f = document.createElement("div"); f.className = "modeBox"; Object.assign(f.style, {left: l + "px", top: t + "px", width: (r - l) + "px", height: (b - t) + "px"}); f.innerHTML = "<span>MODE</span>"; ctl.prepend(f); }
+  if (L.presetName) { const n = document.createElement("div"); n.id = "pname"; Object.assign(n.style, {left: L.presetName[0] * S + "px", top: L.presetName[1] * S + "px"}); ctl.appendChild(n); els.pname = n; }
   refresh();
 }
 function applySkin() {
@@ -185,12 +193,14 @@ function refresh() {
   if (els.b_sync) els.b_sync.title = "Synchro au tempo de l'hôte — " + engName(t);
   if (els.b_preset) els.b_preset.title = `Chorus : ${presetName("ch")} · Flanger : ${presetName("fl")}`;
   img(els.b_chorus, "chorus", P.mode == 0); img(els.b_flanger, "flanger", P.mode == 1); img(els.b_both, "both", P.mode == 2);
-  const tag = $("#focusTag");
+  if (els.pname) els.pname.innerHTML = P.mode == 2 ? `<b>${presetName("ch")}</b> · <b>${presetName("fl")}</b>` : `<b>${presetName(P.mode == 0 ? "ch" : "fl")}</b>`;
+  const tag = $("#focusTag"); tag.style.display = "none";
+  if (false)
   if (P.mode == 2) {
     const sc = PL[sk].screens, r = sk === "A" ? sc[ui.focus === "ch" ? 0 : 1] : sc[0];
     tag.style.display = "block"; tag.textContent = "ÉDITION · " + engName(ui.focus).toUpperCase(); tag.style.color = ui.focus === "ch" ? "var(--c1)" : "var(--c2)";
     tag.style.left = (r[0] * S + 10) + "px"; tag.style.top = (r[1] * S + 8) + "px";
-  } else tag.style.display = "none";
+  }
   wake();
 }
 
