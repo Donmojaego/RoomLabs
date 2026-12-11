@@ -25,7 +25,11 @@ for k in "ABC":
     save(key(f("Panneau_Vide")), f"zz_{k}_panneau", 1536)
     for a, b, n, w in [("Bouton_Off", "Bouton_On", "btn", 320), ("Orbit_Off", "Orbit_On", "orbit", 300)]:
         x, y = key(f(a)), key(f(b)); bb = union(x, y); save(x.crop(bb), f"zz_{k}_{n}_off", w); save(y.crop(bb), f"zz_{k}_{n}_on", w)
-    s, c = key(f("Potard_Socle")), key(f("Potard_Bouton")); bb = square(s, c); save(s.crop(bb), f"zz_{k}_ksocle", 300); save(c.crop(bb), f"zz_{k}_kcap", 300)
+    # potard : chaque pièce recadrée sur SON propre centre, même taille de carré -> le bouton tourne sur place dans l'anneau
+    s, c = key(f("Potard_Socle")), key(f("Potard_Bouton")); sb, cb = s.getbbox(), c.getbbox()
+    h = max(sb[2] - sb[0], sb[3] - sb[1]) / 2 + 4
+    for im, b, n in [(s, sb, "ksocle"), (c, cb, "kcap")]:
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; save(im.crop((round(cx - h), round(cy - h), round(cx + h), round(cy + h))), f"zz_{k}_{n}", 300)
     for n, w in [("Cadre_Ecran", 1400), ("Plaque", 700), ("Reflet_Vitre", 900)]:
         if f(n).exists(): x = key(f(n)); save(x.crop(x.getbbox()), f"zz_{k}_{n.lower()}", w)
 x = key(G / "A_Ornement_Cuir.png"); save(x.crop(x.getbbox()), "zz_A_ornement", 1400)

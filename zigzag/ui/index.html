@@ -28,7 +28,7 @@ body[data-skin="1"] .txt.dark{color:#2b2016;text-shadow:0 1px 0 rgba(255,255,255
 .knob .arc{position:absolute;inset:-6%;pointer-events:none}
 .btn{position:absolute;cursor:pointer}
 .btn img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.btn .ico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 22px/1 system-ui,sans-serif;color:#2a2018;pointer-events:none}
+.btn .ico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 26px/1 system-ui,sans-serif;color:#2a2018;pointer-events:none}
 .btn.on .ico{color:#ffd28a;text-shadow:0 0 8px #ffa53a}
 .val{position:absolute;transform:translate(-50%,-50%);font:700 13px/1 system-ui,sans-serif;color:#ffcf8d;white-space:nowrap;pointer-events:none;letter-spacing:.04em}
 #tip{position:absolute;padding:4px 9px;border-radius:6px;background:rgba(0,0,0,.82);color:#fff;font:700 13px/1 system-ui,sans-serif;pointer-events:none;display:none;transform:translate(-50%,-100%);white-space:nowrap}
@@ -78,6 +78,7 @@ body[data-skin="0"] .s0,body[data-skin="1"] .s1,body[data-skin="2"] .s2{display:
       <canvas class="path" id="pathB" style="left:51%;width:49%"></canvas>
       <img class="L" id="flag" style="right:14px;top:10px;width:42px" alt="">
       <img class="L" id="compass" style="right:14px;bottom:10px;width:46px" alt="">
+      <div class="L" id="hud" style="left:82px;top:24px;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.45);font:800 13px/1.1 ui-monospace,Consolas,monospace;color:#ff7a2e;text-shadow:0 0 6px rgba(255,110,30,.9),0 1px 2px #000;letter-spacing:.04em"><div id="spd" style="font-size:34px;line-height:1"></div><div id="hud2"></div></div>
       <div class="L" id="stage" style="left:56%;top:14px;font:800 14px/1 system-ui;color:#2c2016;letter-spacing:.06em"></div>
     </div>
     <img class="L" id="frameB" style="left:96px;top:122px;width:784px;height:222px" alt="">
@@ -141,13 +142,13 @@ function edit(id, v) { native('gesture', id, true); set(id, v); native('gesture'
 // ---------------- mise en page des 3 skins (coordonnées du dessin 980 × 735)
 const LAY = [
   {brand:[196,70], title:[540,46], gear:[858,70], skin:[780,66], panel:'A',
-   rate:[178,502,108], depth:[338,502,108], sync:[505,505,118], pp:[650,505,118], orbit:[808,505,104],
+   rate:[178,502,108], depth:[338,502,108], sync:[505,505,142], pp:[655,505,142], orbit:[808,505,104],
    labels:{rate:[178,425], depth:[338,425], sync:[505,455], pp:[650,455], orbit:[808,428]}, ranges:true, seps:[[425,410,560],[730,410,560]]},
-  {brand:[172,62], title:[600,40], gear:[870,108], skin:[790,108], panel:'B',
+  {brand:[206,62], title:[600,40], gear:[870,108], skin:[790,108], panel:'B',
    rate:[218,428,104], depth:[762,428,104], vals:[[218,512],[762,512]],
    labels:{rate:[218,355], depth:[762,355]}, toggles:{sync:[210,622], pp:[346,622]}, mode:[680,622]},
   {brand:[200,48], title:[490,8], gear:[858,46], skin:[780,40], panel:'C',
-   rate:[205,530,112], depth:[775,530,112], sync:[400,500,112], pp:[580,500,112], orbit:[490,592,112],
+   rate:[205,530,112], depth:[775,530,112], sync:[392,500,136], pp:[588,500,136], orbit:[490,592,112],
    labels:{rate:[205,452], depth:[775,452], sync:[400,452], pp:[580,452], orbit:[490,545]}, ranges:true},
 ];
 const RATE = {min: .01, max: 20};   // RATE en Hz (libre) ou division (synchro)
@@ -321,6 +322,10 @@ function frame(now) {
     zig(G('pathA'), '#ffc35a', 'A', pan, prog);
   } else if (sk === 1) {
     G('wheel').style.transform = `rotate(${pan * 75}deg)`; G('hub').style.transform = `rotate(${pan * 75}deg)`;
+    // tableau de bord fictif : un trajet en boucle de 24 s (vitesse, rapport, distance), indépendant du son
+    const tt = (now / 1000) % 24, v = Math.max(0, 92 + 58 * Math.sin(tt / 24 * 2 * Math.PI) + 18 * Math.sin(tt * 1.3) + 6 * Math.sin(tt * 4.1));
+    if (!frame.hud || now - frame.hud > 90) { frame.hud = now; const g = v < 25 ? 1 : v < 50 ? 2 : v < 80 ? 3 : v < 110 ? 4 : v < 140 ? 5 : 6; frame.km = (frame.km || 285.6) + v / 3600 * .09;
+      G('spd').innerHTML = `${Math.round(v)}<span style="font-size:13px"> km/h</span>`; G('hud2').textContent = `RAPP. ${g} · ${(3000 + v * 38 % 4200 | 0)} tr/min · ${frame.km.toFixed(1)} km`; }
     G('stage').textContent = `STAGE ${String((fb[7] | 0) % 99 + 1).padStart(2, '0')}`;
     zig(G('pathB'), '#ff5a14', 'B', pan, prog);
   } else {
