@@ -1,0 +1,10 @@
+Cassette Player — Room Labs Audio
+
+Insère le plugin sur une piste mono ou stéréo. Choisis Cassette ou Vinyl,
+puis ajuste Mix. Le menu de gauche change l'apparence. Les six presets sont
+accessibles à côté. Le DAW enregistre les réglages et l'apparence du plugin.
+
+Formats macOS : VST3, Audio Unit et application autonome.
+Formats Windows : VST3 et application autonome.
+
+https://roomlabsaudio.com/plugins
