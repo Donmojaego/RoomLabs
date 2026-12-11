@@ -75,7 +75,7 @@ public:
             program = juce::jlimit(0, getNumPrograms() - 1, static_cast<int>(snap.getProperty("program", 0)));
             state.replaceState(snap);
             // resynchronise la valeur normalisée des booléens et des choix (pluginval niveau 7)
-            for (auto* p : getParameters()) if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p)) r->setValueNotifyingHost(r->getValue());
+            for (auto* p : getParameters()) if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p)) if (auto* raw = state.getRawParameterValue(r->getParameterID())) r->setValueNotifyingHost(r->convertTo0to1(raw->load()));
         }
     }
     void applyPreset(int index) {

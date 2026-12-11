@@ -1,6 +1,9 @@
 // Vérificateur X-Ray Crystalizer : anti-clipping, NaN, DC, tailles de blocs, bypass, réinjection bornée.
 #include "engine/Crystal.h"
 #include <cstdio>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 #include <random>
 #include <string>
 #include <vector>
