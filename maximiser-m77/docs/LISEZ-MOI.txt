@@ -1,0 +1,9 @@
+MAXIMISER M77 — Room Labs Audio
+
+Insère le plugin en fin de chaîne. Augmente Drive pour solliciter le
+traitement, ajuste l'intensité du mode actif et règle Output. Mix dose
+le signal direct avant le limiteur. Ceiling règle le plafond en dBTP.
+Le limiteur lie les canaux et annonce sa latence au DAW.
+
+Les modes Harmonic, Sonic et Loudness sont disponibles sur les trois
+façades. Le DAW rappelle les réglages et la façade avec le projet.
