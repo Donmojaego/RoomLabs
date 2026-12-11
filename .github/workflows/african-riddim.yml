@@ -73,7 +73,7 @@ jobs:
           Compress-Archive -Path symboles/* -DestinationPath "AfricanRiddim-Symboles-Windows-${{ steps.v.outputs.version }}.zip" -Force
           Get-ChildItem symboles | Format-Table Name, Length
 
-      - name: Banque de test (copie privée : testée, puis placée dans l'installeur)
+      - name: Banque de test (copie privée, testée puis placée dans l installeur)
         shell: bash
         run: |
           tools/fetch_test_bank.sh
@@ -230,7 +230,7 @@ jobs:
             exit 1
           fi
 
-      - name: Banque de test (copie privée : testée, puis placée dans le paquet)
+      - name: Banque de test (copie privée, testée puis placée dans le paquet)
         run: |
           tools/fetch_test_bank.sh
           mkdir -p "$HOME/Documents/Room Labs Audio/African Riddim" && cp bank/AfricanRiddim_Test.afrb "$HOME/Documents/Room Labs Audio/African Riddim/"
