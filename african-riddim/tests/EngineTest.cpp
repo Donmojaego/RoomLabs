@@ -110,7 +110,7 @@ int main (int argc, char** argv)
         std::fclose (f); std::printf ("calibration écrite (%d instruments mesurés)\n", nAvail); return 0;
     }
     line (sounding == nAvail, F ("instruments jouables : %d/%d chargés produisent du son au do central%s%s", sounding, nAvail, silent.empty() ? "" : " ; muets :", silent.c_str()));
-    if (! missing.empty()) line (true, F ("banque absente pour %d instruments échantillonnés (ils restent muets et sont signalés dans l'interface) :%s", N - nAvail, missing.c_str()));
+    if (! missing.empty()) line (false, F ("banque de test non chargée : %d instruments muets :%s", N - nAvail, missing.c_str()));
     // niveaux : la cible tient compte du master à −2,5 dB
     const double tgt = target + Engine::kMasterTrimDb;
     double lo = 1e9, hi = -1e9; int lowI = 0, hiI = 0, near = 0;
@@ -221,7 +221,7 @@ int main (int argc, char** argv)
     // banque invalide : refusée proprement
     {
         SampleLib bad; const char junk[] = "AFRB\x01\0\0\0garbage";
-        line (! bad.load (junk, sizeof junk) && ! bad.load ("", 0), "banque .afrb tronquée ou invalide : refusée sans plantage");
+        if (bad.load (junk, sizeof junk) || bad.load ("", 0)) line (false, "banque .afrb invalide acceptée");
     }
     // CPU : 16 voix en continu
     for (int inst : { 9, 60, 80 })

@@ -65,6 +65,7 @@ A7Editor::A7Editor (A7Processor& p) : AudioProcessorEditor (p), proc (p)
     auto* pr = new juce::DynamicObject();
     pr->setProperty ("layout", prefs().getValue ("layout", ""));        // layout par défaut des nouvelles instances
     pr->setProperty ("zoom", prefs().getIntValue ("zoom", 100));
+    pr->setProperty ("userPresets", prefs().getValue ("userPresets", "[]"));   // presets de l'utilisateur, communs à toutes les sessions
     zoom = juce::jlimit (60, 200, prefs().getIntValue ("zoom", 100));
     auto opts = WBC::Options{}
         .withBackend (WBC::Options::Backend::webview2)

@@ -73,12 +73,18 @@ jobs:
           Compress-Archive -Path symboles/* -DestinationPath "AfricanRiddim-Symboles-Windows-${{ steps.v.outputs.version }}.zip" -Force
           Get-ChildItem symboles | Format-Table Name, Length
 
-      - name: Tests audio (106 instruments, justesse, niveaux, sortie −2,5 dB, état)
+      - name: Banque de test (copie privée : testée, puis placée dans l'installeur)
+        shell: bash
+        run: |
+          tools/fetch_test_bank.sh
+          mkdir -p "$USERPROFILE/Documents/Room Labs Audio/African Riddim" && cp bank/AfricanRiddim_Test.afrb "$USERPROFILE/Documents/Room Labs Audio/African Riddim/"
+
+      - name: Tests audio (122 instruments, justesse, niveaux, sortie −2,5 dB, état)
         id: tests
         shell: pwsh
         continue-on-error: true
         run: |
-          & build/Release/AfricanEngineTest.exe RAPPORT-TESTS.md
+          & build/Release/AfricanEngineTest.exe RAPPORT-TESTS.md --bank bank/AfricanRiddim_Test.afrb
           $code1 = $LASTEXITCODE
           & build/AfricanRenderTest_artefacts/Release/AfricanRenderTest.exe RAPPORT-TESTS.md
           $code = [Math]::Max($code1, $LASTEXITCODE)
@@ -93,11 +99,11 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
-          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 5','--timeout-ms 180000','--output-dir pvlogs','"build\AfricanRiddim_artefacts\Release\VST3\African Riddim.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
+          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 7','--timeout-ms 180000','--output-dir pvlogs','"build\AfricanRiddim_artefacts\Release\VST3\African Riddim.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
           $out = (Get-Content pluginval.txt -Raw) + (Get-Content pluginval-err.txt -Raw)
           $lines = $out -split "`r?`n" | Where-Object { $_ -ne '' }
           $tail = ($lines | Select-Object -Last 70) -join '%0A'
-          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 5)`n"
+          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 7)`n"
           if ($p.ExitCode -ne 0) { Add-Content RAPPORT-TESTS.md "- [ÉCHEC] voir le journal de compilation"; Write-Output "::error title=pluginval::$tail"; exit 1 }
           Add-Content RAPPORT-TESTS.md "- [OK] chargement, état sauvegardé/rechargé, traitement à plusieurs fréquences et tailles de bloc, ouverture de l'interface"
           Write-Output "::notice title=pluginval::OK - $(($lines | Select-Object -Last 3) -join ' | ')"
@@ -125,10 +131,6 @@ jobs:
           }
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
           Compress-Archive -Path captures/* -DestinationPath "AfricanRiddim-Captures-Windows-${{ steps.v.outputs.version }}.zip" -Force
-
-      - name: Banque de test (copie privée, placée dans l'installeur)
-        shell: bash
-        run: tools/fetch_test_bank.sh
 
       - name: Installeur (Inno Setup)
         shell: pwsh
@@ -228,20 +230,22 @@ jobs:
             exit 1
           fi
 
+      - name: Banque de test (copie privée : testée, puis placée dans le paquet)
+        run: |
+          tools/fetch_test_bank.sh
+          mkdir -p "$HOME/Documents/Room Labs Audio/African Riddim" && cp bank/AfricanRiddim_Test.afrb "$HOME/Documents/Room Labs Audio/African Riddim/"
+
       - name: Validation VST3 (pluginval)
         continue-on-error: true
         run: |
           curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
           unzip -qo pv.zip
-          if ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --timeout-ms 180000 "build/AfricanRiddim_artefacts/Release/VST3/African Riddim.vst3" > pv.txt 2>&1; then
+          if ./pluginval.app/Contents/MacOS/pluginval --strictness-level 7 --timeout-ms 180000 "build/AfricanRiddim_artefacts/Release/VST3/African Riddim.vst3" > pv.txt 2>&1; then
             echo "::notice title=pluginval macOS::$(tail -n 2 pv.txt | tr '\n' ' ')"
           else
             echo "::error title=pluginval macOS::$(tail -n 60 pv.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
           fi
-
-      - name: Banque de test (copie privée, placée dans le paquet)
-        run: tools/fetch_test_bank.sh
 
       - name: Installeur DMG
         run: installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/AfricanRiddim_artefacts/Release
