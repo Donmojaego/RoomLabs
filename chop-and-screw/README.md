@@ -1,13 +1,11 @@
-# Chop & Screw 0.1.0
+# Chop & Screw 0.3.0
 
-Effet vocal Room Labs Audio. Trois façades avec commandes de hauteur, de formants et de mixage communes. Le Lowrider reprend la carrosserie et les roues séparées du pack fourni. X-Ray présente le profil vocal radiographique et des valeurs en direct. Les deux états de Lip Sync réagissent au niveau de sortie.
+Effet vocal Room Labs Audio à façade Lowrider unique. Les deux roues règlent le pitch et le formant. Le curseur central dose le mélange. Les roues roulent pendant la lecture et la suspension lève alternativement les deux extrémités de la caisse. Les commandes de réglage restent indépendantes de la rotation décorative.
 
-- **En lecture dans le DAW**, la hauteur et le formant se règlent de façon indépendante. Le nombre de trames reste constant et le chemin sec est retardé de la latence déclarée.
-- **À l’export WAV**, décocher « Garder la durée » pour produire un fichier de 50 à 200 % de la durée originale. L’export accepte le WAV mono ou stéréo, de 8 à 192 kHz et jusqu’à 3 minutes.
-- **Lowrider** affiche le saut hydraulique sur commande. Le mouvement des roues et de la caisse est indépendant du traitement audio.
+- **Changer de voiture** fait défiler le coupé bordeaux, le fastback sarcelle et le coupé ivoire. Le choix est sauvegardé dans la session.
+- **Saut hydraulique** déclenche une animation même à l’arrêt. Les réglages permettent de boucler le saut, d’en moduler l’intensité ou de suivre le tempo.
+- L’export WAV peut produire un fichier de 50 à 200 % de la durée originale.
 
-Ouvrir [l’aperçu HTML](ui/index.html) pour examiner les décors. Le mode navigateur présente les commandes et l’animation.
+[Ouvrir l’aperçu HTML](ui/index.html)
 
-Le moteur peut être compilé seul avec `-DCHOP_ENGINE_ONLY=ON`. Les rapports sont produits dans le répertoire de compilation. Les nuances sur voix enregistrée et les essais dans le DAW nécessitent une écoute.
-
-Les visuels intégrés `ui/assets/XRay_Profil.png`, `LipSync_Laque.png` et `LipSync_Fermee.png` ont été préparés avec ImageGen d’après la planche fournie. Les demandes décrivaient respectivement un profil radiographique cyan sur grille, des lèvres laquées rouges ouvertes et la pose fermée correspondante.
+Les deux nouvelles carrosseries transparentes ont été produites avec ImageGen. Les demandes décrivent un fastback des années 1960 sarcelle à filet crème et un coupé des années 1970 ivoire à toit vinyle bordeaux. Les deux sont de profil, sans roues, avec des passages de roue transparents.

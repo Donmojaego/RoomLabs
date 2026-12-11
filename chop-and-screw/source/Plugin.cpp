@@ -68,13 +68,14 @@ public:
     void processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override { render(buffer, true); }
     void getStateInformation(juce::MemoryBlock& block) override {
         auto snapshot = state.copyState();
-        snapshot.setProperty("skin", skin.load(), nullptr);
+        snapshot.removeProperty("skin", nullptr);
+        snapshot.setProperty("car", car.load(), nullptr);
         if (auto xml = snapshot.createXml()) copyXmlToBinary(*xml, block);
     }
     void setStateInformation(const void* data, int bytes) override {
         if (auto xml = getXmlFromBinary(data, bytes); xml && xml->hasTagName(state.state.getType())) {
             auto snapshot = juce::ValueTree::fromXml(*xml);
-            skin.store(0);
+            car.store(juce::jlimit(0, 2, static_cast<int>(snapshot.getProperty("car", 0))));
             state.replaceState(snapshot);
             for (const auto& [id, label] : toggles) {
                 juce::ignoreUnused(label);
@@ -90,8 +91,10 @@ public:
 
     juce::AudioProcessorValueTreeState state;
     rl::License license;
-    std::atomic<int> skin {0};
+    std::atomic<int> car {0};
     std::atomic<float> level {0}, bpm {120};
+    std::atomic<bool> transportPlaying {false};
+    std::atomic<unsigned> telemetryFrame {0};
 
 private:
     void render(juce::AudioBuffer<float>& buffer, bool hostBypass) {
@@ -101,9 +104,15 @@ private:
         settings.bypass |= hostBypass || !license.allowed();
         voice.process(buffer.getArrayOfWritePointers(), buffer.getNumSamples(), settings);
         level.store(buffer.getMagnitude(0, buffer.getNumSamples()), std::memory_order_relaxed);
-        if (auto* playhead = getPlayHead())
-            if (const auto position = playhead->getPosition())
+        bool playing = false;
+        if (auto* playhead = getPlayHead()) {
+            if (const auto position = playhead->getPosition()) {
                 bpm.store(static_cast<float>(position->getBpm().orFallback(120.0)), std::memory_order_relaxed);
+                playing = position->getIsPlaying();
+            }
+        }
+        transportPlaying.store(playing, std::memory_order_relaxed);
+        telemetryFrame.fetch_add(1, std::memory_order_release);
     }
     std::array<std::atomic<float>*, controls.size()> values {};
     std::atomic<float>* bypass = nullptr;
@@ -201,8 +210,9 @@ private:
                     }
                 complete({});
             })
-            .withNativeFunction("setUi", [this](const auto& args, auto complete) {
-                juce::ignoreUnused(args);   // une seule façade : Lowrider
+            .withNativeFunction("setCar", [this](const auto& args, auto complete) {
+                if (args.size() == 1)
+                    processor.car.store(juce::jlimit(0, 2, static_cast<int>(args[0])));
                 complete({});
             })
             .withNativeFunction("license", [this](const auto& args, auto complete) {
@@ -258,7 +268,7 @@ private:
 
     juce::var snapshot() {
         auto result = std::make_unique<juce::DynamicObject>();
-        result->setProperty("skin", processor.skin.load());
+        result->setProperty("car", processor.car.load());
         for (const auto& c : controls) result->setProperty(c.id, processor.state.getRawParameterValue(c.id)->load());
         for (const auto& [id, label] : toggles) {
             juce::ignoreUnused(label);
@@ -276,9 +286,14 @@ private:
             busy = false;
             web.emitEventIfBrowserIsVisible("export", result);
         }
+        const auto frame = processor.telemetryFrame.load(std::memory_order_acquire);
+        silentTicks = frame == lastFrame ? juce::jmin(silentTicks + 1, 15) : 0;
+        lastFrame = frame;
+        const bool fresh = silentTicks < 15;
         juce::Array<juce::var> fb;
-        fb.add(processor.level.load(std::memory_order_relaxed));
+        fb.add(fresh ? processor.level.load(std::memory_order_relaxed) : 0.0f);
         fb.add(processor.bpm.load(std::memory_order_relaxed));
+        fb.add(fresh && processor.transportPlaying.load(std::memory_order_relaxed));
         web.emitEventIfBrowserIsVisible("fb", juce::var(fb));
         const auto state = snapshot();
         const auto json = juce::JSON::toString(state, true);
@@ -288,6 +303,8 @@ private:
         }
     }
     Processor& processor;
+    unsigned lastFrame = 0;
+    int silentTicks = 15;
     Browser web;
     juce::String lastState;
     std::unique_ptr<juce::FileChooser> chooser;
