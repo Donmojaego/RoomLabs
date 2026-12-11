@@ -14,10 +14,6 @@ for sk in "AC":
     for f in sorted((root / "Écrans").glob("01_fond*.png")): bg.alpha_composite(L(f))
     bg.alpha_composite(L(COMP / sk / "surface_potards.png"))
     bg = bg.resize((1440, 1440), Image.LANCZOS)
-    if sk == "A":   # sélecteur de mode : plaque + embase fixes ; ligne noire sous les potards
-        put(bg, L(COMP / "A" / "mode_plaque.png"), 1500, 1430, 1250)
-        put(bg, L(COMP / "A" / "mode_embase.png"), 1500, 1430, 300)
-        put(bg, L(COMP / "A" / "ligne_noire.png"), 1500, 2400, 2700)
     t = P["title"]; ti = L(root / pathlib.Path(t["file"]).name).crop(tuple(t["source_alpha_bbox_ltrb"]))
     w, h = int(ti.width * t["scale"] * S), int(ti.height * t["scale"] * S); ti = ti.resize((w, h), Image.LANCZOS)
     bg.alpha_composite(ti, (int(t["left_x"] * S), int(t["center_y"] * S - h / 2)))
@@ -33,5 +29,4 @@ for sk in "AC":
     rt.resize((300, 300), Image.LANCZOS).save(D / f"a7_kcap_{sk}.webp", "WEBP", quality=90, method=6)
     for b in ["chorus", "flanger", "both", "bypass", "sync", "preset", "skin"]:
         for s in ["on", "off"]: L(root / "Boutons" / f"{b}_{s}.png").resize((280, 280), Image.LANCZOS).save(D / f"a7_{b}_{s}_{sk}.webp", "WEBP", quality=90, method=6)
-L(COMP / "A" / "mode_levier.png").resize((300, 300), Image.LANCZOS).save(D / "a7_levier.webp", "WEBP", quality=90, method=6)
 print("ok")

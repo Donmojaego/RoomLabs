@@ -32,7 +32,9 @@ body.C .lbl{text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #menu .it{font:600 14px/1 system-ui,sans-serif;color:#e6eef0;padding:8px 10px;border-radius:6px;cursor:pointer}
 #menu .it:hover{background:rgba(255,255,255,.08)}#menu .it.on{font-weight:800}
 #menu .cur{font:600 12px/1.3 system-ui,sans-serif;color:#9fb1b6;padding:6px 10px 2px;border-top:1px solid rgba(255,255,255,.1);margin-top:4px}
-#brand{position:absolute;left:88px;top:60px;display:flex;align-items:center;gap:8px;font:700 15px/1 system-ui,sans-serif;color:var(--txt);cursor:pointer}
+#toontoy{position:absolute;top:30px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.32em;color:var(--txt);opacity:.85;pointer-events:none}
+body.A #toontoy{left:276px}body.C #toontoy{left:276px}
+#brand{position:absolute;left:88px;top:60px;display:flex;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif;color:var(--txt);cursor:pointer}
 #brand i{display:block;width:11px;height:19px;background:var(--txt);-webkit-mask:url(a7_tube.webp) center/contain no-repeat;mask:url(a7_tube.webp) center/contain no-repeat}
 #setBox{position:absolute;left:58px;top:90px;width:360px;padding:12px;background:rgba(14,18,20,.97);color:#e6eef0;border-radius:10px;display:none;z-index:25;font-size:13px;border:1px solid rgba(255,255,255,.2)}
 #setBox .row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
@@ -47,6 +49,7 @@ body.C .lbl{text-shadow:0 1px 2px rgba(0,0,0,.6)}
   <img id="over" class="lay" alt="">
   <div id="focusTag"></div>
   <div id="ctl"></div>
+  <div id="toontoy">TOONTOY</div>
   <div id="brand" title="Réglages, licence et liens"><i></i>Room Labs Audio</div>
   <div id="menu"></div>
   <div id="setBox"><b>RÉGLAGES</b>
@@ -69,7 +72,7 @@ const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : 
 const S = 720 / 3000;
 const PL = {
   A: {screens: [[212, 563, 1478, 1213], [1522, 563, 2788, 1213]], knobs: {rate: [490, 1990, 530], depth: [1163, 1990, 530], feedback: [1837, 1990, 530], mix: [2510, 1990, 530]},
-      btn: {bypass: [500, 2617, 480], sync: [2500, 2617, 480], preset: [1500, 2617, 680], skin: [2600, 340, 355]}},
+      btn: {chorus: [890, 1425, 430], flanger: [1490, 1425, 430], both: [2090, 1425, 430], bypass: [500, 2617, 480], sync: [2500, 2617, 480], preset: [1500, 2617, 680], skin: [2600, 340, 355]}},
   C: {screens: [[214, 560, 2022, 2140]], knobs: {rate: [2450, 733, 390], depth: [2450, 1144, 390], feedback: [2450, 1555, 390], mix: [2450, 1966, 390]},
       btn: {chorus: [506, 2360, 430], flanger: [1085, 2360, 430], both: [1665, 2360, 430], bypass: [500, 2680, 480], sync: [2500, 2680, 480], preset: [1500, 2680, 680], skin: [2600, 340, 355]}},
 };
@@ -136,19 +139,7 @@ function build() {
   mkBtn("preset", L.btn.preset, e => { e.stopPropagation(); openMenu(); }, "PRESET ▾");
   mkBtn("skin", L.btn.skin, () => { ui.skin = ui.skin === "A" ? "C" : "A"; saveUi(); applySkin(); }, "SKIN");
   const setMode = m => () => { gesture("mode", true); setParam("mode", m); gesture("mode", false); };
-  if (sk === "C") {
-    mkBtn("chorus", L.btn.chorus, setMode(0), "CHORUS"); mkBtn("flanger", L.btn.flanger, setMode(1), "FLANGER"); mkBtn("both", L.btn.both, setMode(2), "DUAL");
-  } else {
-    // levier : pivot au centre de l'embase (1500, 1430) ; gauche = Chorus, haut = Dual, droite = Flanger
-    const lv = document.createElement("img"); lv.id = "lever"; lv.src = "a7_levier.webp"; lv.alt = "";
-    const px = 1500 * S, py = 1430 * S; Object.assign(lv.style, {left: (px - 144 * .514) + "px", top: (py - 144 * .557) + "px"}); ctl.appendChild(lv); els.lever = lv;
-    const zone = (x, y, w, h, m, t) => { const z = document.createElement("div"); z.className = "mz"; z.tabIndex = 0; z.title = t; z.setAttribute("role", "radio"); Object.assign(z.style, {left: x + "px", top: y + "px", width: w + "px", height: h + "px"}); z.onclick = setMode(m); z.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setMode(m)(); } }; ctl.appendChild(z); return z; };
-    els.zc = zone(px - 150, py - 22, 112, 44, 0, "Chorus"); els.zd = zone(px - 32, py - 58, 64, 44, 2, "Dual (les deux)"); els.zf = zone(px + 38, py - 22, 112, 44, 1, "Flanger");
-    const t = (txt, x, y, sz) => { const l = document.createElement("div"); l.className = "lbl"; l.textContent = txt; Object.assign(l.style, {left: x + "px", top: y + "px", fontSize: sz + "px"}); ctl.appendChild(l); return l; };
-    t("CHORUS", px - 94, py - 8, 15); t("FLANGER", px + 94, py - 8, 15); els.dualTxt = t("DUAL", px, py + 30, 12);
-    const led = (x, col) => { const d = document.createElement("div"); d.className = "led"; d.style.left = (x - 8) + "px"; d.style.top = (py - 8) + "px"; d.innerHTML = `<i style="background:radial-gradient(circle,#fff 0,${col} 45%,${col}00 100%);box-shadow:0 0 12px 4px ${col}99"></i>`; ctl.appendChild(d); return d; };
-    els.ledC = led(px - 172, "#67FFD2"); els.ledF = led(px + 172, "#FFBD4F");
-  }
+  mkBtn("chorus", L.btn.chorus, setMode(0), "CHORUS"); mkBtn("flanger", L.btn.flanger, setMode(1), "FLANGER"); mkBtn("both", L.btn.both, setMode(2), "DUAL");
   refresh();
 }
 function applySkin() {
@@ -193,13 +184,7 @@ function refresh() {
   img(els.b_bypass, "bypass", P.bypass > .5); img(els.b_sync, "sync", P[t + "Sync"] > .5); img(els.b_preset, "preset", false); img(els.b_skin, "skin", false);
   if (els.b_sync) els.b_sync.title = "Synchro au tempo de l'hôte — " + engName(t);
   if (els.b_preset) els.b_preset.title = `Chorus : ${presetName("ch")} · Flanger : ${presetName("fl")}`;
-  if (sk === "C") { img(els.b_chorus, "chorus", P.mode == 0); img(els.b_flanger, "flanger", P.mode == 1); img(els.b_both, "both", P.mode == 2); }
-  else if (els.lever) {
-    els.lever.style.transform = `rotate(${[-152, 28, -62][P.mode | 0]}deg)`;
-    const on = !(P.bypass > .5); els.ledC.classList.toggle("on", on && P.mode != 1); els.ledF.classList.toggle("on", on && P.mode != 0);
-    [els.zc, els.zf, els.zd].forEach((z, i) => z.setAttribute("aria-checked", (P.mode | 0) === [0, 1, 2][i]));
-    els.dualTxt.style.opacity = P.mode == 2 ? 1 : .55;
-  }
+  img(els.b_chorus, "chorus", P.mode == 0); img(els.b_flanger, "flanger", P.mode == 1); img(els.b_both, "both", P.mode == 2);
   const tag = $("#focusTag");
   if (P.mode == 2) {
     const sc = PL[sk].screens, r = sk === "A" ? sc[ui.focus === "ch" ? 0 : 1] : sc[0];
@@ -225,19 +210,20 @@ const sm = {ch: 0, fl: 0}, beamY = {ch: null, fl: null}; let running = false, la
 function ribbon(rect, eng, col, glowBoost) {
   const [l, t, r, b] = rect.map(v => v * S), w = r - l, h = b - t, d = fb[eng];
   const env = sm[eng]; if (env < .004) { beamY[eng] = null; return false; }
-  const amp = h * .36 * Math.min(1, .15 + .85 * d.depth) * Math.min(1, env), mid = t + h / 2, cyc = eng === "ch" ? 1.6 : 2.3;
+  const amp = h * .40 * Math.min(1, .15 + .85 * d.depth) * Math.min(1, env), mid = t + h / 2, cyc = eng === "ch" ? 1.6 : 2.3;
   cx.save(); cx.beginPath(); cx.rect(l, t, w, h); cx.clip(); cx.globalCompositeOperation = "lighter";
   const ph = d.phase * Math.PI * 2, wob = d.disp * .35;
-  for (let f = 0; f < 22; f++) {
-    const o = (f - 11) / 11, a = (1 - Math.abs(o)) * .22 * Math.min(1, env * 1.2) * glowBoost;
-    cx.strokeStyle = col; cx.globalAlpha = a; cx.lineWidth = f === 11 ? 2.4 : .9; cx.beginPath();
+  cx.shadowColor = col; cx.shadowBlur = 14;
+  for (let f = 0; f < 34; f++) {
+    const o = (f - 17) / 17, a = (1 - Math.abs(o)) * .26 * Math.min(1, env * 1.2) * glowBoost;
+    cx.strokeStyle = col; cx.globalAlpha = a; cx.lineWidth = f === 17 ? 3 : 1.3; cx.beginPath();
     for (let x = 0; x <= w; x += 4) {
-      const u = x / w, y = mid + amp * Math.sin(u * cyc * Math.PI * 2 - ph + o * .5) * (1 + wob * Math.sin(u * 7 + o)) + o * h * .06 * Math.cos(u * 5 - ph);
+      const u = x / w, y = mid + amp * Math.sin(u * cyc * Math.PI * 2 - ph + o * .5) * (1 + wob * Math.sin(u * 7 + o)) + o * h * .16 * Math.cos(u * 3.2 - ph * .7);
       x ? cx.lineTo(l + x, y) : cx.moveTo(l, y);
     }
     cx.stroke();
   }
-  cx.globalAlpha = .9 * Math.min(1, env); cx.lineWidth = 1.6; cx.strokeStyle = "#fff"; cx.beginPath();
+  cx.shadowBlur = 8; cx.globalAlpha = .85 * Math.min(1, env); cx.lineWidth = 2; cx.strokeStyle = "#fff"; cx.beginPath();
   for (let x = 0; x <= w; x += 4) { const u = x / w, y = mid + amp * Math.sin(u * cyc * Math.PI * 2 - ph); x ? cx.lineTo(l + x, y) : cx.moveTo(l, y); }
   cx.stroke(); cx.restore(); beamY[eng] = mid; return true;
 }
