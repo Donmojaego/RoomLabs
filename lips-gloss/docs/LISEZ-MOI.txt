@@ -1,0 +1,11 @@
+Lips Gloss · Room Labs Audio
+
+Effet vocal : hauteur et formants, harmonie, voix robot.
+- TRANSPOSE : PITCH (−24 à +24 demi-tons) et FORMANT (−12 à +12) indépendants.
+- HARMONIC : ajoute une seconde voix transposée au demi-ton près ; MIX règle son niveau.
+- ROBOTIC : la voix est ramenée sur une seule note (note MIDI tenue, sinon NOTE) ; ROBOT règle le timbre de robot / vocodeur.
+- MIDI : envoie des notes au plugin pour piloter la mélodie (en Transpose, Do 3 = pas de transposition).
+- DRIVE : saturation douce. GLIDE : vitesse d'accroche de la hauteur. OUTPUT : niveau de sortie.
+12 presets. Latence compensée automatiquement par le DAW.
+
+https://roomlabsaudio.com/plugins

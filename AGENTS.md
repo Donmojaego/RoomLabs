@@ -11,6 +11,7 @@ Dépôt principal : **https://github.com/Donmojaego/RoomLabs** (public). Ce fich
 - **Design** : professionnel, avec les assets fournis par Ghislain. **Ne jamais générer de logo.** Si un asset manque, le demander.
 - **Logo** dans chaque interface, discret mais toujours présent : l'éprouvette simple `common/brand/rl_eprouvette_mask.png` (blanche sur fond transparent), **teintée à la couleur du plugin ou du skin**, plus le texte « ROOM LABS AUDIO », en bas à droite. Le logo « Prestige » complet ne va pas dans les interfaces.
 - **Liens officiels uniquement** : https://roomlabsaudio.com/ et https://roomlabsaudio.com/plugins
+- **Fenêtres** : à l'ouverture, jamais plus de 45 % de la surface de l'écran (taille réduite automatiquement).
 - **Formats** : VST3 Windows, VST3 + AU macOS (binaire universel arm64 + x86_64, macOS 11 minimum) et Standalone. **Pas de VST2.** AAX plus tard, quand les comptes Avid et iLok seront prêts.
 - **Installeurs** : Windows avec Inno Setup (assistant, page licence, désinstallation), macOS avec un DMG contenant un .pkg. Les banques de sons sont **dans** l'installeur. Seule exception : LOOPY, dont les boucles sont téléchargées pendant l'installation.
 - **Licence Moonbase** dans chaque plugin (`common/licensing`, voir §4). Elle est désactivée tant que le compte n'est pas prêt. Jusqu'à **3 ordinateurs** par licence.
@@ -149,6 +150,9 @@ Un workflow par plugin dans `.github/workflows/<plugin>.yml`. Il se lance à cha
 | **Kaleidoscope** (+ banques « Fonds » et « Instruments ») | Instrument | `kaleidoscope/` · `kaleidoscope.yml`, `kaleidoscope-instruments.yml` | 0.3.0 | https://github.com/Donmojaego/RoomLabs/releases/tag/kaleidoscope-v0.3.0 |
 | **LOOPY** (boucles, téléchargées à l'installation) | Instrument | `loopy/` · `loopy.yml` | 0.2.0 | https://github.com/Donmojaego/RoomLabs/releases/tag/loopy-v0.2.0 |
 | **African Riddim** | Instrument | `african-riddim/` · `african-riddim.yml` | 0.3.1 | https://github.com/Donmojaego/RoomLabs/releases/tag/african-riddim-v0.3.1 |
+| **Chop & Screw** (chopped and screwed, façade Lowrider) | Effet | `chop-and-screw/` · `chop-and-screw.yml` | 0.2.0 | tag `chop-and-screw-v0.2.0-build-N` |
+| **X-Ray Crystalizer** (écho granulaire inversé, façon Crystallizer / Reverse Shift) | Effet | `xray-crystalizer/` · `xray-crystalizer.yml` | 0.1.0 | tag `xray-crystalizer-v0.1.0-build-N` |
+| **Lips Gloss** (hauteur/formants, Transpose · Harmonic · Robotic, MIDI, drive) | Effet | `lips-gloss/` · `lips-gloss.yml` | 0.1.0 | tag `lips-gloss-v0.1.0-build-N` |
 
 Toutes les releases : https://github.com/Donmojaego/RoomLabs/releases · Compilations : https://github.com/Donmojaego/RoomLabs/actions
 

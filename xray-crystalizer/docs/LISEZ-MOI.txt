@@ -1,0 +1,12 @@
+X-Ray Crystalizer · Room Labs Audio
+
+Écho granulaire inversé et transposé (textures scintillantes et glitchées).
+- PITCH : transposition des grains (−24 à +24 demi-tons). Chaque répétition est retransposée.
+- SPLICE : taille des grains. DELAY : retard avant la première répétition (ou division du tempo avec SYNC).
+- FEEDBACK : nombre de répétitions. MIX : dosage de l'effet.
+- REVERSE : grains joués à l'envers. MIDI : la note tenue fixe la hauteur (Do 3 = 0).
+- GATE : l'effet ne s'entend que si le son dépasse le seuil. DUCK : l'effet baisse pendant que le son joue.
+- LOW CUT / HIGH CUT : filtres de la réinjection. WIDTH : écart stéréo des grains.
+Tous les réglages sont automatisables dans le DAW. 12 presets.
+
+https://roomlabsaudio.com/plugins

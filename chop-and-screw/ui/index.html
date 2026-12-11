@@ -97,6 +97,7 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:7px
 .brand{margin-left:auto;display:inline-flex;gap:5px;align-items:center;letter-spacing:.08em;color:var(--accent)}.brand img{width:15px;height:20px;object-fit:contain;filter:brightness(.85) sepia(1) saturate(150%)}
 [data-skin="1"] .brand img{filter:brightness(.95) sepia(1) saturate(190%) hue-rotate(135deg)}
 [hidden]{display:none!important}
+.rig{transform:translate(-50%,-50%) scale(1.15)}   /* animation agrandie de 15 % */
 </style>
 </head>
 <body><main id="pedal" data-skin="0">
@@ -113,7 +114,7 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:7px
 </section>
 <div class="tools" id="mainControls">
   <button id="trigger">Saut manuel</button>
-  <label class="skin-picker">Décor <select id="skin"><option value="0">Lowrider</option><option value="1">X-Ray</option><option value="2">Lip Sync</option></select></label>
+  
 </div>
 <details id="settings"><summary>Réglages et export WAV</summary><div class="extra-list" id="fileControls"><button id="export" disabled>Ouvrir un WAV…</button></div><p id="fileStatus" class="extra-status" role="status">La durée de lecture reste fixe. L’export WAV permet d’ajuster celle du fichier.</p><p class="extra-status">© 2026 Ghislain Paluku Bwamandege · ℗ 2026 Room Labs Audio</p><button id="license" hidden>Licence</button></details>
 <footer><span id="preview">Aperçu de l’interface</span><span class="brand"><img id="logo" alt="">ROOM LABS AUDIO</span></footer>
@@ -263,7 +264,7 @@ function setSkin(index) {
   if (currentSkin===index||!scenes[index]) return;
   currentSkin=index;
   G('pedal').dataset.skin=index;
-  G('skin').value=index;
+  
   G('title').textContent=scenes[index].title;
   G('stage').hidden=index!==0;
   G('monitor').hidden=index===0;
@@ -293,7 +294,7 @@ G('rear').src=path('Roue_A_Lowrider_AR_1400');
 G('front').src=path('Roue_A_Lowrider_AV_1400');
 G('body').src=path('Carrosserie_A_Lowrider_sans_roues_1400');
 G('logo').src=path('rl_eprouvette_mask');
-G('skin').onchange=e=>{setSkin(+e.target.value);native('setUi',currentSkin);};
+
 G('trigger').onclick=()=>{triggerTime=performance.now();};
 backend?.addEventListener('params',loadState);
 backend?.addEventListener('fb', result=>{[level,bpm]=result;});
@@ -301,10 +302,10 @@ backend?.addEventListener('export', message=>{G('fileStatus').textContent=messag
 function loadState(state) {
   if(!state) return;
   for(const [id,value] of Object.entries(state)) if(!active.has(id)) states[id]=value;
-  setSkin(state.skin);
+  setSkin(0);
   refresh();
 }
-setSkin(backend?0:Number(new URLSearchParams(location.search).get('decor'))||0);
+setSkin(0);
 if(currentSkin<0) setSkin(0);
 if(backend) {
   G('preview').hidden=true;
@@ -314,6 +315,9 @@ if(backend) {
   native('license').then(status=>{G('license').hidden=!status?.configured;});
   G('license').onclick=()=>native('license','ouvrir');
 }
+// la façade entière tient dans la fenêtre (fenêtre réduite de 20 %)
+function fitPedal(){const m=G('pedal');m.style.zoom=1;const z=Math.min(1,innerHeight/(m.scrollHeight+24),innerWidth/(m.scrollWidth+8));m.style.zoom=z;}
+addEventListener('resize',fitPedal);G('settings').addEventListener('toggle',fitPedal);setTimeout(fitPedal,0);setTimeout(fitPedal,400);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function animate(now) {
   const elapsed=Math.min(.09,(now-previous)/1000);

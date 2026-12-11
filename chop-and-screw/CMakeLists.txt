@@ -3,7 +3,7 @@ if(CMAKE_HOST_APPLE)
   set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
   set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "")
 endif()
-project(ChopAndScrew VERSION 0.1.0 LANGUAGES C CXX)
+project(ChopAndScrew VERSION 0.2.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -46,9 +46,6 @@ juce_add_binary_data(ChopAssets SOURCES
   ui/assets/Fond_A_Lowrider_1400.png
   ui/assets/Roue_A_Lowrider_AR_1400.png
   ui/assets/Roue_A_Lowrider_AV_1400.png
-  ui/assets/LipSync_Fermee.png
-  ui/assets/LipSync_Laque.png
-  ui/assets/XRay_Profil.png
   ui/assets/rl_eprouvette_mask.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(ChopAndScrew "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")

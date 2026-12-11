@@ -74,7 +74,7 @@ public:
     void setStateInformation(const void* data, int bytes) override {
         if (auto xml = getXmlFromBinary(data, bytes); xml && xml->hasTagName(state.state.getType())) {
             auto snapshot = juce::ValueTree::fromXml(*xml);
-            skin.store(juce::jlimit(0, 2, static_cast<int>(snapshot.getProperty("skin", 0))));
+            skin.store(0);
             state.replaceState(snapshot);
             for (const auto& [id, label] : toggles) {
                 juce::ignoreUnused(label);
@@ -149,8 +149,15 @@ public:
     explicit Editor(Processor& p) : AudioProcessorEditor(p), processor(p), web(options()) {
         addAndMakeVisible(web);
         setResizable(true, true);
-        setResizeLimits(720, 630, 1600, 1100);
-        setSize(980, 740);
+        setResizeLimits(560, 423, 1600, 1209);
+        getConstrainer()->setFixedAspectRatio(784.0 / 592.0);
+        // Taille d'ouverture : 784 × 592 (−20 %), et jamais plus de 45 % de la surface de l'écran.
+        double scale = 1.0;
+        if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
+            const auto area = display->userArea;
+            scale = juce::jmin(1.0, std::sqrt(0.45 * area.getWidth() * area.getHeight() / (784.0 * 592.0)));
+        }
+        setSize(juce::roundToInt(784 * scale), juce::roundToInt(592 * scale));
         web.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
         processor.license.start();
         startTimerHz(20);
@@ -195,7 +202,7 @@ private:
                 complete({});
             })
             .withNativeFunction("setUi", [this](const auto& args, auto complete) {
-                if (args.size() == 1) processor.skin.store(juce::jlimit(0, 2, static_cast<int>(args[0])));
+                juce::ignoreUnused(args);   // une seule façade : Lowrider
                 complete({});
             })
             .withNativeFunction("license", [this](const auto& args, auto complete) {
