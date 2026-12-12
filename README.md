@@ -2,31 +2,31 @@
 
 Plugins audio de Room Labs Audio. Un dossier par plugin, une compilation GitHub par plugin.
 
-## Téléchargements (dernières versions, 12/12/2026)
+## Plugins
 
-| Plugin | Version | Type | Windows (.exe) | Mac (.dmg) | Release |
-|---|---|---|---|---|---|
-| 7Reverb + suite | 0.7.0 | Effets | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/suite-v0.7.0/RoomLabsAudio_Plugins_0.7.0_Win_x64.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/suite-v0.7.0/RoomLabsAudio_Plugins_0.7.0_macOS.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/suite-v0.7.0) |
-| A7 Chorus / Flanger | 0.2.0 | Effet · ToonToy | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/a7chorus-v0.2.0/A7ChorusFlanger-Setup-0.2.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/a7chorus-v0.2.0/A7ChorusFlanger-macOS-0.2.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/a7chorus-v0.2.0) |
-| African Riddim | 0.4.1 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/african-riddim-v0.4.1/AfricanRiddim-Setup-0.4.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/african-riddim-v0.4.1/AfricanRiddim-macOS-0.4.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/african-riddim-v0.4.1) |
-| Bruce Lay (delay) | 0.1.1 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/brucelay-v0.1.1/BruceLay-Setup-0.1.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/brucelay-v0.1.1/BruceLay-macOS-0.1.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/brucelay-v0.1.1) |
-| Candy Shop | 0.1.2 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/candy-shop-v0.1.2/CandyShop-Setup-0.1.2.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/candy-shop-v0.1.2/CandyShop-macOS-0.1.2.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/candy-shop-v0.1.2) |
-| Cassette Player | 0.1.0 | Instrument · ToonToy | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/cassette-player-v0.1.0-build-1/Cassette-Player-Windows-0.1.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/cassette-player-v0.1.0-build-1/Cassette-Player-macOS-0.1.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/cassette-player-v0.1.0-build-1) |
-| Chop & Screw | 0.2.0 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/chop-and-screw-v0.2.0-build-4/Chop-and-Screw-Windows-0.2.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/chop-and-screw-v0.2.0-build-4/Chop-and-Screw-macOS-0.2.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/chop-and-screw-v0.2.0-build-4) |
-| EQ7 | 0.1.1 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/eq7-v0.1.1/EQ7-Setup-0.1.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/eq7-v0.1.1/EQ7-macOS-0.1.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/eq7-v0.1.1) |
-| Kaleidoscope | 0.3.0 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/kaleidoscope-v0.3.0/Kaleidoscope-Setup-0.3.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/kaleidoscope-v0.3.0/Kaleidoscope-macOS-0.3.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/kaleidoscope-v0.3.0) |
-| L7 / L701 (limiteurs) | 0.1.0 | Effet | [L7-Setup-0.1.0.exe](https://github.com/Donmojaego/RoomLabs/releases/download/limiters-v0.1.0/L7-Setup-0.1.0.exe) · [L701-Setup-0.1.0.exe](https://github.com/Donmojaego/RoomLabs/releases/download/limiters-v0.1.0/L701-Setup-0.1.0.exe) | [L7-macOS-0.1.0.dmg](https://github.com/Donmojaego/RoomLabs/releases/download/limiters-v0.1.0/L7-macOS-0.1.0.dmg) · [L701-macOS-0.1.0.dmg](https://github.com/Donmojaego/RoomLabs/releases/download/limiters-v0.1.0/L701-macOS-0.1.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/limiters-v0.1.0) |
-| La Bicrave | 0.1.1 | Instrument · ToonToy | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/labicrave-v0.1.1/LaBicrave-Setup-0.1.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/labicrave-v0.1.1/LaBicrave-macOS-0.1.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/labicrave-v0.1.1) |
-| Lips Gloss | 0.1.1 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/lips-gloss-v0.1.1-build-2/Lips-Gloss-Windows-0.1.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/lips-gloss-v0.1.1-build-2/Lips-Gloss-macOS-0.1.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/lips-gloss-v0.1.1-build-2) |
-| LOOPY | 0.2.0 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/loopy-v0.2.0/LOOPY-Setup-0.2.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/loopy-v0.2.0/LOOPY-macOS-0.2.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/loopy-v0.2.0) |
-| Ma Petite Soupe Ouselem | 0.3.0 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/soupe-ouselem-v0.3.0/SoupeOuselem-Setup-0.3.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/soupe-ouselem-v0.3.0/SoupeOuselem-macOS-0.3.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/soupe-ouselem-v0.3.0) |
-| Maximiser M77 | 0.1.0 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/maximiser-m77-v0.1.0-build-1/Maximiser-M77-Windows-0.1.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/maximiser-m77-v0.1.0-build-1/Maximiser-M77-macOS-0.1.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/maximiser-m77-v0.1.0-build-1) |
-| NASA7 Spatializer | 0.1.0 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/nasa7-spatializer-v0.1.0-build-1/NASA7-Spatializer-Windows-0.1.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/nasa7-spatializer-v0.1.0-build-1/NASA7-Spatializer-macOS-0.1.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/nasa7-spatializer-v0.1.0-build-1) |
-| Shake It | 0.4.1 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/shake-it-v0.4.1/ShakeIt-Setup-0.4.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/shake-it-v0.4.1/ShakeIt-macOS-0.4.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/shake-it-v0.4.1) |
-| SIFLOR | 0.2.1 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/siflordsr-v0.2.1/SiflorDSR-Setup-0.2.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/siflordsr-v0.2.1/SiflorDSR-macOS-0.2.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/siflordsr-v0.2.1) |
-| Smoke | 0.2.2 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/smoke-v0.2.2/Smoke-Setup-0.2.2.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/smoke-v0.2.2/Smoke-macOS-0.2.2.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/smoke-v0.2.2) |
-| Windup Dogs | 0.1.1 | Instrument | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/windup-dogs-v0.1.1/WindupDogs-Setup-0.1.1.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/windup-dogs-v0.1.1/WindupDogs-macOS-0.1.1.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/windup-dogs-v0.1.1) |
-| X-Ray Crystalizer | 0.1.0 | Effet | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/xray-crystalizer-v0.1.0-build-2/X-Ray-Crystalizer-Windows-0.1.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/xray-crystalizer-v0.1.0-build-2/X-Ray-Crystalizer-macOS-0.1.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/xray-crystalizer-v0.1.0-build-2) |
-| ZigZag (auto panner) | 0.2.0 | Effet · ToonToy | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/zigzag-v0.2.0-build-6/ZigZag-Windows-0.2.0.exe) | [Télécharger](https://github.com/Donmojaego/RoomLabs/releases/download/zigzag-v0.2.0-build-6/ZigZag-macOS-0.2.0.dmg) | [Page](https://github.com/Donmojaego/RoomLabs/releases/tag/zigzag-v0.2.0-build-6) |
+| Plugin | Type | Description |
+|---|---|---|
+| 7Reverb + suite | Effets | Suite d'effets Room Labs : réverbe 7Reverb et outils de mixage. |
+| A7 Chorus / Flanger | Effet · ToonToy | Chorus, double chorus et flanger avec synchro au tempo et presets perso. |
+| African Riddim | Instrument | Instrument de percussions et sons africains, classés par pays et par ville. |
+| Bruce Lay (delay) | Effet | Delay créatif synchronisé au tempo, avec filtres et retours. |
+| Candy Shop | Instrument | Instrument pour hooks club et fête : sons sucrés, prêts à jouer. |
+| Cassette Player | Instrument · ToonToy | Lecteur à l'esprit cassette : saturation, pleurage et grain lo-fi. |
+| Chop & Screw | Effet | Effet chopped & screwed : ralentissement, pitch grave et découpes rythmiques. |
+| EQ7 | Effet | Égaliseur de mixage 7 bandes, simple et musical. |
+| Kaleidoscope | Instrument | Générateur de mélodies infinies : 59 styles, 150 presets et 100 fonds. |
+| L7 / L701 (limiteurs) | Effet | Deux limiteurs de mastering pour monter le volume sans écrêter. |
+| La Bicrave | Instrument · ToonToy | Instrument ToonToy aux sons de rue, rap et trap. |
+| Lips Gloss | Effet | Pitch et formant de voix : transposition, harmonie, voix robot jouée en MIDI. |
+| LOOPY | Instrument | Instrument de boucles prêtes à jouer, calées au tempo. |
+| Ma Petite Soupe Ouselem | Instrument | Instrument et effet au tempo, aux textures chaudes et mélangées. |
+| Maximiser M77 | Effet | Maximiseur de mastering pour plus de puissance et de présence. |
+| NASA7 Spatializer | Effet | Spatialiseur : largeur stéréo et mise en espace du son. |
+| Shake It | Instrument | 808 et basses pour le hip-hop, la trap et l'afro. |
+| SIFLOR | Effet | De-esser : enlève les sifflantes des voix. |
+| Smoke | Instrument | Claviers, nappes et subs pour le R&B, le hip-hop et la house. |
+| Windup Dogs | Instrument | Jouets mécaniques : boîte à musique, piano jouet, clochettes, fanfare, tambour. |
+| X-Ray Crystalizer | Effet | Grains inversés, pitch et feedback cristallin, synchro DAW et MIDI. |
+| ZigZag (auto panner) | Effet · ToonToy | Auto-panner animé qui fait voyager le son de gauche à droite au tempo. |
 
-Toutes les releases : https://github.com/Donmojaego/RoomLabs/releases · Site : https://roomlabsaudio.com/plugins
+Site : https://roomlabsaudio.com/plugins
