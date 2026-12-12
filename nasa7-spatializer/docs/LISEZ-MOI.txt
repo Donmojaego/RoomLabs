@@ -1,0 +1,13 @@
+NASA7 Spatializer · Room Labs Audio
+
+Insère le plugin sur une piste stéréo. WIDTH règle la largeur
+stéréo (0 % = mono, 100 % = origine, 200 % = élargi). CENTER
+renforce ou adoucit le centre. FOCUS garde les graves au centre
+et n'élargit que le haut du spectre. MIX mélange le son d'origine
+et le son traité. L'indicateur MONO COMPATIBILITY montre la
+corrélation et l'écart de niveau quand le mix est écouté en mono.
+
+Une source mono reste centrée : le plugin ne fabrique pas de
+fausse stéréo.
+
+https://roomlabsaudio.com/plugins

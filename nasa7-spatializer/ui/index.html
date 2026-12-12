@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>NASA7 Spatializer · Room Labs Audio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--cy:#3fd8f2;--cy2:#1aa9c9;--txt:#d9e6ee;--dim:#8ea3b2}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05080c;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--txt);user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:50%;top:50%;width:720px;height:860px;transform-origin:center;transform:translate(-50%,-50%)}
+.chassis{position:absolute;inset:0;border-radius:26px;background:
+ linear-gradient(180deg,#2a3038 0%,#171b21 7%,#13171c 60%,#0f1216 100%);
+ box-shadow:inset 0 0 0 2px #39414b,inset 0 0 0 7px #0d1014,inset 0 0 0 9px #2b323a,0 20px 60px #000c}
+.bolt{position:absolute;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#9aa6b1,#3a424b 60%,#1b1f24);box-shadow:0 1px 2px #000}
+.bolt::after{content:"";position:absolute;left:3px;right:3px;top:7px;height:2px;background:#1a1e23;transform:rotate(35deg)}
+.vents{position:absolute;top:44px;width:48px;height:22px;background:repeating-linear-gradient(120deg,#0b0d10 0 4px,#2e353d 4px 7px);opacity:.9;border-radius:3px}
+.plate{position:absolute;left:150px;right:150px;top:14px;height:38px;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);background:linear-gradient(180deg,#232930,#14181d);border-top:1px solid #3a434d;display:flex;align-items:center;justify-content:center;gap:12px}
+.plate canvas{width:18px;height:26px}
+.plate span{font-size:14px;letter-spacing:6px;color:#c9d4dc}
+h1{position:absolute;left:0;right:0;top:58px;text-align:center;font-size:40px;font-weight:700;letter-spacing:4px;color:#e9eef2;text-shadow:0 2px 0 #000,0 0 14px #3fd8f244}
+.titleline{position:absolute;left:150px;right:150px;top:112px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--cy),transparent);box-shadow:0 0 10px var(--cy)}
+.power{position:absolute;right:66px;top:66px;width:34px;height:34px;border-radius:50%;border:2px solid #39424c;background:#0f1317;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--cy);text-shadow:0 0 8px var(--cy)}
+.power.off{color:#55606a;text-shadow:none}
+.screenframe{position:absolute;left:40px;right:40px;top:128px;height:400px;border-radius:14px;background:#0a0d11;box-shadow:inset 0 0 0 2px #2c333b,inset 0 0 0 8px #11151a,inset 0 0 0 9px #333b44}
+.screen{position:absolute;left:12px;right:12px;top:12px;bottom:12px;border-radius:8px;overflow:hidden;background:radial-gradient(ellipse at 50% 95%,#0e2a36 0%,#08131a 55%,#060b10 100%)}
+#viz{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;top:16px;font-size:14px;padding:2px 8px;border:1px solid #5c7584;border-radius:4px;color:#dfeaf1;background:#0a1218cc}
+#rocket{position:absolute;width:62px;height:62px;left:0;top:0;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 6px #ff9b4a66)}
+.wrow{position:absolute;left:30px;right:30px;bottom:16px;height:28px;display:flex;align-items:center;gap:16px;font-size:14px;letter-spacing:1px}
+.wrow b{color:var(--cy);font-size:19px;min-width:66px;font-weight:600}
+#wbar{flex:1;height:12px;border-radius:6px;background:#0b1820;box-shadow:inset 0 0 0 1px #2a4250;position:relative;cursor:ew-resize}
+#wfill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#167f99,var(--cy));box-shadow:0 0 10px var(--cy)}
+#wmark{position:absolute;top:-3px;width:3px;height:18px;background:#e8f7fb;border-radius:2px}
+.knobs{position:absolute;left:40px;right:40px;top:546px;height:188px;border-radius:12px;background:linear-gradient(180deg,#191e24,#12161a);box-shadow:inset 0 0 0 1px #2c343c;display:flex}
+.k{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;padding-top:12px}
+.k+.k::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:#2b333b}
+.k label{font-size:15px;letter-spacing:2px;color:#dbe5ec}
+.dial{position:relative;width:112px;height:112px;margin-top:6px;cursor:ns-resize;touch-action:none}
+.dial svg{position:absolute;inset:0}
+.dial img{position:absolute;left:20px;top:20px;width:72px;height:72px;pointer-events:none;border-radius:50%;box-shadow:0 6px 12px #000a}
+.val{margin-top:4px;min-width:84px;text-align:center;font-size:16px;padding:3px 8px;border-radius:5px;background:#0b0f13;box-shadow:inset 0 0 0 1px #34404a;color:#e6eef3}
+.bottom{position:absolute;left:40px;right:40px;top:750px;height:62px;border-radius:12px;background:linear-gradient(180deg,#171c21,#101317);box-shadow:inset 0 0 0 1px #2d353d;display:flex;align-items:center;gap:14px;padding:0 16px}
+.bottom .lbl{font-size:14px;letter-spacing:2px;color:#dbe5ec;white-space:nowrap}
+#meter{flex:1;height:24px;border-radius:4px;background:#070b0e;box-shadow:inset 0 0 0 1px #26323b;display:flex;gap:2px;padding:4px}
+#meter i{flex:1;border-radius:1px;background:#12303a}
+.readout{font-size:16px;padding:4px 10px;border-radius:5px;background:#0b0f13;box-shadow:inset 0 0 0 1px #34404a;min-width:82px;text-align:center}
+#out{cursor:ns-resize}
+#warn{position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:13px;color:#ffb35c;opacity:0;transition:opacity .3s}
+.foot{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;align-items:center;gap:22px}
+.foot .glow{width:120px;height:4px;border-radius:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.foot .vent2{width:90px;height:10px;background:repeating-linear-gradient(120deg,#0b0d10 0 3px,#2e353d 3px 6px)}
+.foot a{font-size:12px;color:var(--dim);text-decoration:none;cursor:pointer}
+.side-handle{position:absolute;top:290px;width:10px;height:150px;border-radius:5px;background:linear-gradient(90deg,#1b2026,#4a535d,#1b2026)}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div class="chassis"></div>
+ <div class="bolt" style="left:14px;top:14px"></div><div class="bolt" style="right:14px;top:14px"></div>
+ <div class="bolt" style="left:14px;bottom:14px"></div><div class="bolt" style="right:14px;bottom:14px"></div>
+ <div class="vents" style="left:40px"></div><div class="vents" style="right:40px"></div>
+ <div class="side-handle" style="left:10px"></div><div class="side-handle" style="right:10px"></div>
+ <div class="plate"><canvas id="logo" width="36" height="52"></canvas><span>ROOM LABS AUDIO</span></div>
+ <h1>NASA7 SPATIALIZER</h1>
+ <div class="titleline"></div>
+ <div class="power" id="power" title="Activer / contourner">⏻</div>
+ <div class="screenframe"><div class="screen" id="screen">
+  <canvas id="viz"></canvas>
+  <img id="rocket" src="n7s_rocket.webp" alt="">
+  <div class="tag" style="left:22px">L</div><div class="tag" style="left:50%;transform:translateX(-50%)" id="monoTag">MONO</div><div class="tag" style="right:22px">R</div>
+  <div class="wrow"><span>WIDTH</span><b id="wval">100 %</b><div id="wbar"><div id="wfill"></div><div id="wmark"></div></div></div>
+ </div></div>
+ <div class="knobs">
+  <div class="k"><label>WIDTH</label><div class="dial" data-id="width"></div><div class="val" id="v-width"></div></div>
+  <div class="k"><label>CENTER</label><div class="dial" data-id="center"></div><div class="val" id="v-center"></div></div>
+  <div class="k"><label>FOCUS</label><div class="dial" data-id="focus"></div><div class="val" id="v-focus"></div></div>
+  <div class="k"><label>MIX</label><div class="dial" data-id="mix"></div><div class="val" id="v-mix"></div></div>
+ </div>
+ <div class="bottom"><div id="warn">Attention : annulations de phase possibles en mono</div>
+  <span class="lbl">MONO COMPATIBILITY</span><div id="meter"></div><div class="readout" id="mdb">+0.0 dB</div>
+  <span class="lbl">OUT</span><div class="readout" id="out" title="Glisser pour régler la sortie">0.0 dB</div>
+ </div>
+ <div class="foot"><div class="vent2"></div><div class="glow"></div><div class="vent2"></div><a id="lic">Licence</a><a id="site">roomlabsaudio.com</a></div>
+</div>
+<script>
+const P={width:{min:0,max:2,def:1,fmt:v=>Math.round(v*100)+' %'},
+ center:{min:-1,max:1,def:0,fmt:v=>(v>=0?'+':'')+v.toFixed(2)},
+ focus:{min:0,max:1,def:0,fmt:v=>v<.005?'OFF':Math.round(v*100)+' %'},
+ mix:{min:0,max:1,def:1,fmt:v=>Math.round(v*100)+' %'},
+ output:{min:-24,max:12,def:0},bypass:{min:0,max:1,def:0}};
+const st={width:1,center:0,focus:0,mix:1,output:0,bypass:0};
+const fb={corr:1,delta:0,side:0,l:0,r:0};
+// ---- pont natif (mode aperçu si absent) ----
+const J=window.__JUCE__;
+function call(name,...a){
+ if(!J||!J.backend)return Promise.resolve(null);
+ return new Promise(res=>{const id=Math.random().toString(36).slice(2);
+  const h=J.backend.addEventListener('__juce__complete',e=>{if(e.promiseId===id){J.backend.removeEventListener(h);res(e.result)}});
+  J.backend.emitEvent('__juce__invoke',{name,params:a,resultId:id})});
+}
+function setParam(id,v){st[id]=v;render();call('setParam',id,v)}
+// ---- logo éprouvette teinté ----
+(()=>{const c=document.getElementById('logo'),x=c.getContext('2d'),im=new Image();
+ im.onload=()=>{x.drawImage(im,0,0,36,52);x.globalCompositeOperation='source-in';x.fillStyle='#3fd8f2';x.fillRect(0,0,36,52)};im.src='rl_eprouvette_mask.png'})();
+// ---- molettes ----
+const A0=-135,A1=135;
+function arc(cx,cy,r,a,b){const p=t=>[cx+r*Math.sin(t*Math.PI/180),cy-r*Math.cos(t*Math.PI/180)];const[s,e]=[p(a),p(b)];return `M${s[0]} ${s[1]}A${r} ${r} 0 ${b-a>180?1:0} 1 ${e[0]} ${e[1]}`}
+document.querySelectorAll('.dial').forEach(d=>{
+ const id=d.dataset.id;let ticks='';
+ for(let i=0;i<=30;i++){const t=A0+i*(A1-A0)/30,r1=50,r2=i%5?54:57,s=Math.sin(t*Math.PI/180),c=Math.cos(t*Math.PI/180);ticks+=`<line x1="${56+r1*s}" y1="${56-r1*c}" x2="${56+r2*s}" y2="${56-r2*c}" stroke="#6f8291" stroke-width="${i%5?1:1.6}"/>`}
+ d.innerHTML=`<svg viewBox="0 0 112 112"><path d="${arc(56,56,44,A0,A1)}" stroke="#13252e" stroke-width="5" fill="none"/><path class="lit" stroke="#3fd8f2" stroke-width="5" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #3fd8f2)"/>${ticks}</svg><img src="n7s_knob.webp" alt="">`;
+ let y0=0,v0=0;
+ d.addEventListener('pointerdown',e=>{d.setPointerCapture(e.pointerId);y0=e.clientY;v0=st[id];call('gesture',id,true)});
+ d.addEventListener('pointermove',e=>{if(!d.hasPointerCapture(e.pointerId))return;const p=P[id],k=e.shiftKey?.0015:.006;setParam(id,Math.min(p.max,Math.max(p.min,v0+(y0-e.clientY)*k*(p.max-p.min))))});
+ d.addEventListener('pointerup',e=>{d.releasePointerCapture(e.pointerId);call('gesture',id,false)});
+ d.addEventListener('dblclick',()=>{call('gesture',id,true);setParam(id,P[id].def);call('gesture',id,false)});
+});
+// barre Width
+(()=>{const b=document.getElementById('wbar');const set=e=>{const r=b.getBoundingClientRect();setParam('width',Math.min(2,Math.max(0,(e.clientX-r.left)/r.width*2)))};
+ b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);call('gesture','width',true);set(e)});
+ b.addEventListener('pointermove',e=>{if(b.hasPointerCapture(e.pointerId))set(e)});
+ b.addEventListener('pointerup',e=>{b.releasePointerCapture(e.pointerId);call('gesture','width',false)})})();
+// sortie
+(()=>{const o=document.getElementById('out');let y0,v0;
+ o.addEventListener('pointerdown',e=>{o.setPointerCapture(e.pointerId);y0=e.clientY;v0=st.output;call('gesture','output',true)});
+ o.addEventListener('pointermove',e=>{if(o.hasPointerCapture(e.pointerId))setParam('output',Math.min(12,Math.max(-24,Math.round((v0+(y0-e.clientY)*.1)*10)/10)))});
+ o.addEventListener('pointerup',e=>{o.releasePointerCapture(e.pointerId);call('gesture','output',false)});
+ o.addEventListener('dblclick',()=>setParam('output',0))})();
+document.getElementById('power').onclick=()=>{call('gesture','bypass',true);setParam('bypass',st.bypass>=.5?0:1);call('gesture','bypass',false)};
+document.getElementById('lic').onclick=()=>call('license','ouvrir');
+document.getElementById('site').onclick=()=>call('openUrl','https://roomlabsaudio.com/plugins');
+const meter=document.getElementById('meter');for(let i=0;i<24;i++)meter.appendChild(document.createElement('i'));
+function render(){
+ document.querySelectorAll('.dial').forEach(d=>{const id=d.dataset.id,p=P[id],t=(st[id]-p.min)/(p.max-p.min),a=A0+t*(A1-A0);
+  d.querySelector('img').style.transform=`rotate(${a}deg)`;
+  const from=id==='center'?0:A0;d.querySelector('.lit').setAttribute('d',Math.abs(a-from)<.5?'':arc(56,56,44,Math.min(from,a),Math.max(from,a)));
+  document.getElementById('v-'+id).textContent=p.fmt(st[id])});
+ document.getElementById('wval').textContent=P.width.fmt(st.width);
+ document.getElementById('wfill').style.width=(st.width/2*100)+'%';
+ document.getElementById('wmark').style.left=`calc(${st.width/2*100}% - 1px)`;
+ document.getElementById('out').textContent=(st.output>0?'+':'')+st.output.toFixed(1)+' dB';
+ document.getElementById('power').classList.toggle('off',st.bypass>=.5);
+}
+// ---- écran : triangle de largeur + fusée ----
+const cv=document.getElementById('viz'),cx=cv.getContext('2d'),scr=document.getElementById('screen'),rk=document.getElementById('rocket');
+let W=0,H=0,shown=1,t0=performance.now();
+const ROCKET_AXIS=-136.7; // angle natif du nez de la fusée dans l'image (degrés)
+function size(){const r=scr.getBoundingClientRect(),s=window.devicePixelRatio||1;W=scr.clientWidth;H=scr.clientHeight;cv.width=W*s;cv.height=H*s;cx.setTransform(s,0,0,s,0,0)}
+function frame(now){
+ if(!W)size();
+ const dt=Math.min(.05,(now-t0)/1000);t0=now;
+ shown+=(Math.max(st.width,0)-shown)*Math.min(1,dt*10);
+ const ox=W/2,oy=H-62,topY=48,half=W/2-34;
+ // ouverture : 0 % = fermé, 100 % = ouverture d'origine, 200 % = coins de l'écran
+ const spread=half*Math.min(1,shown/2)*(st.bypass>=.5?.5:1);
+ cx.clearRect(0,0,W,H);
+ // grille
+ cx.strokeStyle='#14303c';cx.lineWidth=1;
+ for(let x=ox%40;x<W;x+=40){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,oy);cx.stroke()}
+ for(let y=oy;y>0;y-=40){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+ cx.strokeStyle='#1b4050';for(let r=60;r<W;r+=60){cx.beginPath();cx.arc(ox,oy,r,Math.PI,2*Math.PI);cx.stroke()}
+ for(let k=1;k<6;k++){const a=Math.PI+k*Math.PI/6;cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(ox+Math.cos(a)*W,oy+Math.sin(a)*W);cx.stroke()}
+ cx.strokeStyle='#2a5465';cx.beginPath();cx.moveTo(20,oy);cx.lineTo(W-20,oy);cx.stroke();
+ // remplissage du cône
+ const lx=ox-spread,rx=ox+spread;
+ const g=cx.createLinearGradient(0,topY,0,oy);g.addColorStop(0,'rgba(63,216,242,.30)');g.addColorStop(1,'rgba(63,216,242,.04)');
+ cx.fillStyle=g;cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(lx,topY);cx.quadraticCurveTo(ox,topY-12,rx,topY);cx.closePath();cx.fill();
+ // énergie latérale réelle (retour audio) : petits rayons
+ const lvl=Math.min(1,fb.side*1.6);
+ cx.strokeStyle=`rgba(63,216,242,${.12+.35*lvl})`;cx.lineWidth=1.5;
+ for(let k=1;k<5;k++){const f=k/5;for(const sx of[-1,1]){cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(ox+sx*spread*f,topY+(1-f)*6);cx.stroke()}}
+ // bras lumineux
+ cx.shadowColor='#3fd8f2';cx.shadowBlur=16;cx.strokeStyle='#7eeaff';cx.lineWidth=3.5;
+ cx.beginPath();cx.moveTo(lx,topY);cx.lineTo(ox,oy);cx.lineTo(rx,topY);cx.stroke();
+ cx.lineWidth=3;cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(ox,topY-8);cx.stroke();cx.shadowBlur=0;
+ // arc de vol de la fusée entre les deux bras
+ cx.setLineDash([7,7]);cx.strokeStyle='rgba(126,234,255,.55)';cx.lineWidth=1.6;
+ const arcY=topY-14;cx.beginPath();cx.moveTo(lx,topY);cx.quadraticCurveTo(ox,arcY-26,rx,topY);cx.stroke();cx.setLineDash([]);
+ // fusée : aller-retour lent sur l'arc, amplitude = largeur affichée
+ const ph=(now/1000)*.22,u=.5-.5*Math.cos(ph*2*Math.PI),dir=Math.sin(ph*2*Math.PI)>=0?1:-1;
+ const q=(a,b,c,t)=>(1-t)*(1-t)*a+2*(1-t)*t*b+t*t*c;
+ const px=q(lx,ox,rx,u),py=q(topY,arcY-26,topY,u);
+ const dx=(2*(1-u)*(ox-lx)+2*u*(rx-ox))*dir,dy=(2*(1-u)*(arcY-26-topY)+2*u*(topY-(arcY-26)))*dir;
+ const ang=Math.atan2(dy,dx)*180/Math.PI;
+ rk.style.transform=`translate(${px-31}px,${py-31}px) rotate(${ang-ROCKET_AXIS}deg) scale(${.7+.3*Math.min(1,shown)})`;
+ rk.style.opacity=shown<.03?0:1;
+ // compatibilité mono
+ const segs=meter.children,n=segs.length,lit=Math.round((fb.corr+1)/2*n);
+ for(let i=0;i<n;i++){const on=i<lit;segs[i].style.background=on?(fb.corr<0?(i<n*.25?'#ff5a4a':'#ffb35c'):'#3fd8f2'):'#12303a';segs[i].style.boxShadow=on?'0 0 6px '+(fb.corr<0?'#ff8a4a':'#3fd8f2'):'none'}
+ document.getElementById('mdb').textContent=(fb.delta>=0?'+':'')+fb.delta.toFixed(1)+' dB';
+ document.getElementById('warn').style.opacity=fb.corr<0?1:0;
+ requestAnimationFrame(frame);
+}
+// ---- mise à l'échelle ----
+function fit(){const s=Math.min(innerWidth/720,innerHeight/860);document.getElementById('stage').style.transform=`translate(-50%,-50%) scale(${s})`;size()}
+addEventListener('resize',fit);fit();
+// ---- état & retours ----
+if(J&&J.backend){
+ J.backend.addEventListener('params',p=>{Object.assign(st,p);render()});
+ J.backend.addEventListener('fb',a=>{fb.corr=a[0];fb.delta=a[1];fb.l=a[3];fb.r=a[4];fb.side=a[5]});
+ call('getState').then(p=>{if(p)Object.assign(st,p);render()});
+}else{ // aperçu navigateur : faux signal pour montrer le compteur
+ setInterval(()=>{const w=st.width;fb.side=.25*w;fb.corr=Math.max(-1,Math.min(1,1-.55*w+.05*Math.sin(Date.now()/300)));fb.delta=-Math.max(0,(w-1))*3.2+0.1},60);
+}
+render();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
