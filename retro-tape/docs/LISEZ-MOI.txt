@@ -1,0 +1,5 @@
+Retro Tape · Room Labs Audio
+
+Instrument MIDI chiptune et vingt jeux originaux. Ouvre Synth pour
+jouer au MIDI, ou Play pour une partie. Les flèches et la croix
+directionnelle commandent le jeu. Échap rend le focus au DAW.

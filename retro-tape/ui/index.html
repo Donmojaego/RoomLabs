@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro Tape · Room Labs Audio</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui,sans-serif;--ink:#a0ff66;--base:#0c1415}
+*{box-sizing:border-box}
+body{margin:0;background:#111014;color:#f0e7d5;min-width:330px}
+select,button,input{font:inherit;color:inherit}
+button,select{border:1px solid #6d6666;background:#222025;border-radius:5px;padding:4px 7px;cursor:pointer}
+button:hover,select:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f8ce86;outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);box-shadow:0 0 7px color-mix(in srgb,var(--ink) 48%,transparent)}
+.screen select,.screen button{background:#071115;color:var(--ink);border-color:#516761}
+#app{margin:0 auto;width:min(100%,760px);padding:8px;display:grid;gap:7px}
+#app:not(.arcade){width:min(100%,760px,calc((100dvh - 83px)*var(--layout-ratio,1.129)))}
+#face{position:relative;width:100%;aspect-ratio:var(--ratio);isolation:isolate;border-radius:15px;container-type:inline-size}
+#faceArt{position:absolute;inset:0;width:100%;height:100%;border-radius:15px;user-select:none;pointer-events:none}
+#nameplate{position:absolute;border-radius:5px;display:grid;place-items:center;white-space:nowrap;letter-spacing:.14em;font:900 italic clamp(11px,3.8cqw,38px) system-ui,sans-serif;line-height:1;text-shadow:0 2px #0005}
+#app[data-skin="0"] #nameplate{color:#211923;background:linear-gradient(170deg,#e9dbc9,#dccaba)}
+#app[data-skin="1"] #nameplate{color:#f4dfc9;background:linear-gradient(155deg,#392c26,#211b1a)}
+#app[data-skin="2"] #nameplate{color:#c4e8ff;background:linear-gradient(150deg,#1a4389,#111d42)}
+.placed{position:absolute}
+.screen{background:radial-gradient(ellipse at 42% 60%,#0b211f,#041010 84%);border:1px solid color-mix(in srgb,var(--ink) 70%,black);
+box-shadow:inset 0 0 0 1px #000,0 0 8px color-mix(in srgb,var(--ink) 24%,transparent);border-radius:7px;color:var(--ink);overflow:hidden;font-family:Consolas,monospace}
+#presetRack{display:flex;flex-direction:column;justify-content:center;gap:4%;padding:1.55cqw;font-size:clamp(9px,1.95cqw,16px)}
+#presetRack span{font-weight:bold;letter-spacing:.07em;margin-bottom:4%}
+#presetRack select,#presetRack button{width:100%;font-size:inherit;min-width:0;padding:3px}
+#gamePanel{display:grid;grid-template-rows:auto minmax(0,1fr);padding:3px;background:#051013}
+#hud{display:flex;justify-content:space-between;align-items:center;gap:3px;font-size:clamp(9px,1.8cqw,16px);min-height:1.55em;padding:0 3px;white-space:nowrap}
+#hud select{font-size:inherit;max-width:49%;padding:1px 2px}
+#gameSurface{height:100%;min-height:0;position:relative;display:grid;place-items:center}
+#gameSurface:focus{outline:none}
+#gameSurface:focus-visible{outline:1px solid var(--ink);outline-offset:-2px}
+canvas{display:block;width:100%;height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+.coverBtn{font-weight:750;padding:0;border-radius:9px;font-size:clamp(9px,1.9cqw,16px);overflow:hidden;white-space:nowrap}
+#app[data-skin="0"] .coverBtn{background:linear-gradient(#49384d,#22192d);border-color:#5f4b65}
+#app[data-skin="1"] .coverBtn{background:linear-gradient(#5f4a3a,#161210);border-color:#ad723b}
+#app[data-skin="2"] .coverBtn{background:linear-gradient(#254989,#101d39);border-color:#557ac3}
+#startFace{border-radius:20px}
+.timerButton{width:3.7%;height:4.7%;border-radius:50%;border:1px solid #6b6055;padding:0;
+background:radial-gradient(circle at 37% 33%,#fff5d5,#c5aaa0 22%,#65574c 49%,#261c1a 72%)}
+.timerButton[aria-pressed=true]{background:radial-gradient(circle at 40% 35%,#fff9d8,var(--ink) 32%,#352f21 72%)}
+.dpad button{position:absolute;width:37%;height:38%;font-size:clamp(9px,2.4cqw,18px)}
+.dpad [data-key=ArrowUp]{left:31.5%;top:0}.dpad [data-key=ArrowDown]{left:31.5%;bottom:0}
+.dpad [data-key=ArrowLeft]{left:0;top:31%}.dpad [data-key=ArrowRight]{right:0;top:31%}
+.dpad button:active{color:var(--ink)}
+.knob{border-radius:50%;border:2px solid #847665;cursor:ns-resize;touch-action:none;padding:0;
+background:conic-gradient(from 25deg,#f8eae1,#655850 66deg,#e7d9c7 135deg,#827162 177deg,#f5e9d8 221deg,#675c52 278deg,#f8eae1);
+box-shadow:0 2px 6px #000d,inset 0 0 0 2px #eee6d476}
+.knob::after{content:'';position:absolute;inset:5%;border-radius:50%;transform:rotate(var(--turn))}
+.knob i{position:absolute;inset:5%;transform:rotate(var(--turn));pointer-events:none}
+.knob i::after{content:'';position:absolute;top:2%;left:calc(50% - 1px);width:2px;height:26%;background:#261c21;border-radius:2px}
+#app[data-skin="2"] .knob{border-color:#5481c5}
+#bar,#arcadeBar{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
+.group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#bar label,#arcadeBar label{font-size:12px}
+#advanced{border-top:1px solid #534956;padding:4px 2px}
+#advanced .group{padding:7px 0}
+#advanced label{display:flex;gap:3px;align-items:center}
+#advanced input[type=range]{width:70px;accent-color:var(--ink)}
+#advanced summary{cursor:pointer}
+.brand{font-size:12px;margin-left:auto;display:inline-flex;align-items:center;gap:5px}
+.brand img{width:12px;height:17px}
+#arcade{display:none;min-height:0}
+#app.arcade{width:min(100%,1100px);min-height:100vh;grid-template-rows:minmax(0,1fr) auto}
+#app.arcade #face,#app.arcade #bar,#app.arcade #advanced{display:none}
+#app.arcade #arcade{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;min-height:calc(100vh - 26px)}
+#app.arcade #gamePanel{position:relative;inset:auto!important;width:100%!important;height:100%!important;min-height:300px;container-type:inline-size}
+#app.arcade #hud{font-size:clamp(13px,2.2vw,20px)}
+#gamePanel:fullscreen{width:100%;height:100%;position:relative;inset:0;background:#06090b;padding:12px}
+#gamePanel:fullscreen #hud{font-size:23px}
+#assist{font-size:12px;color:#e5cdb1}
+dialog{background:#1b1921;color:#f6ead7;border:1px solid #a68e7a;border-radius:10px;padding:14px;max-width:min(94vw,420px)}
+dialog::backdrop{background:#050305c9}
+dialog h2{margin:0 0 10px;font-size:18px}
+dialog p{margin:7px 0}
+dialog form{display:flex;gap:5px;flex-wrap:wrap}
+#scores{min-width:260px;padding-left:28px}
+#scores li{padding:3px 4px}
+#alias{background:#131117;border:1px solid #827276;border-radius:4px;padding:3px 6px;width:100px}
+[hidden]{display:none!important}
+</style>
+<script src="games.js"></script>
+</head>
+<body>
+<main id="app" data-skin="0">
+ <section id="face" aria-label="Façade Retro Tape">
+  <img id="faceArt" alt="">
+  <div id="nameplate">RETRO TAPE</div>
+  <div id="presetRack" class="placed screen">
+   <span>PRESETS</span>
+   <select id="bank" aria-label="Banque du jeu"></select>
+   <select id="patch" aria-label="Instrument"></select>
+   <button id="audition">Écouter</button>
+  </div>
+  <div id="gamePanel" class="placed screen">
+   <div id="hud"><select id="game" aria-label="Jeu"></select><span id="score">000000</span><span id="time">00:15</span></div>
+   <div id="gameSurface" tabindex="0" aria-label="Écran du jeu, commandes clavier avec les flèches"><canvas width="360" height="200"></canvas></div>
+  </div>
+  <button id="synth" type="button" class="coverBtn placed" aria-pressed="true">SYNTH</button>
+  <button id="play" type="button" class="coverBtn placed" aria-pressed="false">PLAY</button>
+  <button id="startFace" type="button" class="coverBtn placed">START</button>
+  <button type="button" class="timerButton placed" data-time="15" aria-label="15 secondes"></button>
+  <button type="button" class="timerButton placed" data-time="30" aria-label="30 secondes"></button>
+  <button type="button" class="timerButton placed" data-time="60" aria-label="60 secondes"></button>
+  <button type="button" class="knob placed" data-param="pulse" aria-label="Pulse"><i></i></button>
+  <button type="button" class="knob placed" data-param="wave" aria-label="Wave"><i></i></button>
+  <button type="button" class="knob placed" data-param="noise" aria-label="Noise"><i></i></button>
+  <button type="button" class="knob placed" data-param="master" aria-label="Master"><i></i></button>
+  <div id="dpad" class="placed dpad" aria-label="Croix directionnelle">
+   <button type="button" class="coverBtn" data-key="ArrowUp" aria-label="Haut">▲</button>
+   <button type="button" class="coverBtn" data-key="ArrowLeft" aria-label="Gauche">◀</button>
+   <button type="button" class="coverBtn" data-key="ArrowRight" aria-label="Droite">▶</button>
+   <button type="button" class="coverBtn" data-key="ArrowDown" aria-label="Bas">▼</button>
+  </div>
+ </section>
+ <div id="bar"><div class="group">
+   <select id="skin" aria-label="Skin"><option>Pocket Circuit</option><option>Arcade Turbo</option><option>Crystal Link</option></select>
+   <div id="playTools" class="group" hidden>
+    <select id="duration" aria-label="Durée"><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
+    <button id="pause">Pause</button><button id="quit">Quitter</button><button id="scoreButton">Records</button>
+   </div>
+   <button id="arcadeButton">Arcade</button>
+  </div><span class="brand"><img id="logo" alt="">ROOM LABS AUDIO</span></div>
+ <section id="arcade" aria-label="Mode Arcade">
+   <div id="arcadeMount"></div>
+   <div id="arcadeBar">
+    <div class="group"><button id="back">Retour au synthé</button><button id="full">Plein écran</button>
+    <button id="arcadeStart">Start</button><button id="arcadePause">Pause</button><button id="arcadeQuit">Quitter</button>
+    <button id="arcadeScores">Records</button><select id="arcadeDuration" aria-label="Durée Arcade"><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option></select></div>
+    <span id="assist"></span>
+   </div>
+ </section>
+ <details id="advanced">
+   <summary>Édition du son</summary><div id="edit" class="group"></div>
+   <div class="group"><button id="savedButton">Presets sauvegardés</button><button id="license" hidden>Licence</button></div>
+ </details>
+</main>
+<dialog id="dialog"><h2 id="modalTitle"></h2><div id="modalBody"></div><form method="dialog"><button>Fermer</button></form></dialog>
+<script>
+'use strict';
+const backend=window.__JUCE__?.backend,G=id=>document.getElementById(id);
+const pending=new Map();let seq=0;
+backend?.addEventListener('__juce__complete',e=>{pending.get(e.promiseId)?.(e.result);pending.delete(e.promiseId);});
+function native(name,...params){if(!backend)return Promise.resolve();return new Promise(resolve=>{
+ const resultId=seq++;pending.set(resultId,resolve);backend.emitEvent('__juce__invoke',{name,params,resultId});
+});}
+const palette=['#a0ff66','#ffba51','#6fdaff'];
+const skins=[
+ ['pocket.png',630/558,[15,14,47,8],[15.4,26.0,26,25], [48.3,23.5,41,29.4],
+ [15.2,58,14.4,7], [30.5,58,14.0,7], [82.0,73.4,10.8,13.2], [61.1,69.9,17.4,19.5],
+ [[9.5,72.0,8.8,10.4],[22.3,72.0,8.8,10.4],[34.8,72.0,8.8,10.4],[48.1,72.0,8.8,10.4]]],
+ ['turbo.png',724/536,[31.0,2.8,38,7],[5.5,18.3,22.7,27.7], [37.5,15.2,49.5,35.9],
+ [14.4,56.2,11.4,7], [25.9,56.2,11.4,7], [77.6,78.2,14.7,8.3], [75.7,57,17.8,20.2],
+ [[16.1,69.1,8.2,11],[29.9,69.1,8.2,11],[44,69.1,8.2,11],[57.9,69.1,8.2,11]]],
+ ['crystal.png',675/525,[7.0,13.9,31,7.8],[12.5,26.2,24,24.5], [43.5,16.3,48,34.4],
+ [11.8,56.8,12.4,7.2], [24.9,56.8,11.8,7.2], [83.7,68.6,12.0,15.2], [63.0,64.5,19.0,24],
+ [[8.0,70.8,9.0,12.2],[21.4,70.8,9.0,12.2],[34.8,70.8,9.0,12.2],[48.2,70.8,9.0,12.2]]]
+];
+const patches=['Pulse Driver','Pixel Bass','Noise Kick','Arcade Arp','Save Point Pad','Turbo Sub','Glass Bell','Pixel Snare',
+ 'Pocket Lead','Lunar Organ','Crystal Arp','Chip Sub','Digital Hat','Signal Brass','Sleep Circuit','Hyper Lead',
+ 'Satellite FX','Carbon Bass','Data Keys','Power Down'];
+const defaults={bank:0,preset:0,pulse:1,wave:1,noise:1,master:.72,color:0,filter:1,attack:1,release:1,lofi:0,mono:0,gameVolume:.35,skin:0};
+const params={...defaults};
+const edited=new Map();
+let profile={scores:{},patches:[],alias:'Joueur',ambient:true};
+let mode='synth', game=0, currentSkin=-1, seconds=15,current=null,playing=false,paused=false,decor=null,last=null,elapsed=0,full=false;
+const canvas=G('gamePanel').querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+const image=name=>(backend?'':'assets/')+name;
+for(let i=0;i<catalog.length;i++){
+ for(const id of ['game','bank']){
+  const option=document.createElement('option');option.value=i;option.textContent=catalog[i][0];G(id).append(option);
+ }
+}
+patches.forEach((name,i)=>G('patch').add(new Option(name,i)));
+G('logo').src=image('rl_eprouvette_mask.png');
+const knobs=[...document.querySelectorAll('.knob')];
+const timers=[...document.querySelectorAll('.timerButton')];
+const editInfo=[['color','Caractère',-1,1],['filter','Filtre',.1,1],['attack','Attaque',.15,3],
+ ['release','Relâchement',.15,3],['lofi','Lo-Fi',0,1],['mono','Mono',0,1],['gameVolume','Jeu',0,1]];
+for(const [id,title,lo,hi] of editInfo){
+ const label=document.createElement('label'),input=document.createElement('input');
+ input.type=id==='lofi'||id==='mono'?'checkbox':'range';Object.assign(input,{min:lo,max:hi,step:.01});
+ label.append(title,input);G('edit').append(label);
+ input.oninput=()=>set(id,input.type==='checkbox'?Number(input.checked):Number(input.value));
+ edited.set(id,input);
+}
+const ambient=document.createElement('input');ambient.type='checkbox';
+const ambientLabel=document.createElement('label');ambientLabel.append('Démo écran',ambient);G('edit').append(ambientLabel);
+ambient.onchange=()=>{profile.ambient=ambient.checked;saveProfile();};
+function place(node,v){Object.assign(node.style,{left:v[0]+'%',top:v[1]+'%',width:v[2]+'%',height:v[3]+'%'});}
+function skin(index){
+ if(index===currentSkin||!skins[index])return;
+ currentSkin=index;
+ const [file,aspect,title,preset,display,synth,play,start,pad,dials]=skins[index];
+ G('app').style.setProperty('--ink',palette[index]);G('app').dataset.skin=index;G('skin').selectedIndex=index;
+ G('app').style.setProperty('--layout-ratio',aspect);
+ G('faceArt').src=image(file);G('face').style.setProperty('--ratio',aspect);
+ for(const [id,r] of Object.entries({nameplate:title,presetRack:preset,gamePanel:display,synth,play,startFace:start,dpad:pad}))place(G(id),r);
+ knobs.forEach((el,i)=>place(el,dials[i]));
+ const timerPositions=[[57,66.4,75.6],[47,54.1,61.6],[47.8,54.7,61.6]];
+ timers.forEach((button,i)=>{
+  button.style.left=timerPositions[index][i]+'%';
+  button.style.top=[61.0,59.2,59.7][index]+'%';
+ });
+}
+function refresh(){
+ skin(params.skin);
+ G('bank').value=params.bank;G('patch').value=params.preset;
+ for(const knob of knobs){
+  const read=params[knob.dataset.param];
+  knob.style.setProperty('--turn',(-135+270*read)+'deg');
+  knob.title=knob.getAttribute('aria-label')+' '+Math.round(read*100)+' %';
+ }
+ for(const [id,input] of edited)if(document.activeElement!==input){
+  if(input.type==='checkbox')input.checked=params[id]>.5;else input.value=params[id];
+ }
+}
+function set(id,value){params[id]=value;native('param',id,value);refresh();}
+function receive(value){if(value){Object.assign(params,value);refresh();}}
+backend?.addEventListener('params',receive);
+native('state').then(receive);
+G('skin').onchange=()=>{params.skin=G('skin').selectedIndex;skin(params.skin);native('skin',params.skin);};
+G('bank').onchange=()=>set('bank',Number(G('bank').value));
+G('patch').onchange=()=>set('preset',Number(G('patch').value));
+G('audition').onclick=()=>native('audition',params.bank,params.preset,params.color);
+for(const el of knobs){
+ let y=0,value=0;
+ el.onpointerdown=e=>{if(e.button!==0)return;y=e.clientY;value=params[el.dataset.param];el.setPointerCapture(e.pointerId);};
+ el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))set(el.dataset.param,limit(value+(y-e.clientY)/(e.shiftKey?460:110),0,1));};
+ el.onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowUp'||e.key==='ArrowLeft'||e.key==='ArrowDown'){
+   e.preventDefault();e.stopPropagation();
+   set(el.dataset.param,limit(params[el.dataset.param]+((e.key==='ArrowRight'||e.key==='ArrowUp')?.02:-.02),0,1));
+  }
+ };
+ el.ondblclick=()=>set(el.dataset.param,defaults[el.dataset.param]);
+}
+function saveProfile(){
+ const data=JSON.stringify(profile);
+ if(backend)return native('setProfile',data);
+ try{localStorage.setItem('roomlabs.retro',data);}catch{}
+}
+async function loadProfile(){
+ try{
+  const data=backend?await native('getProfile'):localStorage.getItem('roomlabs.retro');
+  if(data)Object.assign(profile,JSON.parse(data));
+ }catch{}
+ ambient.checked=profile.ambient;
+}
+function openModal(title,content){
+ if(!G('dialog').open)G('dialog').showModal();
+ G('modalTitle').textContent=title;G('modalBody').replaceChildren(content);
+}
+function choiceButton(name,fn){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;return b;}
+function textLine(value){const p=document.createElement('p');p.textContent=value;return p;}
+function showScores(){
+ if(playing){paused=true;current.keys.clear();buttons();}
+ const wrap=document.createElement('div'),select=document.createElement('select'),duration=document.createElement('select'),list=document.createElement('ol');
+ list.id='scores';select.setAttribute('aria-label','Jeu du classement');duration.setAttribute('aria-label','Durée du classement');
+ catalog.forEach(([name],i)=>select.add(new Option(name,i)));
+ [15,30,60].forEach(t=>duration.add(new Option(t+' s',t)));
+ select.value=game;duration.value=seconds;
+ const update=()=>{
+  list.replaceChildren();
+  const records=profile.scores[select.value+':'+duration.value]||[];
+  records.forEach((r)=>{const li=document.createElement('li');li.textContent=r.name+' — '+r.score;list.append(li);});
+  if(!records.length){const li=document.createElement('li');li.textContent='Aucun score enregistré';list.append(li);}
+ };
+ select.onchange=duration.onchange=update;update();
+ const alias=document.createElement('input');alias.id='alias';alias.maxLength=18;alias.value=profile.alias;
+ alias.setAttribute('aria-label','Pseudo des prochaines parties');
+ alias.onchange=()=>{profile.alias=alias.value.trim().slice(0,18)||'Joueur';saveProfile();};
+ const label=document.createElement('label');label.append('Pseudo ',alias);
+ wrap.append(select,duration,list,label);openModal('Classement local',wrap);
+}
+function showSaved(){
+ const wrap=document.createElement('div');
+ for(const item of profile.patches){
+  wrap.append(choiceButton(item.name,()=>{apply(item);G('dialog').close();}));
+ }
+ if(!profile.patches.length)wrap.append(textLine('Aucun preset sauvegardé.'));
+ openModal('Presets sauvegardés',wrap);
+}
+function apply(item){
+ set('bank',item.bank);set('preset',item.patch);set('color',item.color);
+}
+function endGame(){
+ playing=false;paused=false;current.keys.clear();buttons();
+ const score=current.score, key=game+':'+seconds;
+ const rows=profile.scores[key]||[];
+ rows.push({name:profile.alias||'Joueur',score});
+ profile.scores[key]=rows.sort((a,b)=>b.score-a.score).slice(0,5);saveProfile();
+ const norm=limit(score/(seconds*85),0,1);
+ const item={bank:game,patch:(game+Math.floor(norm*7))%20,color:Math.round((norm*1.65-.65)*1000)/1000,
+  name:catalog[game][0]+' '+score};
+ const wrap=document.createElement('div'),commands=document.createElement('div');
+ commands.className='group';
+ const save=choiceButton('Sauver',()=>{
+  profile.patches=[item,...profile.patches.filter(p=>p.name!==item.name)].slice(0,100);saveProfile();save.disabled=true;
+ });
+ commands.append(choiceButton('Écouter',()=>native('audition',item.bank,item.patch,item.color)),
+   choiceButton('Charger',()=>{apply(item);G('dialog').close();}),save,
+   choiceButton('Rejouer',()=>{G('dialog').close();startGame();}));
+ wrap.append(textLine('Score '+score+' · '+patches[item.patch]),commands);
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ openModal(catalog[game][0],wrap);
+}
+function choose(next){
+ if(playing)return;
+ game=Number(next);G('game').value=game;G('assist').textContent=catalog[game][2];
+ decor=new Cartridge(game,60);current=null;buttons();
+}
+G('game').onchange=()=>{choose(G('game').value);if(mode==='synth')switchMode('play');};
+function switchMode(next){
+ mode=next;G('app').classList.toggle('arcade',mode==='arcade');
+ if(mode==='arcade')G('arcadeMount').append(G('gamePanel'));
+ else G('face').append(G('gamePanel'));
+ if(mode==='synth'&&playing)quit();
+ G('synth').setAttribute('aria-pressed',mode==='synth');G('play').setAttribute('aria-pressed',mode!=='synth');
+ G('playTools').hidden=mode==='synth';buttons();
+}
+function buttons(){
+ G('game').disabled=playing;
+ for(const id of ['pause','arcadePause']){G(id).disabled=!playing;G(id).textContent=paused?'Reprendre':'Pause';}
+ for(const id of ['quit','arcadeQuit'])G(id).disabled=!playing;
+ for(const id of ['startFace','arcadeStart','duration','arcadeDuration'])G(id).disabled=playing;
+ timers.forEach(button=>button.disabled=playing);
+}
+function startGame(){
+ if(playing)return;
+ if(mode==='synth')switchMode('play');
+ current=new Cartridge(game,seconds,((Date.now()&0xffffffff)^(game*7133))>>>0);
+ current.sound=x=>native('sound',x);
+ playing=true;paused=false;buttons();G('gameSurface').focus({preventScroll:true});
+}
+function pause(){
+ if(!playing)return;
+ paused=!paused;current.keys.clear();buttons();
+ if(!paused)G('gameSurface').focus({preventScroll:true});
+}
+function quit(){playing=false;paused=false;current?.keys.clear();current=null;buttons();}
+function duration(value){
+ seconds=Number(value);G('duration').value=seconds;G('arcadeDuration').value=seconds;
+ timers.forEach(button=>button.setAttribute('aria-pressed',Number(button.dataset.time)===seconds));
+}
+timers.forEach(button=>button.onclick=()=>duration(button.dataset.time));
+G('duration').onchange=()=>duration(G('duration').value);G('arcadeDuration').onchange=()=>duration(G('arcadeDuration').value);
+G('startFace').onclick=G('arcadeStart').onclick=startGame;
+G('pause').onclick=G('arcadePause').onclick=pause;G('quit').onclick=G('arcadeQuit').onclick=quit;
+G('scoreButton').onclick=G('arcadeScores').onclick=showScores;G('savedButton').onclick=showSaved;
+G('synth').onclick=()=>switchMode('synth');G('play').onclick=()=>switchMode('play');
+G('arcadeButton').onclick=()=>switchMode('arcade');
+G('back').onclick=async()=>{if(full||document.fullscreenElement)await fullscreen(false);switchMode('synth');};
+async function fullscreen(on){
+ if(on&&G('gamePanel').requestFullscreen){
+  try{await G('gamePanel').requestFullscreen();G('gameSurface').focus();return;}catch{}
+ }
+ if(!on&&document.fullscreenElement){await document.exitFullscreen().catch(()=>{});return;}
+ full=on;await native('fullscreen',on);G('full').textContent=on?'Réduire':'Plein écran';
+ if(on)G('gameSurface').focus();
+}
+G('full').onclick=()=>fullscreen(!full&&!document.fullscreenElement);
+document.addEventListener('fullscreenchange',()=>{G('full').textContent=document.fullscreenElement?'Réduire':'Plein écran';});
+const arrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+const screen=G('gameSurface');
+screen.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(full||document.fullscreenElement)fullscreen(false);
+  if(playing&&!paused){paused=true;current.keys.clear();buttons();}
+  screen.blur();return;
+ }
+ if(!playing||paused||!arrows.includes(e.key))return;
+ e.preventDefault();e.stopPropagation();current.input(e.key,true);
+});
+screen.addEventListener('keyup',e=>{
+ if(!playing||!arrows.includes(e.key))return;
+ e.preventDefault();e.stopPropagation();current.input(e.key,false);
+});
+screen.addEventListener('blur',()=>current?.keys.clear());
+window.addEventListener('blur',()=>current?.keys.clear());
+screen.onclick=()=>screen.focus();
+for(const button of document.querySelectorAll('[data-key]')){
+ button.onpointerdown=e=>{if(!playing||paused)return;e.preventDefault();screen.focus();button.setPointerCapture(e.pointerId);current.input(button.dataset.key,true);};
+ button.onlostpointercapture=()=>current?.input(button.dataset.key,false);
+ button.onclick=e=>{if(e.detail!==0||!playing||paused)return;const key=button.dataset.key;current.input(key,true);setTimeout(()=>current?.input(key,false),110);};
+}
+function draw(now){
+ const dt=last===null?0:Math.min(.10,(now-last)/1000);last=now;
+ if(playing&&!paused){current.tick(dt);if(current.left<=0)endGame();}
+ else if(!playing&&profile.ambient){decor.tick(dt);if(decor.left<=0)decor=new Cartridge(game,60);}
+ const cart=current||decor;
+ cart.draw(ctx,palette[currentSkin]);
+ if(paused){ctx.fillStyle='#061017bb';ctx.fillRect(0,77,360,46);ctx.fillStyle=palette[currentSkin];
+  ctx.textAlign='center';ctx.font='20px monospace';ctx.fillText('PAUSE',180,107);}
+ G('score').textContent=String(current?.score||0).padStart(6,'0');
+ const remaining=Math.ceil(current?.left??seconds);
+ G('time').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+ requestAnimationFrame(draw);
+}
+native('license').then(status=>G('license').hidden=!status?.configured);
+G('license').onclick=()=>native('license','open');
+choose(0);refresh();duration(15);switchMode('synth');loadProfile();requestAnimationFrame(draw);
+</script>
+</body></html>
