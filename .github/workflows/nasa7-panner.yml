@@ -1,8 +1,8 @@
-name: NASA7 Spatializer
+name: NASA7 Panner
 
 on:
   push:
-    paths: ['nasa7-spatializer/**', 'common/licensing/**', '.github/workflows/nasa7-spatializer.yml']
+    paths: ['nasa7-panner/**', 'common/licensing/**', '.github/workflows/nasa7-panner.yml']
   workflow_dispatch:
     inputs:
       draft_release:
@@ -15,7 +15,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: nasa7-spatializer
+    working-directory: nasa7-panner
 
 jobs:
   windows:
@@ -30,7 +30,7 @@ jobs:
         run: |
           cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$PWD/nuget"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build build --config Release --target NASA7Spatializer_VST3 NASA7Spatializer_Standalone Nasa7EngineTest --parallel 2
+          cmake --build build --config Release --target NASA7Panner_VST3 NASA7Panner_Standalone Nasa7EngineTest --parallel 2
       - name: Tests DSP
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Validation VST3
@@ -39,7 +39,7 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv
           $exe = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
-          $vst = (Resolve-Path 'build/NASA7Spatializer_artefacts/Release/VST3/NASA7Spatializer.vst3').Path
+          $vst = (Resolve-Path 'build/NASA7Panner_artefacts/Release/VST3/NASA7Panner.vst3').Path
           $log = Join-Path $PWD 'build/pluginval-Windows.txt'
           $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
           Get-Content $log
@@ -50,27 +50,27 @@ jobs:
           $v = (Select-String CMakeLists.txt -Pattern 'VERSION ([0-9.]+) LANGUAGES').Matches[0].Groups[1].Value
           $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc "/DAppVersion=$v" installer/windows/NASA7Spatializer.iss
+          & $iscc "/DAppVersion=$v" installer/windows/NASA7Panner.iss
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NASA7-Spatializer-Windows
+          name: NASA7-Panner-Windows
           path: |
-            nasa7-spatializer/installer/windows/output/*.exe
-            nasa7-spatializer/build/RAPPORT-TESTS.md
-            nasa7-spatializer/build/pluginval-Windows.txt*
+            nasa7-panner/installer/windows/output/*.exe
+            nasa7-panner/build/RAPPORT-TESTS.md
+            nasa7-panner/build/pluginval-Windows.txt*
   macos:
     runs-on: macos-15
     defaults:
       run:
         shell: bash
-        working-directory: nasa7-spatializer
+        working-directory: nasa7-panner
     steps:
       - uses: actions/checkout@v4
       - name: Compilation universelle
         run: |
           cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-          cmake --build build --config Release --target NASA7Spatializer_VST3 NASA7Spatializer_AU NASA7Spatializer_Standalone Nasa7EngineTest --parallel 2 -- -quiet
+          cmake --build build --config Release --target NASA7Panner_VST3 NASA7Panner_AU NASA7Panner_Standalone Nasa7EngineTest --parallel 2 -- -quiet
       - name: Tests DSP
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Validation AU et VST3
@@ -79,11 +79,11 @@ jobs:
           unzip -q pv.zip -d pv
           pv="$(find pv -type f -name pluginval -print -quit)"
           test -x "$pv"
-          release=build/NASA7Spatializer_artefacts/Release
+          release=build/NASA7Panner_artefacts/Release
           components="$HOME/Library/Audio/Plug-Ins/Components"
           mkdir -p "$components"
-          cp -R "$release/AU/NASA7Spatializer.component" "$components/"
-          component="$components/NASA7Spatializer.component"
+          cp -R "$release/AU/NASA7Panner.component" "$components/"
+          component="$components/NASA7Panner.component"
           codesign --force --deep --sign - "$component"
           codesign --verify --deep --strict "$component"
           plist="$component/Contents/Info.plist"
@@ -103,21 +103,21 @@ jobs:
             if ! grep -qi "didn't find the component" build/auval.txt; then break; fi
           done
           test "$valid" -eq 1
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/NASA7Spatializer.component" 2>&1 | tee build/pluginval-AU.txt
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/NASA7Spatializer.vst3" 2>&1 | tee build/pluginval-VST3.txt
+          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/NASA7Panner.component" 2>&1 | tee build/pluginval-AU.txt
+          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/NASA7Panner.vst3" 2>&1 | tee build/pluginval-VST3.txt
       - name: Installeur macOS
         run: |
           version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
-          bash installer/macos/build_dmg.sh "$version" build/NASA7Spatializer_artefacts/Release
+          bash installer/macos/build_dmg.sh "$version" build/NASA7Panner_artefacts/Release
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NASA7-Spatializer-macOS
+          name: NASA7-Panner-macOS
           path: |
-            nasa7-spatializer/NASA7-Spatializer-macOS-*.dmg
-            nasa7-spatializer/build/RAPPORT-TESTS.md
-            nasa7-spatializer/build/auval.txt
-            nasa7-spatializer/build/pluginval-*.txt
+            nasa7-panner/NASA7-Panner-macOS-*.dmg
+            nasa7-panner/build/RAPPORT-TESTS.md
+            nasa7-panner/build/auval.txt
+            nasa7-panner/build/pluginval-*.txt
   release:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.draft_release)
     needs: [windows, macos]
@@ -128,10 +128,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          path: nasa7-spatializer/livraison
+          path: nasa7-panner/livraison
       - name: Mettre à disposition les builds validés
         shell: bash
-        working-directory: nasa7-spatializer
+        working-directory: nasa7-panner
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
@@ -142,11 +142,11 @@ jobs:
           mapfile -t assets < <(find livraison -type f \( -name '*.exe' -o -name '*.dmg' \))
           test "${#assets[@]}" -eq 2
           for platform in Windows macOS; do
-            report=$(find "livraison/NASA7-Spatializer-$platform" -type f -name RAPPORT-TESTS.md -print -quit)
+            report=$(find "livraison/NASA7-Panner-$platform" -type f -name RAPPORT-TESTS.md -print -quit)
             cp "$report" "livraison/RAPPORT-TESTS-$platform.md"
             assets+=("livraison/RAPPORT-TESTS-$platform.md")
           done
-          tag="nasa7-spatializer-v$version-build-$RUN_NUMBER"
+          tag="nasa7-panner-v$version-build-$RUN_NUMBER"
           notes="Version à tester dans le DAW. Windows x64 (VST3 et autonome) et macOS universel (AU, VST3 et autonome). Sources au commit $GITHUB_SHA. [Exécution et validations](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" --clobber "${assets[@]}"
@@ -154,5 +154,5 @@ jobs:
             flags=(--prerelease)
             if [ "$EVENT_NAME" = "workflow_dispatch" ]; then flags+=(--draft); fi
             gh release create "$tag" --target "$GITHUB_SHA" "${flags[@]}" \
-              --title "NASA7 Spatializer $version · compilation $RUN_NUMBER" --notes "$notes" "${assets[@]}"
+              --title "NASA7 Panner $version · compilation $RUN_NUMBER" --notes "$notes" "${assets[@]}"
           fi

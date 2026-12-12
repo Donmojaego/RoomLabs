@@ -1,4 +1,4 @@
-# NASA7 Spatializer — validation moteur à 48 kHz
+# NASA7 Panner — validation moteur à 48 kHz
 
 
 ## Arc 180°

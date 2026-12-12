@@ -1,4 +1,4 @@
-NASA7 Spatializer · Room Labs Audio
+NASA7 Panner · Room Labs Audio
 
 Insère le plugin sur une piste audio mono ou stéréo. Les cinq
 trajectoires incluent l’arc, l’orbite, le ping-pong, le mouvement

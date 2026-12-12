@@ -50,7 +50,7 @@ Render render(Settings settings, int block, bool mono) {
 int main(int argc, char** argv) {
     std::ofstream out(argc > 1 ? argv[1] : "RAPPORT-TESTS.md");
     if (!out) return 2;
-    out << "# NASA7 Spatializer — validation moteur à 48 kHz\n\n";
+    out << "# NASA7 Panner — validation moteur à 48 kHz\n\n";
     bool pass = true;
     auto check = [&](bool ok, const char* text) {
         pass &= ok;

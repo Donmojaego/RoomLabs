@@ -1,6 +1,6 @@
-# NASA7 Spatializer 0.1.0
+# NASA7 Panner 0.1.1
 
-Spatialiseur stéréo avec cinq trajectoires et trois panneaux. Le nom NASA7 Spatializer est repris du brief du pack. Les habillages Mission Control, Deep Space et Orbit Radar suivent les proportions du triptyque de référence et reprennent les fonds et commandes fournis.
+Panner stéréo automatique avec cinq trajectoires et trois panneaux. Les habillages Mission Control, Deep Space et Orbit Radar suivent les proportions du triptyque de référence et reprennent les fonds et commandes fournis.
 
 Ouvrir [l’aperçu interactif](ui/index.html). En mode plugin, la phase et la position affichées viennent du moteur audio. La largeur règle la proportion latérale du signal stéréo et l’ampleur du déplacement. La profondeur atténue progressivement le trajet lointain, jusqu’à 16 % d’amplitude, et comprime l’axe vertical du dessin. La rotation de vue intervient uniquement dans l’affichage.
 

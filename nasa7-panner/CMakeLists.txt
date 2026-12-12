@@ -3,7 +3,7 @@ if(CMAKE_HOST_APPLE)
   set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
   set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "")
 endif()
-project(NASA7Spatializer VERSION 0.1.0 LANGUAGES C CXX)
+project(NASA7Panner VERSION 0.1.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -31,19 +31,19 @@ set(webview_options)
 if(WIN32)
   list(APPEND webview_options NEEDS_WEBVIEW2 TRUE)
 endif()
-juce_add_plugin(NASA7Spatializer
+juce_add_plugin(NASA7Panner
   COMPANY_NAME "Room Labs Audio" COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
-  BUNDLE_ID com.roomlabsaudio.nasa7spatializer
-  PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE NsA7 PLUGIN_NAME "NASA7 Spatializer" PRODUCT_NAME "NASA7Spatializer"
+  BUNDLE_ID com.roomlabsaudio.nasa7panner
+  PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE NsA7 PLUGIN_NAME "NASA7 Panner" PRODUCT_NAME "NASA7Panner"
   AU_MAIN_TYPE kAudioUnitType_Effect
   FORMATS ${formats} NEEDS_WEB_BROWSER TRUE ${webview_options})
 file(GLOB media CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.png")
 juce_add_binary_data(Nasa7Assets SOURCES ui/index.html ${media})
 include(../common/licensing/RoomLabsLicensing.cmake)
-rl_add_licensing(NASA7Spatializer "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
-target_sources(NASA7Spatializer PRIVATE source/Plugin.cpp)
-target_compile_definitions(NASA7Spatializer PUBLIC JUCE_WEB_BROWSER=1 JUCE_USE_CURL=${RL_USE_CURL} JUCE_VST3_CAN_REPLACE_VST2=0
+rl_add_licensing(NASA7Panner "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
+target_sources(NASA7Panner PRIVATE source/Plugin.cpp)
+target_compile_definitions(NASA7Panner PUBLIC JUCE_WEB_BROWSER=1 JUCE_USE_CURL=${RL_USE_CURL} JUCE_VST3_CAN_REPLACE_VST2=0
   $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1>)
-target_compile_options(NASA7Spatializer PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
-target_link_libraries(NASA7Spatializer PRIVATE Nasa7Engine Nasa7Assets juce::juce_audio_utils juce::juce_gui_extra
+target_compile_options(NASA7Panner PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+target_link_libraries(NASA7Panner PRIVATE Nasa7Engine Nasa7Assets juce::juce_audio_utils juce::juce_gui_extra
   juce::juce_recommended_config_flags)

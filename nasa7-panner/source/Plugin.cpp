@@ -30,11 +30,11 @@ class Processor final : public juce::AudioProcessor {
 public:
     Processor() : AudioProcessor(BusesProperties().withInput("Entrée", juce::AudioChannelSet::stereo(), true)
                                                    .withOutput("Sortie", juce::AudioChannelSet::stereo(), true)),
-                  state(*this, nullptr, "NASA7Spatializer", makeLayout()) {
+                  state(*this, nullptr, "NASA7Panner", makeLayout()) {
         for (size_t i = 0; i < ids.size(); ++i)
             values[i] = state.getRawParameterValue(ids[i]);
     }
-    const juce::String getName() const override { return "NASA7 Spatializer"; }
+    const juce::String getName() const override { return "NASA7 Panner"; }
     double getTailLengthSeconds() const override { return 0; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }

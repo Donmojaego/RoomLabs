@@ -21,7 +21,7 @@ Plugins audio de Room Labs Audio. Un dossier par plugin, une compilation GitHub 
 | LOOPY | Instrument | Instrument de boucles prêtes à jouer, calées au tempo. |
 | Ma Petite Soupe Ouselem | Instrument | Instrument et effet au tempo, aux textures chaudes et mélangées. |
 | Maximiser M77 | Effet | Maximiseur de mastering pour plus de puissance et de présence. |
-| NASA7 Spatializer | Effet | Spatialiseur : largeur stéréo et mise en espace du son. |
+| NASA7 Panner | Effet | Panner automatique : fait bouger le son dans la stéréo selon cinq trajectoires, au tempo. |
 | Shake It | Instrument | 808 et basses pour le hip-hop, la trap et l'afro. |
 | SIFLOR | Effet | De-esser : enlève les sifflantes des voix. |
 | Smoke | Instrument | Claviers, nappes et subs pour le R&B, le hip-hop et la house. |
