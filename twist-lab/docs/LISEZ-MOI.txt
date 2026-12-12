@@ -1,0 +1,5 @@
+Twist Lab · Room Labs Audio
+
+Séquenceur audio de 1 à 16 pas. Stutter répète une tranche, Reverse
+inverse la tranche précédente et Gate découpe les pas actifs.
+Active Sync pour suivre le tempo du DAW, ou règle le BPM libre.

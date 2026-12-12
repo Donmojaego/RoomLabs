@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(TwinsDoubler VERSION 0.1.0 LANGUAGES C CXX)
+set(PRODUCT_LABEL "Twins Doubler")
+set(PRODUCT_ID com.roomlabsaudio.twinsdoubler)
+set(PRODUCT_CODE TwDb)
+include(../common/faceplate/Faceplate.cmake)

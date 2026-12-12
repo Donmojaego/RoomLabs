@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22)
+project(LeJuge VERSION 0.1.0 LANGUAGES C CXX)
+set(PRODUCT_LABEL "Le Juge")
+set(PRODUCT_ID com.roomlabsaudio.lejuge)
+set(PRODUCT_CODE LeJg)
+set(EXTRA_ART art/gavel_a.png art/gavel_b.png art/gavel_c.png)
+include(../common/faceplate/Faceplate.cmake)

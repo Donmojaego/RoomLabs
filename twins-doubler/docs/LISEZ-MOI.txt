@@ -1,0 +1,5 @@
+Twins Doubler · Room Labs Audio
+
+Doubleur mono ou stéréo avec deux banques de réglages et jusqu’à quatre
+voix doublées. Ajuste le désaccord, le retard et le pan d’A et de B.
+Le paramètre Mix dose le signal direct et les doublures.

@@ -1,0 +1,5 @@
+Le Juge · Room Labs Audio
+
+Trim règle le gain de départ. Le seuil active la correction progressive
+vers la cible affichée. Retour règle le temps de relâchement. Le maillet
+s'anime en fonction de la réduction de gain.

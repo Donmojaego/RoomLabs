@@ -1,0 +1,4 @@
+/build*/
+/assets/
+/installer/windows/output/
+/*.dmg

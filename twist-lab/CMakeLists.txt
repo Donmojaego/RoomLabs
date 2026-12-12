@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(TwistLab VERSION 0.1.0 LANGUAGES C CXX)
+set(PRODUCT_LABEL "Twist Lab")
+set(PRODUCT_ID com.roomlabsaudio.twistlab)
+set(PRODUCT_CODE TwLb)
+include(../common/faceplate/Faceplate.cmake)
