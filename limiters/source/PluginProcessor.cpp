@@ -12,7 +12,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
                                                          juce::AudioParameterFloatAttributes().withLabel ("dBTP")));
     NR rr (10.f, 1000.f, 0.f); rr.setSkewForCentre (100.f);           // course logarithmique : précision sur les temps courts
     l.add (std::make_unique<juce::AudioParameterFloat> (PID { "releaseMs", 1 }, "Release", rr, 100.f, juce::AudioParameterFloatAttributes().withLabel ("ms")));
-    l.add (std::make_unique<juce::AudioParameterBool> (PID { "linkInputOutput", 1 }, "Link", true));
+    l.add (std::make_unique<juce::AudioParameterBool> (PID { "linkInputOutput", 1 }, "Link", false));
 #if RL_IS_L701
     l.add (std::make_unique<juce::AudioParameterBool> (PID { "loudnessEnabled", 1 }, "Loudness", false));
     l.add (std::make_unique<juce::AudioParameterFloat> (PID { "loudnessTargetLufs", 1 }, "Loudness Target", NR (-24.f, -8.f, 0.1f), -14.f,

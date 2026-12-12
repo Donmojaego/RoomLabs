@@ -11,7 +11,7 @@ public:
     ~LimiterEditor() override;
     void resized() override { if (web) web->setBounds (getLocalBounds()); }
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff141414)); }
-    static constexpr int baseW = 610, baseH = 645;          // canevas 1220 × 1290 affiché à 50 % (×2 pour Retina)
+    static constexpr int baseW = RL_IS_L701 ? 468 : 476, baseH = RL_IS_L701 ? 468 : 389; // canevas 1100 × 1100 (L701) ou 1120 × 916 (L7) à 50 %
 private:
     void timerCallback() override;
     juce::var stateForUi();

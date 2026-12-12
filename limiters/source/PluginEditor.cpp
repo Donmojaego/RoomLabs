@@ -46,7 +46,11 @@ void LimiterEditor::applySize()
 {
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / baseH);
     setResizeLimits (baseW * 6 / 10, baseH * 6 / 10, baseW * 2, baseH * 2);
-    setSize (baseW * zoom / 100, baseH * zoom / 100);
+    float cap = 1.0f;
+    if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        cap = std::sqrt (0.45f * (float) d->userArea.getWidth() * (float) d->userArea.getHeight() / (float) (baseW * baseH));
+    const float s = juce::jmin ((float) zoom / 100.0f, cap);
+    setSize (juce::roundToInt (baseW * s), juce::roundToInt (baseH * s));
 }
 
 LimiterEditor::LimiterEditor (LimiterProcessor& p) : AudioProcessorEditor (p), proc (p)
