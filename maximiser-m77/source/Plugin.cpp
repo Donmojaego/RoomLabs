@@ -2,6 +2,7 @@
 #include "BinaryData.h"
 #include "Engine.h"
 #include "RLLicense.h"
+#include "../../common/brand/RoomLabsBadge.h"
 
 namespace {
 using juce::Colour;
@@ -288,9 +289,9 @@ public:
         p.license.start();
 
         setResizable(true, true);
-        setResizeLimits(610, 498, 1200, 980);
-        getConstrainer()->setFixedAspectRatio(680.0 / 556.0);
-        setSize(816, 667);
+        setResizeLimits(610, 519, 1200, 1024);
+        getConstrainer()->setFixedAspectRatio(680.0 / 579.0);
+        setSize(816, 695);
         applySkin();
         startTimerHz(30);
     }
@@ -348,7 +349,7 @@ public:
         }
         g.addTransform(juce::AffineTransform::scale(getWidth() / 680.0f));
         g.setColour(Colour(0xff19181b));
-        g.fillRect(0, 515, 680, 41);
+        g.fillRect(0, 515, 680, 64);
         const auto warm = Colour(0xffeddbbd);
         lettering(g, "CEILING", {180, 518, 76, 15}, 10, warm, juce::Justification::centredLeft);
         lettering(g, knobs[3].getTextFromValue(knobs[3].getValue()), {180, 532, 84, 15}, 11, warm,
@@ -361,6 +362,8 @@ public:
             lettering(g, knobs[0].getTextFromValue(knobs[0].getValue()), {343, 532, 49, 15}, 11, warm,
                       juce::Justification::centredLeft);
         }
+        rl::paintBadge(g, {450,555,218,21}, Colour(0xffedc58e),
+                       BinaryData::rl_eprouvette_mask_png, BinaryData::rl_eprouvette_mask_pngSize);
     }
 
 private:

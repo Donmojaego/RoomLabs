@@ -21,6 +21,7 @@ juce_add_plugin(${PROJECT_NAME}
   PRODUCT_NAME "${PROJECT_NAME}" PLUGIN_NAME "${PRODUCT_LABEL}" AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})
 set(art art/panel_a.png art/panel_b.png art/panel_c.png ${EXTRA_ART})
 list(TRANSFORM art PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+list(APPEND art "${CMAKE_CURRENT_SOURCE_DIR}/../common/brand/rl_eprouvette_mask.png")
 juce_add_binary_data(PanelArt SOURCES ${art})
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")

@@ -22,7 +22,8 @@ juce_add_plugin(CassettePlayer
   COMPANY_NAME "Room Labs Audio" BUNDLE_ID com.roomlabsaudio.cassetteplayer
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE CsPl PLUGIN_NAME "Cassette Player"
   PRODUCT_NAME CassettePlayer AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})
-juce_add_binary_data(CassetteArt SOURCES art/hifi.png art/portable.png art/vinyl.png art/record.png art/tonearm.png)
+juce_add_binary_data(CassetteArt SOURCES art/hifi.png art/portable.png art/vinyl.png art/record.png art/tonearm.png
+  ../common/brand/rl_eprouvette_mask.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(CassettePlayer "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
 target_sources(CassettePlayer PRIVATE source/Plugin.cpp)

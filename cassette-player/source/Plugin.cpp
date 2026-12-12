@@ -2,6 +2,7 @@
 #include "BinaryData.h"
 #include "Engine.h"
 #include "RLLicense.h"
+#include "../../common/brand/RoomLabsBadge.h"
 
 namespace {
 using namespace cassette;
@@ -236,9 +237,9 @@ public:
         p.license.start();
 
         setResizable(true, true);
-        setResizeLimits(720, 456, 1440, 912);
-        getConstrainer()->setFixedAspectRatio(980.0 / 620.0);
-        setSize(980, 620);
+        setResizeLimits(720, 472, 1440, 944);
+        getConstrainer()->setFixedAspectRatio(980.0 / 642.0);
+        setSize(980, 642);
         syncLayout();
         syncButtons();
         startTimerHz(30);
@@ -294,7 +295,7 @@ public:
                  horizontal ? juce::Justification::centred : juce::Justification::centredLeft);
         }
         g.setColour(Colour(0xff1a1b20));
-        g.fillRect(0, 1450, 1960, 105);
+        g.fillRect(0, 1450, 1960, 149);
         g.setColour(Colour(0xff484441));
         g.drawHorizontalLine(1450, 0, 1960);
         for (const auto& item : extra[skin]) {
@@ -302,6 +303,8 @@ public:
                 text(g, juce::String(names[item.id]).toUpperCase(), {item.x + 33, 1473, 86, 50}, 20,
                      Colour(0xfff4e3ca), juce::Justification::centredLeft);
         }
+        rl::paintBadge(g, {1450,1551,466,39}, knobLook.lamp,
+                       BinaryData::rl_eprouvette_mask_png, BinaryData::rl_eprouvette_mask_pngSize);
     }
 
 private:

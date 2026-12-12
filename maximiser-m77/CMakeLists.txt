@@ -22,7 +22,7 @@ juce_add_plugin(MaximiserM77
   COMPANY_NAME "Room Labs Audio" BUNDLE_ID com.roomlabsaudio.maximiserm77
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE Mm77 PLUGIN_NAME "MAXIMISER M77"
   PRODUCT_NAME MaximiserM77 AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})
-juce_add_binary_data(M77Art SOURCES art/panels.png)
+juce_add_binary_data(M77Art SOURCES art/panels.png ../common/brand/rl_eprouvette_mask.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(MaximiserM77 "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
 target_sources(MaximiserM77 PRIVATE source/Plugin.cpp)

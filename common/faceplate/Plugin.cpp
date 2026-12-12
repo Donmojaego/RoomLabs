@@ -2,6 +2,7 @@
 #include "BinaryData.h"
 #include "Device.h"
 #include "RLLicense.h"
+#include "../brand/RoomLabsBadge.h"
 
 namespace {
 using namespace rlpanel;
@@ -218,7 +219,7 @@ public:
 
     void resized() override {
         const int bar=33, rows=2;
-        const auto content=getLocalBounds().withTrimmedBottom(bar+rows*rowHeight);
+        const auto content=getLocalBounds().withTrimmedBottom(bar+rows*rowHeight+22);
         const float ratio=device::skinRatio[skin];
         const float w=std::min(static_cast<float>(content.getWidth()),content.getHeight()*ratio);
         art=Rectangle<float>(w,w/ratio).withCentre(content.toFloat().getCentre());
@@ -260,6 +261,9 @@ public:
                  {static_cast<float>(b.getRight()+2),static_cast<float>(b.getY()+14),getWidth()/static_cast<float>(columns)-38,13},
                  12,look.accent.brighter(.3f));
         }
+        rl::paintBadge(g, getLocalBounds().removeFromBottom(21).reduced(12,1).toFloat(),
+                       look.accent.brighter(.25f), BinaryData::rl_eprouvette_mask_png,
+                       BinaryData::rl_eprouvette_mask_pngSize);
     }
     void mouseDown(const juce::MouseEvent& event) override { select(event.position); }
     void mouseDrag(const juce::MouseEvent& event) override { visuals::drag(fraction(event.position),skin,[this](int i,float v){p.change(i,v);}); }
