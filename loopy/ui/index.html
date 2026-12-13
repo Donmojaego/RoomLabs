@@ -157,7 +157,7 @@ const call = NATIVE ? (() => { let n = 0; const pend = new Map();
 const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
 const prefs = Object.assign({theme: "colore", zoom: 100}, init("prefs") || {});
 const ROLES = [["drums", "DRUMS", "#f08a3c"], ["top", "TOP", "#e9c23a"], ["bass", "BASS", "#a77cf2"], ["perc", "PERF", "#5cc97b"], ["instru", "INSTRU", "#20d6c7"]];
-const KEYS = ["Do", "Ré", "Mi", "Fa", "Sol"];   // piano roll : une note = un stem
+const NOTE_KEYS = ["Do", "Ré", "Mi", "Fa", "Sol"];   // piano roll : une note = un stem
 const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 let LIB = {packs: [], families: [], loops: []}, FAM = {}, LOOP = {}, tracks = ["", "", "", "", ""], P = {}, fb = {lvl: [0,0,0,0,0], loading: [], beat: 0, running: false, bpm: 120};
 let role = "fam", preview = "", seedLocal = 1;
@@ -198,7 +198,7 @@ function buildTracks() {
   const host = $("#tracks");
   ROLES.forEach(([r, name, col], t) => {
     const el = document.createElement("div"); el.className = "lane"; el.id = "lane" + t;
-    el.innerHTML = `<div class="bar" style="background:${col}"></div><div class="ti" title="Piano roll : la note ${KEYS[t]} (toutes octaves) joue cette piste pendant la durée de la note"><b>${name} <small class="key">${KEYS[t]}</small></b><span class="nm">—</span><span class="mt"></span></div>
+    el.innerHTML = `<div class="bar" style="background:${col}"></div><div class="ti" title="Piano roll : la note ${NOTE_KEYS[t]} (toutes octaves) joue cette piste pendant la durée de la note"><b>${name} <small class="key">${NOTE_KEYS[t]}</small></b><span class="nm">—</span><span class="mt"></span></div>
       <canvas></canvas>
       <div class="ct"><button class="pv" title="Boucle précédente (même rôle)">◀</button><button class="nx" title="Boucle suivante (même rôle)">▶</button>
       <div class="tr" title="Transposition de la piste (demi-tons)"><button class="km">−</button><span class="kv">0</span><button class="kp">+</button></div>

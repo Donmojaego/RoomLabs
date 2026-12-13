@@ -20,7 +20,11 @@ struct StyleDef
     const char* id; int family, tmin, tmax; int scales[6]; int nProgs; int progs[8][4]; int rhythm, accomp;
     float density, swing, triplet; int reg; float leap, rest, legato, ext, repeat, orn; int cpb; float energy; int palette;
     int hFirst, hCount, hMinor;   // suites d'accords du style (tools/harmony.py)
+    int gFirst, gCount, mFirst, mCount, idiom;   // grooves d'accompagnement, motifs de mélodie, idiome mélodique
 };
+struct Groove { int steps; const char* bass; const char* chords; };
+struct Motif { int steps; const char* m; };
+enum Idiom { Ligne = 0, Arpege, Repete, BluesI, Appel, GospelI, Chant, Run };
 struct HChord { int root, bass, beats, n; int iv[6]; };
 struct HProg { int first, count, minor; };
 namespace data

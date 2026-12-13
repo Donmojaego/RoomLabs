@@ -61,6 +61,14 @@ void Generator::solo (Pattern& p, Rng& rng, const Request& r, int sc) const
     // 1) motif rythmique d'une mesure (positions en double-croches, ou triolets)
     auto makeRhythm = [&] (bool trip) {
         std::vector<int> on;
+        if (st.mCount > 0 && rng.chance (0.75))
+        {   // motif rythmique typique du style (tools/harmony.py)
+            const auto& M = data::kMotifs[st.mFirst + rng.range (0, st.mCount - 1)];
+            const int stepT = M.steps == 12 ? 4 : 3;
+            for (int i = 0; i < M.steps; ++i) if (M.m[i] == 'x' && (dens > 0.3 || i % 2 == 0 || rng.chance (0.6))) on.push_back (i * stepT);
+            if (on.size() >= 2) return on;
+            on.clear();
+        }
         if (trip)
         {   // triolets de croches : 12 positions par mesure
             for (int i = 0; i < 12; ++i) { const double w = (i % 3 == 0 ? 0.9 : 0.45) * (i % 6 == 0 ? 1.1 : 1.0); if (rng.chance (w * dens * 0.95)) on.push_back (i * 4); }
@@ -158,6 +166,74 @@ void Generator::solo (Pattern& p, Rng& rng, const Request& r, int sc) const
             p.notes.push_back (n);
         }
     }
+    // idiome mélodique du style
+    std::sort (p.notes.begin(), p.notes.end(), [] (const Note& a, const Note& b) { return a.start < b.start; });
+    auto chordOf = [&] (double tick) -> const Pattern::Chord* { const Pattern::Chord* c = nullptr; for (auto& x : p.chords) if (x.start <= tick + 1e-6) c = &x; return c; };
+    auto chordTones = [&] (const Pattern::Chord* c, int lo, int hi) { std::vector<int> v; for (int x = lo; x <= hi; ++x) { bool ok = false;
+            if (c) for (int iv : c->iv) ok |= ((x - r.root - c->root - iv) % 12 + 12) % 12 == 0;
+            else ok = inScale (S, r.root, x);
+            if (ok && inScale (S, r.root, x)) v.push_back (x); else if (ok && c) v.push_back (x); }
+        return v; };
+    switch (st.idiom)
+    {
+        case Arpege:
+        {   // guitare solo : cascade sur les notes de l'accord, registre aigu, direction qui rebondit
+            int k = 3, dir = -1;
+            for (auto& n : p.notes)
+            {
+                const auto tones = chordTones (chordOf (n.start), 67 + r.root % 12 + 12 * r.octave, 91 + 12 * r.octave);
+                if (tones.empty()) continue;
+                k = std::clamp (k, 0, (int) tones.size() - 1); n.pitch = tones[(size_t) k];
+                k += dir; if (k <= 0 || k >= (int) tones.size() - 1 || rng.chance (0.18)) dir = -dir;
+                n.len = std::min (n.len, 2.6);
+            }
+            break;
+        }
+        case Repete:
+            for (size_t i = 1; i < p.notes.size(); ++i)
+                if (p.notes[i].start - p.notes[i - 1].start <= 8.5 && rng.chance (0.62)) p.notes[i].pitch = p.notes[i - 1].pitch;
+            break;
+        case Chant:
+        {   // peu d'ambitus : tout reste à une quarte de la note centrale
+            if (p.notes.empty()) break;
+            std::vector<int> ps; for (auto& n : p.notes) ps.push_back (n.pitch); std::nth_element (ps.begin(), ps.begin() + (long) ps.size() / 2, ps.end());
+            const int mid = ps[ps.size() / 2];
+            for (auto& n : p.notes) { while (n.pitch > mid + 5) n.pitch -= 12; while (n.pitch < mid - 5) n.pitch += 12; if (! inScale (S, r.root, n.pitch)) n.pitch += inScale (S, r.root, n.pitch + 1) ? 1 : -1; }
+            break;
+        }
+        case Run:
+        {   // motif d'une mesure répété (les hauteurs suivent l'accord plus bas)
+            std::vector<Note> first; for (auto& n : p.notes) if (n.start < TPBAR) first.push_back (n);
+            if (first.size() >= 3) { p.notes = first; for (int b = 1; b < p.bars; ++b) for (auto n : first) { n.start += b * TPBAR; if (b % 4 == 3 && n.start - b * TPBAR >= 24 && rng.chance (0.5)) n.pitch += (rng.chance (0.5) ? 12 : 0); p.notes.push_back (n); } }
+            break;
+        }
+        case Appel:
+        {   // question / réponse : la 2e mesure de chaque paire répond plus bas et plus court, finit sur l'accord
+            for (auto& n : p.notes)
+            {
+                const int bar = (int) (n.start / TPBAR);
+                if (bar % 2 == 1) { const auto tones = chordTones (chordOf (n.start), n.pitch - 7, n.pitch - 1); if (! tones.empty() && rng.chance (0.6)) n.pitch = tones.back(); n.len = std::min (n.len, 4.5); }
+            }
+            break;
+        }
+        case GospelI: case BluesI:
+        {   // broderie / glissé : petite note de passage juste avant les appuis
+            std::vector<Note> add;
+            for (size_t i = 1; i < p.notes.size(); ++i)
+            {
+                auto& n = p.notes[i];
+                if (((int) std::round (n.start)) % TPB != 0 || n.start < 2 || ! rng.chance (st.idiom == BluesI ? 0.35 : 0.3)) continue;
+                int g = n.pitch - 1; if (! inScale (S, r.root, g)) g = n.pitch - 2;
+                if (! inScale (S, r.root, g)) continue;
+                add.push_back ({ n.start - 1.5, 1.4, g, n.vel * 0.7f });
+                if (st.idiom == GospelI && n.start >= 4.5 && rng.chance (0.4)) { int g2 = g - 1; if (! inScale (S, r.root, g2)) g2 = g - 2; if (inScale (S, r.root, g2)) add.push_back ({ n.start - 3, 1.4, g2, n.vel * 0.6f }); }
+            }
+            p.notes.insert (p.notes.end(), add.begin(), add.end());
+            std::sort (p.notes.begin(), p.notes.end(), [] (const Note& a, const Note& b) { return a.start < b.start; });
+            break;
+        }
+        default: break;
+    }
     // accords réels : appuis sur les notes de l'accord, et pas de demi-ton contre l'accord sur les temps
     if (! p.chords.empty())
         for (auto& n : p.notes)
@@ -175,6 +251,17 @@ void Generator::solo (Pattern& p, Rng& rng, const Request& r, int sc) const
                 n.pitch = best;
             }
         }
+    {   // garde-fou : toute note ni dans la gamme ni dans l'accord est ramenée sur la note de gamme la plus proche
+        const auto& Sg = scaleDef (p.scale);
+        for (auto& n : p.notes)
+        {
+            if (inScale (Sg, r.root, n.pitch)) continue;
+            const Pattern::Chord* c = nullptr; for (auto& x : p.chords) if (x.start <= n.start + 1e-6) c = &x;
+            bool ct = false; if (c) { for (int iv : c->iv) ct |= ((n.pitch - r.root - c->root - iv) % 12 + 12) % 12 == 0; ct |= ((n.pitch - r.root - c->root - c->bass) % 12 + 12) % 12 == 0; }
+            if (ct) continue;
+            for (int d : { -1, 1, -2, 2 }) if (inScale (Sg, r.root, n.pitch + d)) { n.pitch += d; break; }
+        }
+    }
     // swing sur les double-croches impaires
     if (st.swing > 0.01) for (auto& n : p.notes) { const int pos = (int) std::round (n.start); if (pos % 6 == 3) n.start += st.swing * 1.6; }
     // monophonique : aucune note ne chevauche la suivante
@@ -199,6 +286,93 @@ void Generator::accomp (Pattern& p, Rng& rng, const Request& r, int sc) const
     const int base = 60 + r.root + 12 * r.octave + (st.reg < -1 ? -5 : 0);
     std::vector<int> prev;
     const bool real = ! p.chords.empty();
+    if (real && st.gCount > 0 && rng.chance (0.85))
+    {   // groove propre au style : ligne de basse + figure d'accords écrites pas à pas
+        const int base = 60 + r.root + 12 * r.octave + (st.reg < -1 ? -5 : 0);
+        std::vector<std::vector<int>> voic; std::vector<int> prevV;
+        for (auto& ch : p.chords)
+        {
+            std::vector<int> pitches;
+            for (size_t i = 0; i < ch.iv.size(); ++i)
+            {
+                if (ch.iv.size() > 4 && i == 2 && ch.iv[i] == 7) continue;
+                pitches.push_back (48 + r.root + ch.root + ch.iv[i]);
+            }
+            auto centerOf = [] (const std::vector<int>& v) { double s = 0; for (int x : v) s += x; return s / std::max<size_t> (1, v.size()); };
+            const double target = prevV.empty() ? base : centerOf (prevV);
+            std::vector<int> best; double bd = 1e9;
+            for (int inv = 0; inv < (int) pitches.size(); ++inv)
+                for (int o = -1; o <= 1; ++o)
+                {
+                    std::vector<int> v = pitches;
+                    for (int i = 0; i < inv; ++i) v[(size_t) i] += 12;
+                    for (auto& x : v) x += 12 * o;
+                    std::sort (v.begin(), v.end());
+                    const double d = std::abs (centerOf (v) - target) + (v.back() - v.front() > 16 ? 6 : 0) + (v.front() < 50 ? 8 : 0) + (v.back() > 84 ? 8 : 0);
+                    if (d < bd) { bd = d; best = v; }
+                }
+            prevV = best; voic.push_back (best);
+        }
+        const int g1 = st.gFirst + rng.range (0, st.gCount - 1);
+        {   // figure sans accord plaqué (arpèges) : nappe douce posée sous chaque accord
+            const char* cl = data::kGrooves[g1].chords; bool block = false;
+            for (int i = 0; cl[i]; ++i) block |= cl[i] == 'C' || cl[i] == 'L' || cl[i] == 'k';
+            if (! block) for (size_t c = 0; c < p.chords.size(); ++c) for (int x : voic[c]) p.notes.push_back ({ p.chords[c].start, p.chords[c].len * 0.98, x, 0.38f });
+        }
+        const int g2 = st.gCount > 1 && rng.chance (0.5) ? st.gFirst + rng.range (0, st.gCount - 1) : g1;   // variation en fin de phrase
+        const float v0 = 0.62f + 0.25f * md.energy;
+        auto chordAt = [&] (double tick) { int k = 0; for (int i = 0; i < (int) p.chords.size(); ++i) if (p.chords[(size_t) i].start <= tick + 1e-6) k = i; return k; };
+        auto holdLen = [] (const char* line, int i, int n) { int h = 1; while (i + h < n && line[i + h] == '-') ++h; return h; };
+        for (int b = 0; b < p.bars; )
+        {
+            const auto& G = data::kGrooves[(b % 4 == 3 && b > 0) ? g2 : g1];
+            const int barsIn = G.steps / 16;
+            for (int i = 0; i < G.steps && b * TPBAR + i * 3 < p.lengthTicks; ++i)
+            {
+                const double t = b * TPBAR + i * 3.0; const int ci = chordAt (t); const auto& ch = p.chords[(size_t) ci]; const auto& V = voic[(size_t) ci];
+                const float acc = (i % 4 == 0 ? 1.f : 0.86f) * (0.92f + 0.12f * (float) rng.uni());
+                const int bassRoot = 36 + ((r.root + ch.root + ch.bass) % 12) + 12 * r.octave;
+                const char bc = G.bass[i];
+                if (bc != '.' && bc != '-')
+                {
+                    int pitch = bassRoot;
+                    if (bc == 'F') pitch = bassRoot + 7;
+                    else if (bc == 'O') pitch = bassRoot + 12;
+                    else if (bc == 'T' && ch.iv.size() > 1) pitch = bassRoot + ch.iv[1];
+                    else if (bc == 'A') { const auto& nx = p.chords[(size_t) std::min ((int) p.chords.size() - 1, ci + 1)]; pitch = 36 + ((r.root + nx.root + nx.bass) % 12) + 12 * r.octave - 1;
+                                         if (! inScale (scaleDef (p.scale), r.root, pitch)) pitch -= 1; if (! inScale (scaleDef (p.scale), r.root, pitch)) pitch += 3; }
+                    const int h = holdLen (G.bass, i, G.steps);
+                    p.notes.push_back ({ t, std::max (1.2, h * 3.0 * 0.92), pitch, std::clamp (v0 * acc, 0.25f, 1.f) });
+                }
+                const char cc = G.chords[i];
+                if (cc == '.' || cc == '-') continue;
+                const int h = holdLen (G.chords, i, G.steps);
+                const double len = cc == 'k' ? 1.2 : std::max (cc == 'L' ? 3.0 : 2.0, h * 3.0 * 0.95);
+                if (cc >= '1' && cc <= '4')
+                {
+                    const int k = std::min ((int) V.size() - 1, cc - '1');
+                    p.notes.push_back ({ t, len, V[(size_t) k] + 12, std::clamp (v0 * acc * 0.9f, 0.25f, 1.f) });
+                }
+                else if (cc == 'H') p.notes.push_back ({ t, len, V.back() + 12, std::clamp (v0 * acc, 0.25f, 1.f) });
+                else for (int x : V) p.notes.push_back ({ t, len, x, std::clamp (v0 * acc * (cc == 'k' ? 0.75f : 0.88f), 0.25f, 1.f) });
+            }
+            b += barsIn;
+        }
+    {   // garde-fou : toute note ni dans la gamme ni dans l'accord est ramenée sur la note de gamme la plus proche
+        const auto& Sg = scaleDef (p.scale);
+        for (auto& n : p.notes)
+        {
+            if (inScale (Sg, r.root, n.pitch)) continue;
+            const Pattern::Chord* c = nullptr; for (auto& x : p.chords) if (x.start <= n.start + 1e-6) c = &x;
+            bool ct = false; if (c) { for (int iv : c->iv) ct |= ((n.pitch - r.root - c->root - iv) % 12 + 12) % 12 == 0; ct |= ((n.pitch - r.root - c->root - c->bass) % 12 + 12) % 12 == 0; }
+            if (ct) continue;
+            for (int d : { -1, 1, -2, 2 }) if (inScale (Sg, r.root, n.pitch + d)) { n.pitch += d; break; }
+        }
+    }
+        if (st.swing > 0.01) for (auto& n : p.notes) { const int pos = (int) std::round (n.start); if (pos % 6 == 3) n.start += st.swing * 1.6; }
+        std::sort (p.notes.begin(), p.notes.end(), [] (const Note& a, const Note& b) { return a.start < b.start || (a.start == b.start && a.pitch < b.pitch); });
+        return;
+    }
     const int nCh = real ? (int) p.chords.size() : (int) p.chordRoots.size();
     for (int c = 0; c < nCh; ++c)
     {

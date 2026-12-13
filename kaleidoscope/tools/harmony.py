@@ -178,3 +178,116 @@ def table():
 if __name__ == "__main__":
     t = table(); n = sum(len(v[1]) for v in t.values()); c = sum(len(x) for v in t.values() for x in v[1])
     print(len(t), "styles,", n, "suites,", c, "accords")
+
+
+# =============================================================================
+# Grooves d'accompagnement et rythmes de mélodie propres à chaque style (12/2026)
+#
+# Groove = « basse | accords », 16 pas (une mesure) ou 32 pas (deux mesures), un pas = une double-croche.
+#   Basse  : R fondamentale, F quinte, O octave, T tierce, A approche (demi-ton sous l'accord suivant), - tenue, . silence
+#   Accords: C accord court, L accord tenu, k « skank » (très court, étouffé), 1-4 note de l'accord (arpège, de la plus grave
+#            à la plus aiguë), H note la plus haute + octave, - tenue, . silence
+# Mélodie = liste de motifs d'une mesure : « x » attaque, « - » tenue, « . » silence (16 pas) ;
+#           préfixe « t: » = 12 pas en triolets de croches.
+# Idiome  = manière de choisir les hauteurs :
+#   « ligne » (par défaut), « arpege » (guitare solo du sébène : notes de l'accord en cascade, aigu),
+#   « repete » (trap/drill : note répétée puis saut), « blues » (notes bleues b3/b5/b7 et glissés),
+#   « appel » (question-réponse courte, afro / highlife), « gospel » (broderies et montées vers la tonique),
+#   « chant » (reggae/dancehall : peu de notes, sur les contretemps), « run » (EDM : motif court répété, gros saut).
+# =============================================================================
+G = {
+    # hip-hop & trap
+    "trap":      (["R-------........|L---------------", "R--.....R---....|L-------L-------"], ["t:x.xx.xx.x..", "t:xxxx..xx....", "x.x.x.....x.x..."], "repete"),
+    "rap":       (["R---..R.....R...|C...C.....C.....", "R-.R..R-....R...|L-------....C..."], ["x..x..x...x.x...", "..x.x...x.x...x."], "ligne"),
+    "drill":     (["R--.....R--..A..|L---------------", "R-----R.....R---|L-------L-------"], ["t:x.xx.x.xx.x", "t:xx.x..xx.x..", "x..x..x..x..x..."], "repete"),
+    "afrotrap":  (["R..R..R...R..R..|..C..C....C..C..", "R..R..R.R..R....|1.2.3.2.1.2.3.2."], ["x..x..x...x.x...", "..x..x..x...x..."], "appel"),
+    "detroit":   (["R.....R...R.....|C.....C...C.....", "R--.R---R--.....|L-------L-------"], ["x.x.x...x.x.x...", "t:x.xx.xx.x.x"], "repete"),
+    "clubnl":    (["R..R..R.R..R..R.|...C..C....C..C.", "R..R..R.R..R..R.|C..C..C.C..C..C."], ["x..x..x.x..x..x.", "..x..x..x.x....."], "chant"),
+    "luxe":      (["R-------F-------|L---------------", "R-------R---A---|L-------L-------"], ["x---..x.x---....", "..x-x-x---......"], "ligne"),
+    "intello":   (["R...F...R.A.R...|L.....C...C.....", "R..R....F..F....|C..C.......C...."], ["x.x...x.x.x.....", "..x.x.x...x.x..."], "ligne"),
+    "emo":       (["R.R.R.R.R.R.R.R.|C-C-C-C-C-C-C-C-"], ["x.x.x.x-x.x.x---", "x---x.x.x---x..."], "ligne"),
+    # R&B & soul
+    "rnb":       (["R-------...R-A--|L---------------", "R-----R.....F---|L-------...C----"], ["x--.x.x.x---....", "..x.x-x...x.x-..", "t:x.xx.x-x..."], "ligne"),
+    "soul":      (["R..R..F.R..R..A.|..C...C...C...C.", "R-..R-..F-..R-..|L---....L---...."], ["x.x...x.x.x.x...", "..x.x.x---......"], "gospel"),
+    "neosoul":   (["R-..R...F..R..A.|L.....C...C..C..", "R---..R.....A---|C.....C.....C..."], ["x.x..xx.x---....", "..x.x..x.x.x-...", "t:x-x.x-xx...."], "ligne"),
+    "gospel":    (["R-..R...F...R-A-|L---..C...C.L---", "R...R...F...O...|C.C...C.C.C...C."], ["x.x.x---x.x.x...", "..x.x.x.x-x-x---"], "gospel"),
+    # afro
+    "afrolove":  (["R..R..R...F.....|..C..C...C..C...", "R..R....R..R....|1.2.3.2.1.2.3.2."], ["..x.x...x.x.....", "x..x..x...x....."], "appel"),
+    "afrobeat":  (["R..R..R...F..R..|..C..C....C..C..", "R..R..R.R..R.A..|1.3.2.3.1.3.2.3."], ["x..x..x...x.x...", "..x.x...x..x...."], "appel"),
+    "amapiano":  (["R...............|L-------L-------", "R.....R.......R.|C-..C-....C-..C."], ["x.x...x.x.......", "..x-x...x---...."], "ligne"),
+    "afrorumba": (["R..F..R.R..F..R.|1.3.2.3.4.3.2.3.", "R..F..R.R..F..R.|C.kC.k.C.kC.k.C."], ["x.x.xx.x.x.x....", "..x.x.x...x.x..."], "arpege"),
+    "rumbacongo":(["R..F..R.R..F..R.|1.3.2.3.4.3.2.3.", "R...F...R...F...|C.k.C.k.C.k.C.k."], ["x.x.x...x.x.x...", "x--.x.x.x---....", "..x.x.x.x.x....."], "arpege"),
+    "sebene":    (["R.R.F.R.R.R.F.R.|1234342312343423", "R.RRF.R.R.RRF.R.|4321234343212343"], ["xxxxxxxxxxxxxxxx", "x.xxx.xxx.xxx.xx", "xx.xxx.xxx.xxx.x"], "arpege"),
+    "ndombolo":  (["R.R.F.R.R.R.F.R.|1234342312343423", "R.RRF.R.R.RRF.R.|4321234343212343"], ["xxxxxxxxxxxxxxxx", "x.xxx.xxx.xxx.xx"], "arpege"),
+    "highlife":  (["R..R..F.R..R..F.|1.3.2.3.1.3.2.3.", "R..F..R.R..F..R.|..C..C..C..C..C."], ["x.x.x.x.x...x...", "..x.x.x.x.x....."], "appel"),
+    "coupedecale":(["R.R.R.R.R.R.R.R.|..C...C...C...C.", "R..R..R.R..R..R.|C..C..C.C..C..C."], ["x.x.x.x.x.x.....", "xx.xx.x.x......."], "chant"),
+    # caraïbes
+    "zouk":      (["R..R..R.R...R...|C..C..C.C...C...", "R-.R-.R.R-.R-.R.|L-------L-------"], ["x..x..x.x.x.....", "..x.x.x---x....."], "ligne"),
+    "kompa":     (["R...R..FR...R..F|..C...C...C...C.", "R..R..R.R...R...|.C.C.C.C.C.C.C.C"], ["x.x.x.x.x.x.....", "..x.x...x.x.x..."], "ligne"),
+    "reggae":    (["R---..F.R---....|....k.......k...", "R...R.F.....R.A.|....k.k.....k.k."], ["....x.x.....x.x.", "x.....x...x.x...", "..x.....x.x....."], "chant"),
+    "ragga":     (["R..R..R.R..R..R.|....k.......k...", "R...R.......R...|..k...k...k...k."], ["x.x.x.x.x.x.x...", "xx.x.xx.x......."], "chant"),
+    "dancehall": (["R..R..R.R..R..R.|...C..C....C..C.", "R..R..R...R.R...|C..C..C...C.C..."], ["x..x..x...x.....", "..x..x..x.x....."], "chant"),
+    "shatta":    (["R..R..R...R.....|L---------------", "R.....R...R.....|C..C..C........."], ["x..x..x...x.x...", "t:x.x.xx.x..."], "repete"),
+    "bouyon":    (["R.R.R.R.R.R.R.R.|.C.C.C.C.C.C.C.C"], ["xxx.xxx.xxx.x.x.", "x.x.x.x.x.x.x.x."], "chant"),
+    "bombaton":  (["R..R..R.R..R..R.|...C..C....C..C."], ["x..x..x...x.x...", "..x..x..x......."], "chant"),
+    # latino
+    "reggaeton": (["R..R..R.R..R..R.|...C..C....C..C.", "R..R..R...R.R...|L---------------"], ["x..x..x...x.x...", "..x..x..x.x....."], "chant"),
+    "bailefunk": (["R..R..R...R.R...|C..C..C...C.C..."], ["x..x..x...x.x...", "xx.x..x.x.x....."], "repete"),
+    "latino":    (["R..F..R.R..F..R.|1.3.2.3.4.3.2.3.", "R...F...R...F...|C..C..C...C..C.."], ["x.x.x.x.x.x.....", "..x.x.x.x.x.x..."], "ligne"),
+    "bossa":     (["R..F..F.R..F..F.|C.C..C.C..C..C..", "R.....F.R.....F.|L..C..C...C..C.."], ["x.x..x.x..x.x...", "x---..x.x.x---.."], "ligne"),
+    # club & électro
+    "ukg":       (["R.....R...R.....|..C..C....C..C..", "R..R....R..R..A.|C..C...C..C....."], ["..x.x...x..x....", "x..x.x...x.x...."], "ligne"),
+    "twostep":   (["R.....R...R.....|..C..C....C..C..", "R..R....R..R....|L-------L-------"], ["..x.x...x..x....", "x..x.x...x.x...."], "ligne"),
+    "electro":   (["R.R.R.R.R.R.R.R.|1.2.3.4.1.2.3.4.", "R...R...R...R...|C.C.C.C.C.C.C.C."], ["x.x.x.x.x.x.x.x.", "x..x..x.x..x..x."], "run"),
+    "electrohouse":(["R...R...R...R...|..C...C...C...C.", ".RRR.RRR.RRR.RRR|..C...C...C...C."], ["x..x..x.x..x..x.", "x.x.x...x.x.x..."], "run"),
+    "techno":    (["R...R...R...R...|..k...k...k...k.", "R..RR..RR..RR..R|1..2..3..4..3..2"], ["x..x..x.x..x..x.", "x...x...x...x..."], "run"),
+    "minimal":   (["R.......R.......|...k.......k....", "R...............|..1...2...3....."], ["x.......x.......", "..x.......x....."], "run"),
+    "dubstep":   (["R-------R-------|L---------------", "R--.....R--..R..|L-------L-------"], ["t:x.xx.x..x...", "x...x.x.x......."], "repete"),
+    "club":      (["R...R...R...R...|..C...C...C...C.", ".RRR.RRR.RRR.RRR|..C...C...C...C."], ["x..x..x.x..x..x.", "x.x.x...x.x.x..."], "run"),
+    "clubenergy":(["RRRRRRRRRRRRRRRR|..C...C...C...C.", ".RRR.RRR.RRR.RRR|1.2.3.4.1.2.3.4."], ["x.x.x.x.x.x.x.x.", "x..x..x.x..x..x."], "run"),
+    "edm":       (["R.R.R.R.R.R.R.R.|C.C.C.C.C.C.C.C.", ".R.R.R.R.R.R.R.R|..C...C...C...C."], ["x..x..x.x..x..x.", "x.x.x.x.x.x.x..."], "run"),
+    # pop & rock
+    "pop":       (["R...R...R...R...|C.C.C.C.C.C.C.C.", "R.....R.R.......|L-------C...C..."], ["x.x.x.x---x.x...", "..x.x.x.x.x.x---"], "ligne"),
+    "poprock":   (["R.R.R.R.R.R.R.R.|C-C-C-C-C-C-C-C-"], ["x.x.x.x-x.x.x---", "x---x.x.x---x..."], "ligne"),
+    "rock":      (["R.R.R.R.R.R.R.R.|C-C-C-C-C-C-C-C-", "R.R.R.R.R.R.F.A.|C---C---C---C---"], ["x.x.x.x-x.x.x---", "x...x.x.x.x....."], "blues"),
+    "alternative":(["R.R.R.R.R.R.R.R.|1.2.3.2.1.2.3.2.", "R-------R-------|L-------L-------"], ["x---x.x.x---....", "..x.x.x.x---...."], "ligne"),
+    "variete":   (["R.......F.......|1.2.3.2.1.2.3.2.", "R...F...R...F...|L---C...L---C..."], ["x.x.x.x---x.x...", "..x.x.x.x-x-x---"], "ligne"),
+    "seventies": (["R..R..F.R..R..A.|..C...C...C...C.", "R.RR..R.R.RR..R.|.k.k.k.k.k.k.k.k"], ["x.x...x.x.x.x...", "..x.x.x---......"], "blues"),
+    "eighties":  (["R.R.R.R.R.R.R.R.|1.2.3.4.3.2.1.2.", "RRRRRRRRRRRRRRRR|C-------C-------"], ["x.x.x.x.x.x.x---", "x---x.x.x---...."], "ligne"),
+    "blues":     (["R...T...F...O...|..C...C...C...C.", "R..R..T.F..F..A.|L-----C.....C..."], ["t:x..x.xx..x..", "t:x.x..xx.x...", "x--.x.x.x---...."], "blues"),
+    "citypop":   (["R..R..F.R..R..A.|C...C.C...C.C...", "R.R...F.R.R...F.|L-----C...C....."], ["x.x.x.x-x.x.....", "..x.x.x.x.x-x---"], "ligne"),
+    # jazz, classique & ambiances
+    "jazz":      (["R...F...O...A...|..C.....C.....C.", "R...T...F...A...|C..C...C..C....."], ["t:x.xx.xx.x..", "t:xxx.x.xx.x..", "x.x.x.x.x.x....."], "blues"),
+    "classique": (["R.......F.......|1.2.3.2.1.2.3.2.", "R...........F...|1.3.2.3.4.3.2.3."], ["x.x.x.x.x---x...", "x---x.x.x.x.x---"], "ligne"),
+    "lofi":      (["R-----..F-----..|L-------L-------", "R.....R.....A...|C-......C-......"], ["x.x..x.x---.....", "..x.x---x.x....."], "ligne"),
+    "planante":  (["R---------------|L---------------"], ["x-------x---....", "..x-----x-------"], "ligne"),
+    "triste":    (["R-------F-------|1.2.3.2.1.2.3.2.", "R---------------|L---------------"], ["x---x.x.x-------", "..x-x---x---...."], "ligne"),
+    "joyeuse":   (["R...F...R...F...|.C.C.C.C.C.C.C.C"], ["x.x.x.x.x.x.x---", "x.xxx.x.x.x....."], "appel"),
+    # monde
+    "oriental":  (["R..R..R.R...R...|C..C..C.C...C..."], ["xxx.x.x.x.x.x...", "x.xx.x.x---x..."], "ligne"),
+    "asiatique": (["R-------F-------|1...2...3...2..."], ["x---x.x.x---....", "x.x.x---x---...."], "ligne"),
+    "hindoue":   (["R---------------|L---------------"], ["xxx.x.x.x.xxx...", "x.xx.x.x---x..."], "ligne"),
+    "world":     (["R..R..R...F..R..|..C..C....C..C.."], ["x..x..x...x.x...", "..x.x...x..x...."], "appel"),
+    "guerre":    (["R.R.RR.RR.R.RR.R|C---C---C---C---"], ["x.xxx.x.x---x...", "x---x.x.x.x....."], "ligne"),
+}
+def norm(x, n):
+    return (x + "." * n)[:n]
+
+
+def grooves():
+    """-> {style: (grooves [(basse, accords)], motifs [(pas, chaine)], idiome)} avec longueurs normalisées"""
+    out = {}
+    for k, (gr, me, idi) in G.items():
+        gg = []
+        for g in gr:
+            b, c = g.split("|"); n = 32 if max(len(b), len(c)) > 16 else 16
+            gg.append((norm(b, n), norm(c, n)))
+        mm = []
+        for m in me:
+            if m.startswith("t:"): mm.append((12, norm(m[2:], 12)))
+            else: mm.append((16, norm(m, 16)))
+        out[k] = (gg, mm, IDIOMS.index(idi))
+    return out
+
+
+IDIOMS = ["ligne", "arpege", "repete", "blues", "appel", "gospel", "chant", "run"]

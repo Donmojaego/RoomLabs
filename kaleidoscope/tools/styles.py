@@ -181,13 +181,25 @@ def main():
     L.append("static const HProg kHProgs[] = {")
     for a, n, b in hp: L.append("  { %d, %d, %d }," % (a, n, b))   # premier accord, nombre, mineur
     L.append("};")
+    GR = harmony.grooves(); gq = []; mq = []; gfirst = {}
+    for k, _s in STYLES:
+        gg, mm, idi = GR.get(k, ([], [], 0))
+        gfirst[k] = (len(gq), len(gg), len(mq), len(mm), idi)
+        gq.extend(gg); mq.extend(mm)
+    L.append("// grooves d'accompagnement (basse | accords) et motifs de mélodie par style (tools/harmony.py)")
+    L.append("static const Groove kGrooves[] = {")
+    for b, c in gq: L.append('  { %d, "%s", "%s" },' % (len(b), b, c))
+    L.append("};")
+    L.append("static const Motif kMotifs[] = {")
+    for n, m in mq: L.append('  { %d, "%s" },' % (n, m))
+    L.append("};")
     L.append("static const StyleDef kStyles[] = {")
     for k, s in STYLES:
         sc = [sid[x] for x in s["scales"]][:6]; sc += [-1] * (6 - len(sc))
         pr = s["progs"][:8]; prs = ", ".join("{ %s }" % ", ".join(map(str, p)) for p in pr) + "".join(", { 0, 0, 0, 0 }" for _ in range(8 - len(pr)))
-        L.append('  { "%s", %d, %d, %d, { %s }, %d, { %s }, %d, %d, %.2ff, %.2ff, %.2ff, %d, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %d, %.2ff, %d, %d, %d, %d },' % (
+        L.append('  { "%s", %d, %d, %d, { %s }, %d, { %s }, %d, %d, %.2ff, %.2ff, %.2ff, %d, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %d, %.2ff, %d, %d, %d, %d, %d, %d, %d, %d, %d },' % (
             k, fams.index(s["family"]), s["tmin"], s["tmax"], ", ".join(map(str, sc)), len(pr), prs, rid[s["rhythm"]], ACCOMP.index(s["accomp"]),
-            s["density"], s["swing"], s["triplet"], s["reg"], s["leap"], s["rest"], s["legato"], s["ext"], s["repeat"], s["orn"], s["cpb"], s["energy"], s["palette"], *first[k]))
+            s["density"], s["swing"], s["triplet"], s["reg"], s["leap"], s["rest"], s["legato"], s["ext"], s["repeat"], s["orn"], s["cpb"], s["energy"], s["palette"], *first[k], *gfirst[k]))
     L.append("};\nstatic const int kNumStyles = %d;" % len(STYLES))
     (root / "source" / "gen").mkdir(parents=True, exist_ok=True)
     (root / "source" / "gen" / "Styles.inc").write_text("\n".join(L) + "\n", encoding="utf-8")
