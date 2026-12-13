@@ -13,6 +13,7 @@ Plugins audio de Room Labs Audio. Un dossier par plugin, une compilation GitHub 
 | Candy Shop | Instrument | Instrument pour hooks club et fête : sons sucrés, prêts à jouer. |
 | Cassette Player | Instrument · ToonToy | Lecteur à l'esprit cassette : saturation, pleurage et grain lo-fi. |
 | Chop & Screw | Effet | Effet chopped & screwed : ralentissement, pitch grave et découpes rythmiques. |
+| EQ Vintage Labs | Effet | Égaliseur de console 4 bandes, neuf profils vintage originaux, trois façades. |
 | EQ7 | Effet | Égaliseur de mixage 7 bandes, simple et musical. |
 | Kaleidoscope | Instrument | Générateur de mélodies infinies : 59 styles, 150 presets et 100 fonds. |
 | L7 / L701 (limiteurs) | Effet | Deux limiteurs de mastering pour monter le volume sans écrêter. |
@@ -28,6 +29,7 @@ Plugins audio de Room Labs Audio. Un dossier par plugin, une compilation GitHub 
 | Shake It | Instrument | 808 et basses pour le hip-hop, la trap et l'afro. |
 | SIFLOR | Effet | De-esser : enlève les sifflantes des voix. |
 | Smoke | Instrument | Claviers, nappes et subs pour le R&B, le hip-hop et la house. |
+| Sunset Sampler | Instrument · ToonToy | Sampler MIDI : import WAV/AIFF, boucles, seize tranches, trois interfaces. |
 | Twins Doubler | Effet | Doubleur voix et instruments : jusqu'à quatre doublures désaccordées et panoramiques. |
 | Twist Lab | Effet | Séquenceur d'effets rythmiques : stutter, lecture inversée et gate, synchro au tempo. |
 | Windup Dogs | Instrument | Jouets mécaniques : boîte à musique, piano jouet, clochettes, fanfare, tambour. |
