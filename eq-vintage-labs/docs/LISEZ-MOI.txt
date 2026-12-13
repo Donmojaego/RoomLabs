@@ -1,0 +1,5 @@
+EQ Vintage Labs · Room Labs Audio
+
+Égaliseur quatre bandes, neuf profils, passe-haut, passe-bas et gain
+de sortie. Les quatre boutons sous la façade activent les bandes.
+Le modèle détermine la largeur et la réponse des courbes.

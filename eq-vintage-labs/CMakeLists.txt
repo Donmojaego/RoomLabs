@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(EQVintageLabs VERSION 0.1.0 LANGUAGES C CXX)
+set(PRODUCT_LABEL "EQ Vintage Labs")
+set(PRODUCT_ID com.roomlabsaudio.eqvintagelabs)
+set(PRODUCT_CODE EqVl)
+include(../common/faceplate/Faceplate.cmake)

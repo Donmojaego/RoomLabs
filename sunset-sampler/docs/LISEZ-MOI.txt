@@ -1,0 +1,5 @@
+Sunset Sampler · Room Labs Audio
+
+Instrument MIDI à cinq sons d’usine. Importe aussi un WAV ou AIFF local,
+puis règle le début, la fin, l’accordage et la boucle.
+Sur Night Pads, les 16 pads déclenchent des tranches de la sélection.
