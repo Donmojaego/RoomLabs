@@ -307,7 +307,9 @@ public:
             }
         }
         setResizable(true,true);setResizeLimits(540,heads?390:480,1120,900);
-        setSize(730,heads?480:product==Type::strip||product==Type::bus?655:595);
+        const int height=heads?480:product==Type::mastering?790:product==Type::spectrum?720:
+                         product==Type::strip||product==Type::bus?655:595;
+        setSize(730,height);
         timerCallback();startTimerHz(30);
     }
     ~Editor() override {
@@ -374,7 +376,12 @@ public:
                                                    glow.getTopRight(),true));
             g.fillEllipse(glow);
         }
-        if constexpr(!analog&&!heads){
+        if constexpr(product==Type::strip||product==Type::console){
+            const auto bar=product==Type::strip?relative(display,.794f,.196f,.034f,.481f):
+                                                relative(display,.926f,.339f,.048f,.527f);
+            paintOutput(g,bar);
+        }
+        if constexpr(!analog&&!heads&&product!=Type::strip&&product!=Type::console){
             auto bar=art.withY(art.getBottom()-5).withHeight(4).reduced(2,0);
             g.setColour(Colour(0xff34383a));g.fillRect(bar);
             g.setColour(accent);g.fillRect(bar.withWidth(bar.getWidth()*std::clamp((toDb(p.peak.load())+60)/60,0.0f,1.0f)));
@@ -439,7 +446,6 @@ private:
     Rectangle<float> physicalPanel() const {
         const auto& selectedPlate=plate[static_cast<size_t>(scene)];
         if(!selectedPlate.isValid())return art;
-        if constexpr(spectral)return art;
         const float ratio=float(selectedPlate.getWidth())/selectedPlate.getHeight();
         const float w=std::min(art.getWidth(),art.getHeight()*ratio);
         return Rectangle<float>(w,w/ratio).withCentre(art.getCentre());
@@ -476,9 +482,10 @@ private:
         }
     }
     Rectangle<float> screen() const {
-        if constexpr(product==Type::parametric)return relative(art,.032f,.145f,.922f,.74f);
-        if constexpr(product==Type::mastering)return relative(art,.155f,.172f,.745f,.225f);
-        return relative(art,.182f,.201f,.665f,.332f);
+        const auto panel=physicalPanel();
+        if constexpr(product==Type::parametric)return relative(panel,.032f,.145f,.922f,.74f);
+        if constexpr(product==Type::mastering)return relative(panel,.155f,.172f,.745f,.225f);
+        return relative(panel,.182f,.201f,.665f,.372f);
     }
     Rectangle<float> meterArea() const {
         const auto r=physicalPanel();
@@ -641,6 +648,17 @@ private:
                 g.setColour(color.withAlpha(i<active?.96f:.15f));
                 g.fillRect(face.getX()+ch*w,face.getBottom()-(i+1)*led,w-1.0f,led*.76f);
             }
+        }
+    }
+    void paintOutput(Graphics& g,Rectangle<float> box) const {
+        g.setColour(Colour(0xff17130f));g.fillRoundedRectangle(box,2);
+        const auto face=box.reduced(2,2);
+        const int active=static_cast<int>(std::clamp((toDb(p.peak.load())+48)/48,0.0f,1.0f)*20);
+        for(int i=0;i<20;++i){
+            const auto color=i>17?Colour(0xffff5138):i>13?Colour(0xffffc234):Colour(0xff75e83c);
+            g.setColour(color.withAlpha(i<active?.96f:.15f));
+            const float size=face.getHeight()/20;
+            g.fillRect(face.getX(),face.getBottom()-(i+1)*size,face.getWidth(),size*.75f);
         }
     }
     void timerCallback() override {
