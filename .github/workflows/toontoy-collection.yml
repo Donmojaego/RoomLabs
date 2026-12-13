@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: toontoy-collection-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 defaults:
   run:
@@ -45,7 +45,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cmake -B build -A x64 -DTOON_PLUGIN=$env:PLUGIN -DRENDER_SKINS=ON
+          cmake -B build -A x64 "-DTOON_PLUGIN=$env:PLUGIN" -DRENDER_SKINS=ON
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build build --config Release --target RenderSkins EngineTest --parallel 2
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
