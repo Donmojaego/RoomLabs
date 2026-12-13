@@ -122,6 +122,7 @@ void text(Graphics& g,const juce::String& value,Rectangle<float> box,float size,
     g.drawFittedText(value,box.toNearestInt(),juce::Justification::centred,1);
 }
 
+inline bool g_rlBypassed=false; // état du bypass, lu par les façades qui ont un bouton EQ IN / BYPASS
 #include "Visual.h"
 
 class PanelLook final : public juce::LookAndFeel_V4 {
@@ -250,6 +251,7 @@ public:
         g.fillAll(Colour(0xff171619));
         g.setImageResamplingQuality(Graphics::highResamplingQuality);
         g.drawImage(images[skin],art);
+        g_rlBypassed=p.state.getRawParameterValue("bypass")->load()>.5f;
         visuals::paint(g,art,skin,p.controls(),display,displayStep,look.accent);
         for(size_t i=0;i<parameterCount;++i) {
             if(inPanel[i]||!device::parameters[i].show) continue;
@@ -275,7 +277,12 @@ private:
         return {(pos.x-art.getX())/std::max(1.0f,art.getWidth()),(pos.y-art.getY())/std::max(1.0f,art.getHeight())};
     }
     void select(juce::Point<float> pos) {
-        visuals::click(fraction(pos),skin,p.controls(),[this](int i,float v){p.change(i,v);});
+        visuals::click(fraction(pos),skin,p.controls(),[this](int i,float v){
+            if(i<0){ // bouton EQ IN / BYPASS dessiné sur la façade
+                if(auto* b=p.state.getParameter("bypass")){b->beginChangeGesture();b->setValueNotifyingHost(b->getValue()>.5f?0.0f:1.0f);b->endChangeGesture();}
+                repaint();return;
+            }
+            p.change(i,v);});
     }
     void loadSkin() {
         skin=juce::jlimit(0,2,p.skin.load());

@@ -1,75 +1,117 @@
 #pragma once
 
+// Habillage d'après la maquette « EQ VINTAGE LABS » : A British 4000, B 1073, C Console Library.
 namespace visuals {
 Rectangle<float> area(Rectangle<float> r,Area b){
  return {r.getX()+r.getWidth()*b.x,r.getY()+r.getHeight()*b.y,r.getWidth()*b.w,r.getHeight()*b.h};
 }
-constexpr Area charts[3]{{.519f,.204f,.445f,.434f},{0,0,0,0},{.184f,.314f,.524f,.292f}};
-template<class P> void paint(Graphics& g,Rectangle<float> art,int skin,const P& p,const std::array<float,3>& levels,int,Colour ink) {
- const auto rect=area(art,charts[skin]);
- if(skin!=1){
-  g.setColour(Colour(0xff101518));g.fillRoundedRectangle(rect,4);
-  const auto display=rect.reduced(6,7).withTrimmedLeft(19).withTrimmedBottom(12);
-  const auto map=[&](float f){return display.getX()+display.getWidth()*std::log(f/20)/std::log(1000.0f);};
-  g.setColour(Colour(0xff344144));
-  for(float f:{20,50,100,200,500,1000,2000,5000,10000,20000})
-   g.drawVerticalLine(static_cast<int>(map(f)),display.getY(),display.getBottom());
-  for(int i=0;i<7;++i)g.drawHorizontalLine(static_cast<int>(display.getY()+i*display.getHeight()/6),display.getX(),display.getRight());
-  g.setColour(ink.withAlpha(.76f));
-  g.setFont(9);
-  for(int db:{-18,-12,-6,0,6,12,18}) {
-   const float y=display.getCentreY()-db*display.getHeight()/36;
-   g.drawText(juce::String(db),Rectangle<float>(rect.getX()+2,y-5,20,10),juce::Justification::centredRight);
-  }
-  for(float hz:{20,100,1000,10000,20000}) {
-   const auto label=hz<1000?juce::String(int(hz)):juce::String(int(hz/1000))+"k";
-   g.drawText(label,Rectangle<float>(map(hz)-13,display.getBottom()+1,26,10),juce::Justification::centred);
-  }
-  juce::Path graph;
-  const auto bank=device::curve(p,48000);
-  for(int j=0;j<=190;++j){
-   const float x=j/190.0f, frequency=20*std::pow(1000.0f,x);
-   const auto z=std::polar(1.0f,-2*pi*frequency/48000);
-   float db=0;
-   for(const auto& c:bank)
-    db+=20*std::log10(std::max(.000001f,std::abs((c.b0+c.b1*z+c.b2*z*z)/(1.0f+c.a1*z+c.a2*z*z))));
-   const float y=display.getCentreY()-std::clamp(db,-18.0f,18.0f)*display.getHeight()/36;
-   if(j==0)graph.startNewSubPath(display.getX(),y);
-   else graph.lineTo(display.getX()+x*display.getWidth(),y);
-  }
-  g.setColour(ink.brighter(.3f));g.strokePath(graph,juce::PathStrokeType(1.8f));
+bool inside(juce::Point<float> p,Area a){return p.x>=a.x&&p.x<a.x+a.w&&p.y>=a.y&&p.y<a.y+a.h;}
+constexpr Area charts[3]{{.541f,.181f,.431f,.452f},{0,0,0,0},{.189f,.303f,.509f,.302f}};
+constexpr Area meters[3]{{.539f,.832f,.309f,.101f},{.749f,.144f,.164f,.329f},{.358f,.872f,.382f,.090f}};
+constexpr Area eqIn[3]{{.554f,.706f,.083f,.053f},{.757f,.518f,.150f,.058f},{.056f,.882f,.083f,.056f}};
+// Bascule des bandes : libellés LF/LMF/HMF/HF de la façade A et bandeaux colorés de la façade C.
+constexpr Area bandA[4]{{.09f,.31f,.07f,.06f},{.09f,.40f,.07f,.06f},{.09f,.54f,.07f,.06f},{.09f,.67f,.07f,.06f}};
+constexpr Area bandC[4]{{.056f,.632f,.196f,.040f},{.287f,.632f,.196f,.040f},{.518f,.632f,.196f,.040f},{.749f,.632f,.196f,.040f}};
+// Plaques de modèle de la façade C : 4000, 1073, 550, 32C.
+constexpr Area plates[4]{{.100f,.148f,.185f,.099f},{.308f,.148f,.185f,.099f},{.519f,.148f,.185f,.099f},{.731f,.148f,.185f,.099f}};
+constexpr int plateModel[4]{0,2,4,6};
+constexpr Area modelA{.820f,.054f,.122f,.048f},modelC{.049f,.374f,.108f,.049f};
+
+template<class P> void curvePaint(Graphics& g,Rectangle<float> rect,const P& p,Colour ink){
+ g.setColour(Colour(0xff0c1013));g.fillRoundedRectangle(rect,4);
+ const auto display=rect.reduced(rect.getWidth()*.02f,rect.getHeight()*.05f).withTrimmedLeft(rect.getWidth()*.07f).withTrimmedBottom(rect.getHeight()*.09f);
+ const auto map=[&](float f){return display.getX()+display.getWidth()*std::log(f/20)/std::log(1000.0f);};
+ g.setColour(Colour(0xff263236));
+ for(float f:{20,50,100,200,500,1000,2000,5000,10000,20000})
+  g.drawVerticalLine(static_cast<int>(map(f)),display.getY(),display.getBottom());
+ for(int i=0;i<7;++i)g.drawHorizontalLine(static_cast<int>(display.getY()+i*display.getHeight()/6),display.getX(),display.getRight());
+ const float fs=std::max(12.0f,rect.getHeight()*.055f);
+ for(int db:{-15,-10,-5,0,5,10,15}){
+  const float y=display.getCentreY()-db*display.getHeight()/36;
+  text(g,(db>0?"+":"")+juce::String(db),Rectangle<float>(rect.getX()+2,y-fs*.6f,display.getX()-rect.getX()-6,fs*1.2f),fs,Colour(0xffd8dee2));
  }
- if(skin==1){
-  const auto meter=area(art,{.776f,.118f,.149f,.389f});
-  g.setColour(Colour(0xff191310));g.fillRoundedRectangle(meter,4);
-  const float peak=std::max(levels[0],levels[1]);
-  for(int i=0;i<16;++i){
-   const auto y=meter.getBottom()-(i+1)*meter.getHeight()/16;
-   g.setColour(i<16*peak?ink:ink.withAlpha(.12f));g.fillRect(meter.getX()+4,y,meter.getWidth()-8,meter.getHeight()/16-2);
-  }
+ for(float hz:{20,50,100,200,500,1000,2000,5000,10000,20000}){
+  const auto label=hz<1000?juce::String(int(hz)):juce::String(int(hz/1000))+"k";
+  text(g,label,Rectangle<float>(map(hz)-fs*1.3f,display.getBottom()+2,fs*2.6f,fs*1.2f),fs,Colour(0xffd8dee2));
  }
- if(skin!=1){
-  const auto indicator=area(art,skin==0?Area{.534f,.868f,.305f,.079f}:Area{.371f,.877f,.370f,.087f});
-  g.setColour(Colour(0xff171818));g.fillRoundedRectangle(indicator,4);
-  for(int ch=0;ch<2;++ch)for(int bar=0;bar<18;++bar){
-   const float w=indicator.getWidth()/18;
-   g.setColour(bar<18*levels[ch]?ink:ink.withAlpha(.11f));
-   g.fillRect(indicator.getX()+w*bar,indicator.getY()+ch*indicator.getHeight()*.49f+3,w-1.6f,indicator.getHeight()*.40f-2);
-  }
+ const auto bank=device::curve(p,48000);
+ const auto dbAt=[&](float frequency){
+  const auto z=std::polar(1.0f,-2*pi*frequency/48000);float db=0;
+  for(const auto& c:bank)db+=20*std::log10(std::max(.000001f,std::abs((c.b0+c.b1*z+c.b2*z*z)/(1.0f+c.a1*z+c.a2*z*z))));
+  return std::clamp(db,-18.0f,18.0f);
+ };
+ juce::Path graph,fill;
+ for(int j=0;j<=190;++j){
+  const float x=j/190.0f,y=display.getCentreY()-dbAt(20*std::pow(1000.0f,x))*display.getHeight()/36;
+  const float px=display.getX()+x*display.getWidth();
+  if(j==0){graph.startNewSubPath(px,y);fill.startNewSubPath(px,display.getCentreY());}
+  graph.lineTo(px,y);fill.lineTo(px,y);
  }
- for(int band=0;band<4;++band){
-  const auto toggle=area(art,{.14f+band*.16f,.943f,.139f,.045f});
-  const bool active=static_cast<int>(p[17])&(1<<band);
-  g.setColour(Colour(0xff221c17));g.fillRoundedRectangle(toggle,3);
-  g.setColour(ink.withAlpha(active?.8f:.25f));g.drawRoundedRectangle(toggle,3,1);
-  text(g,std::array{"LF","LMF","HMF","HF"}[band],toggle,11,active?ink:ink.withAlpha(.45f));
+ fill.lineTo(display.getRight(),display.getCentreY());fill.closeSubPath();
+ g.setColour(ink.withAlpha(.16f));g.fillPath(fill);
+ g.setColour(Colour(0xfff3efc8));g.strokePath(graph,juce::PathStrokeType(2.2f));
+ // Points des quatre bandes, aux couleurs de la maquette.
+ const std::array<Colour,4> dots{Colour(0xff3b8fe0),Colour(0xff43b54a),Colour(0xffe0393b),Colour(0xffe8c43a)};
+ for(int b=0;b<4;++b){
+  if(!(static_cast<int>(p[17])&(1<<b)))continue;
+  const float f=std::clamp(p[4+3*b],20.0f,20000.0f);
+  const juce::Point<float> c(map(f),display.getCentreY()-dbAt(f)*display.getHeight()/36);
+  const float r=std::max(4.0f,rect.getHeight()*.022f);
+  g.setColour(dots[b]);g.fillEllipse(c.x-r,c.y-r,2*r,2*r);g.setColour(Colour(0xffffffff).withAlpha(.8f));g.drawEllipse(c.x-r,c.y-r,2*r,2*r,1.2f);
  }
 }
-template<class P,class Set> void click(juce::Point<float> pt,int,const P& p,Set set){
- if(pt.x>=.14f&&pt.x<.78f&&pt.y>.943f&&pt.y<.988f){
-  const int band=static_cast<int>((pt.x-.14f)/.16f);
-  set(17,static_cast<float>(static_cast<int>(p[17])^(1<<band)));
+
+template<class P> void paint(Graphics& g,Rectangle<float> art,int skin,const P& p,const std::array<float,3>& levels,int,Colour ink) {
+ if(skin!=1)curvePaint(g,area(art,charts[skin]),p,ink);
+ // Vumètres : vert → jaune → orange, comme la maquette.
+ const auto meter=area(art,meters[skin]);
+ const auto shade=[](float t){return t<.6f?Colour(0xff5bd55a):t<.8f?Colour(0xffe8d84a):Colour(0xffffa23a);};
+ if(skin==1){
+  // Barre verticale : on éteint seulement les segments au-dessus du niveau.
+  const auto inner=meter.reduced(meter.getWidth()*.20f,meter.getHeight()*.12f).withTrimmedLeft(meter.getWidth()*.42f);
+  const float peak=std::max(levels[0],levels[1]);
+  for(int i=0;i<13;++i){
+   const auto y=inner.getBottom()-(i+1)*inner.getHeight()/13;
+   if(i>=13*peak){g.setColour(Colour(0xcc120d08));g.fillRect(inner.getX(),y,inner.getWidth(),inner.getHeight()/13);}
+  }
+ }else{
+  const auto inner=meter.reduced(meter.getWidth()*.05f,meter.getHeight()*.16f).withTrimmedLeft(meter.getWidth()*.08f);
+  g.setColour(Colour(0xff0d0f10));g.fillRect(inner);
+  for(int ch=0;ch<2;++ch)for(int bar=0;bar<26;++bar){
+   const float w=inner.getWidth()/26,t=bar/26.0f;
+   g.setColour(bar<26*levels[ch]?shade(t):shade(t).withAlpha(.13f));
+   g.fillRect(inner.getX()+w*bar,inner.getY()+ch*inner.getHeight()*.52f,w-2,inner.getHeight()*.40f);
+  }
  }
+ // EQ IN : éteint quand le plugin est contourné.
+ if(g_rlBypassed){const auto r=area(art,eqIn[skin]);g.setColour(Colour(0xc8141210));g.fillRoundedRectangle(r,5);
+  text(g,"EQ IN",r,std::max(12.0f,r.getHeight()*.42f),Colour(0xff8a8172));}
+ // Bandes coupées : voile sur les libellés.
+ for(int b=0;b<4;++b){
+  if(static_cast<int>(p[17])&(1<<b))continue;
+  if(skin==0){g.setColour(Colour(0xb0141414));g.fillRect(area(art,bandA[b]));}
+  if(skin==2){g.setColour(Colour(0xa0302c28));g.fillRoundedRectangle(area(art,bandC[b]),4);}
+ }
+ // Modèle choisi.
+ const int model=static_cast<int>(p[0]);
+ if(skin==0){const auto r=area(art,modelA);g.setColour(Colour(0xff17130f));g.fillRoundedRectangle(r.reduced(4),5);
+  text(g,juce::String(device::models[static_cast<size_t>(model)])+juce::String::fromUTF8(" ▾"),r,std::max(12.0f,r.getHeight()*.42f),ink);}
+ if(skin==2){
+  const auto r=area(art,modelC);g.setColour(Colour(0xff15120f));g.fillRoundedRectangle(r.reduced(3),5);
+  text(g,juce::String(device::models[static_cast<size_t>(model)])+juce::String::fromUTF8(" ▾"),r,std::max(12.0f,r.getHeight()*.42f),ink);
+  for(int i=0;i<4;++i)if(plateModel[i]!=model){g.setColour(Colour(0x7a000000));g.fillRoundedRectangle(area(art,plates[i]).reduced(6),5);}
+  const auto out=area(art,{.769f,.888f,.081f,.045f});g.setColour(Colour(0xff0d1512));g.fillRoundedRectangle(out,4);
+  text(g,(p[15]>0?"+":"")+juce::String(p[15],1)+" dB",out,std::max(12.0f,out.getHeight()*.5f),Colour(0xffd6f2e6));
+ }
+}
+template<class P,class Set> void click(juce::Point<float> pt,int skin,const P& p,Set set){
+ if(inside(pt,eqIn[skin])){set(-1,0);return;}
+ const int enabled=static_cast<int>(p[17]);
+ for(int b=0;b<4;++b){
+  if((skin==0&&inside(pt,bandA[b]))||(skin==2&&inside(pt,bandC[b]))){set(17,static_cast<float>(enabled^(1<<b)));return;}
+ }
+ if((skin==0&&inside(pt,modelA))||(skin==2&&inside(pt,modelC))){set(0,static_cast<float>((static_cast<int>(p[0])+1)%9));return;}
+ if(skin==2)for(int i=0;i<4;++i)if(inside(pt,plates[i])){set(0,static_cast<float>(plateModel[i]));return;}
 }
 template<class Set> void drag(juce::Point<float>,int,Set){}
 }
