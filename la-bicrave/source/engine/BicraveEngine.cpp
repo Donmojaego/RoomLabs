@@ -35,7 +35,7 @@ Geometry geometryFromCorners (const float x[4], const float y[4])
     const float cy = 0.25f * (y[0] + y[1] + y[2] + y[3]);                               // 0 haut, 1 bas
     Geometry g;
     g.size = std::clamp (std::sqrt (area), 0.05f, 1.f);
-    g.decaySec = std::clamp (0.4f + 3.6f * g.size * std::pow (aspect, 0.6f), 0.3f, 10.f);
+    g.decaySec = std::clamp (0.3f + 2.6f * g.size * std::pow (aspect, 0.6f), 0.3f, 5.f);
     g.diffusion = std::clamp (0.45f + 0.5f * asym, 0.f, 0.95f);
     g.damping = std::clamp (cy, 0.05f, 0.95f);                                          // centre bas = plus sombre
     return g;
@@ -107,7 +107,7 @@ void Engine::startVoice (int note, float vel)
     Voice& v = *best;
     const bool stolen = v.active;
     v.active = true; v.releasing = false; v.note = note; v.vel = vel; v.age = ++ageCounter; v.stage = 0;
-    if (! stolen) { v.env = 0; v.svIc1 = v.svIc2 = v.svIc1R = v.svIc2R = 0; v.brLp = v.brBp = 0; }
+    if (! stolen) { v.env = 0; v.svIc1 = v.svIc2 = v.svIc1R = v.svIc2R = v.svIc3 = v.svIc4 = v.svIc3R = v.svIc4R = 0; v.brLp = v.brBp = 0; }
     v.rng = 0x9E3779B9u ^ (uint32_t) (note * 2654435761u) ^ ageCounter;
     v.freq = (float) (440.0 * std::pow (2.0, (note - 69 + cur.tune) / 12.0));
     for (int o = 0; o < kOsc; ++o) v.ph[o] = cur.osc[o].phase;
@@ -132,9 +132,9 @@ float Engine::renderVoice (Voice& v, float& outR)
     switch (v.stage)
     {
         case 0: v.env += dt1 / a * 1.2f; if (v.env >= 1) { v.env = 1; v.stage = 1; } break;
-        case 1: v.env += (cur.sustain - v.env) * (1 - std::exp (-dt1 / (d * 0.3f))); if (std::fabs (v.env - cur.sustain) < 1e-4f) v.stage = 2; break;
-        case 2: v.env = cur.sustain; break;
-        default: v.env *= std::exp (-dt1 / (r * 0.3f)); if (v.env < 1e-5f) { v.active = false; outR = 0; return 0; }
+        case 1: v.env += (cur.sustain - v.env) * (1 - std::exp (-dt1 * 6.9f / d)); if (std::fabs (v.env - cur.sustain) < 1e-4f) v.stage = 2; break;
+        case 2: v.env = cur.sustain; if (cur.sustain < 1e-3f) { v.active = false; outR = 0; return 0; } break;
+        default: v.env *= std::exp (-dt1 * 6.9f / r); if (v.env < 1e-3f) { v.active = false; outR = 0; return 0; }   // −60 dB : la note s'arrête
     }
     float l = 0, rr = 0;
     v.modPh += (float) (0.31 / sr); if (v.modPh >= 1) v.modPh -= 1;
@@ -142,7 +142,8 @@ float Engine::renderVoice (Voice& v, float& outR)
     {
         const auto& op = cur.osc[o];
         if (op.level <= 0.0001f) continue;
-        const double f = v.freq * std::pow (2.0, op.oct + op.detune / 1200.0), dt = std::min (0.45, f / sr);
+        const double drift = 1.0 + 0.0009 * std::sin (2 * PI * (v.modPh * (1.7 + o * 0.37) + o * 0.21));
+        const double f = v.freq * drift * std::pow (2.0, op.oct + op.detune / 1200.0), dt = std::min (0.45, f / sr);
         double& ph = v.ph[o]; ph += dt; if (ph >= 1) ph -= 1;
         float s;
         switch (o)
@@ -163,7 +164,7 @@ float Engine::renderVoice (Voice& v, float& outR)
     if (cur.pluck > 0.0001f)
     {
         const float y = v.ks[(size_t) v.ksPos], nxt = v.ks[(size_t) ((v.ksPos + 1) % v.ksLen)];
-        const float fb = 0.5f * (y + nxt) * (0.990f + 0.009f * std::min (1.f, cur.decay / 4.f));
+        const float fb = 0.5f * (y + nxt) * (0.985f + 0.010f * std::min (1.f, cur.decay / 4.f));
         v.ks[(size_t) v.ksPos] = fb; v.ksPos = (v.ksPos + 1) % v.ksLen;
         l += y * 0.9f; rr += y * 0.9f;
     }
@@ -178,11 +179,12 @@ float Engine::renderVoice (Voice& v, float& outR)
         l += bp * cur.breath * 0.6f; rr += bp * cur.breath * 0.6f;
     }
     // filtre SVF passe-bas (TPT), coupure modulée par l'enveloppe
-    const float fc = std::clamp (cutSm * std::pow (2.f, cur.envAmt * v.env * 5.f), 20.f, (float) (sr * 0.45));
-    const float g = std::tan ((float) PI * fc / (float) sr), k = 2.f - 1.9f * std::clamp (cur.reso, 0.f, 1.f);
+    const float fc = std::clamp (cutSm * std::pow (2.f, cur.envAmt * v.env * 3.f), 20.f, std::min (9000.f, (float) (sr * 0.45)));
+    const float g = std::tan ((float) PI * fc / (float) sr), k = 2.f - 1.4f * std::clamp (cur.reso, 0.f, 1.f);
     const float a1 = 1 / (1 + g * (g + k)), a2 = g * a1, a3 = g * a2;
     auto svf = [&] (float x, float& ic1, float& ic2) { const float v3 = x - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v2; };
     l = svf (l, v.svIc1, v.svIc2); rr = svf (rr, v.svIc1R, v.svIc2R);
+    l = svf (l, v.svIc3, v.svIc4); rr = svf (rr, v.svIc3R, v.svIc4R);   // 2e étage : 24 dB/oct, moins agressif
     const float amp = v.env * (0.35f + 0.65f * v.vel) * 0.28f;
     outR = rr * amp;
     return l * amp;

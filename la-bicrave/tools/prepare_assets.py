@@ -21,8 +21,9 @@ def detour(path, size, out, tol=22):
 
 for k, f in FAM:
     bg = Image.open(SRC / "01_Fonds" / (f + ".png")).convert("RGB")
-    bg = bg.crop((0, 110, 1400, 1160)).resize((1280, 960), Image.LANCZOS)
-    bg.save(D / f"bc_bg_{k}.jpg", "JPEG", quality=82, optimize=True, progressive=True)
+    # pleine résolution de la source (1400 × 1050), légère accentuation, JPEG haute qualité (plus de flou ni de pixels)
+    bg = bg.crop((0, 110, 1400, 1160)).filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
+    bg.save(D / f"bc_bg_{k}.jpg", "JPEG", quality=93, optimize=True, progressive=True, subsampling=0)
     detour(SRC / "06_Commandes_Par_Skin" / f / "01_Grand_Potard.png", 220, f"bc_knob_{k}.webp")
     detour(SRC / "06_Commandes_Par_Skin" / f / "02_Petit_Potard.png", 160, f"bc_knobs_{k}.webp")
     detour(SRC / "06_Commandes_Par_Skin" / f / "03_Bouton_Off.png", 160, f"bc_off_{k}.webp")

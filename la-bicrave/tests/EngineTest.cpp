@@ -73,6 +73,17 @@ int main (int argc, char** argv)
         rmss.push_back (db (r.loud)); crest.push_back (db (r.peak) - db (r.loud));
     }
     ok (allOk, std::to_string (kNumPresets) + " presets : crête ≤ −1 dBFS, aucun NaN, DC ≤ −60 dBFS, son présent" + (allOk ? "" : " — à revoir :" + worst));
+    {   // 1b) queues : 2,5 s après la dernière note relâchée (≈ 4,15 s), le son est retombé sous −45 dB de sa crête
+        bool tails = true; std::string slow; double worstDb = -240;
+        for (int i = 0; i < kNumPresets; ++i)
+        {
+            const auto r = play (toParams (kPresets[i]), 256, SR, true);
+            double tail = 0; for (size_t k = (size_t) (SR * 6.65); k < r.L.size(); ++k) tail = std::max (tail, (double) std::max (std::fabs (r.L[k]), std::fabs (r.R[k])));
+            const double rel = db (tail) - db (r.peak); worstDb = std::max (worstDb, rel);
+            if (rel > -45) { tails = false; slow += std::string (" ") + kPresets[i].name + " (" + f1 (rel) + " dB)"; }
+        }
+        ok (tails, "queues courtes : 2,5 s après le relâchement, tous les presets sont sous −45 dB de leur crête (pire : " + f1 (worstDb) + " dB)" + (tails ? "" : " — trop longs :" + slow));
+    }
     double mean = 0; for (double v : rmss) mean += v; mean /= (double) rmss.size();
     // exception consignée : sons très percussifs (crête > 14 dB au-dessus du volume perçu, et catégorie Percussions « air bouca » plus courte que la fenêtre de 100 ms) jugés à la crête, pas au volume moyen
     double dev = 0; int out = 0; std::string outs;

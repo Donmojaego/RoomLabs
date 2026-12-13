@@ -11,6 +11,17 @@ def P(fam, cat, name, osc=None, pluck=0, breath=0, adsr=(0.005, 0.3, 0.8, 0.3), 
       arp=None, delay=None, reverb=None, stutter=None):
     o = [[0, 0, 0, 0] for _ in range(5)]
     for i, v in (osc or {}).items(): o[i] = list(v) + [0] * (4 - len(v))
+    # Réglage 12/2026 : sons plus courts, moins aigus, effets plus discrets (retour de Ghislain)
+    for v in o:
+        if v[1] >= 2: v[0] *= .35
+        elif v[1] >= 1: v[0] *= .5
+    at, dc, su, rl = adsr
+    rl = min(rl, 1.6 if cat in ("Pad", "Nappe", "Texture") else 1.0)
+    if su <= .05: dc = min(dc, 1.8)
+    adsr = (at, dc, su, rl); cut = min(cut, 5000); reso = min(reso, .45)
+    if delay: delay = (delay[0], min(delay[1], .38), min(delay[2], .18))
+    if reverb: reverb = (min(reverb[0], .55), min(reverb[1], .35))
+    if arp: pass
     return dict(fam=fam, cat=cat, name=name, osc=o, pluck=pluck, breath=breath, adsr=adsr, cut=cut, reso=reso, env=env, drive=drive,
                 arp=arp, delay=delay, reverb=reverb, stutter=stutter)
 

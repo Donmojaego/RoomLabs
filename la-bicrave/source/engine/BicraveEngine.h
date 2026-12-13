@@ -56,7 +56,7 @@ private:
     struct Voice
     {
         bool active = false, releasing = false; int note = -1; float vel = 0, freq = 0;
-        double ph[kOsc] {}; float env = 0, envStage = 0; int stage = 0; float svIc1 = 0, svIc2 = 0, svIc1R = 0, svIc2R = 0;
+        double ph[kOsc] {}; float env = 0, envStage = 0; int stage = 0; float svIc1 = 0, svIc2 = 0, svIc1R = 0, svIc2R = 0, svIc3 = 0, svIc4 = 0, svIc3R = 0, svIc4R = 0;
         float steal = 1, stealTarget = 1; uint32_t age = 0; uint32_t rng = 1;
         std::vector<float> ks; int ksLen = 1, ksPos = 0; float ksLast = 0; float brLp = 0, brBp = 0, modPh = 0;
     };
