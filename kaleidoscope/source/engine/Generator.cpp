@@ -518,7 +518,7 @@ double Profile::score (const Features& f) const
 }
 std::string Profile::toString() const
 {
-    std::ostringstream o; o << nPos << ' ' << nNeg; for (auto v : pos) o << ' ' << v; for (auto v : neg) o << ' ' << v; return o.str();
+    std::ostringstream o; o.precision (17); o << nPos << ' ' << nNeg; for (auto v : pos) o << ' ' << v; for (auto v : neg) o << ' ' << v; return o.str();
 }
 bool Profile::fromString (const std::string& s)
 {
