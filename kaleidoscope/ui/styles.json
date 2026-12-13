@@ -659,6 +659,61 @@
    ],
    "energy": 0.9,
    "palette": 39
+  },
+  {
+   "id": "blues",
+   "name": "Blues",
+   "family": 6,
+   "tempo": [
+    70,
+    120
+   ],
+   "energy": 0.55,
+   "palette": 27
+  },
+  {
+   "id": "edm",
+   "name": "EDM",
+   "family": 5,
+   "tempo": [
+    124,
+    130
+   ],
+   "energy": 0.9,
+   "palette": 21
+  },
+  {
+   "id": "highlife",
+   "name": "Highlife",
+   "family": 2,
+   "tempo": [
+    110,
+    130
+   ],
+   "energy": 0.7,
+   "palette": 12
+  },
+  {
+   "id": "ndombolo",
+   "name": "Ndombolo",
+   "family": 2,
+   "tempo": [
+    130,
+    150
+   ],
+   "energy": 0.95,
+   "palette": 12
+  },
+  {
+   "id": "citypop",
+   "name": "City pop",
+   "family": 6,
+   "tempo": [
+    95,
+    120
+   ],
+   "energy": 0.6,
+   "palette": 28
   }
  ],
  "moods": [

@@ -19,7 +19,10 @@ struct StyleDef
 {
     const char* id; int family, tmin, tmax; int scales[6]; int nProgs; int progs[8][4]; int rhythm, accomp;
     float density, swing, triplet; int reg; float leap, rest, legato, ext, repeat, orn; int cpb; float energy; int palette;
+    int hFirst, hCount, hMinor;   // suites d'accords du style (tools/harmony.py)
 };
+struct HChord { int root, bass, beats, n; int iv[6]; };
+struct HProg { int first, count, minor; };
 namespace data
 {
 #include "../gen/Styles.inc"
@@ -48,6 +51,8 @@ struct Pattern
     uint64_t seed = 0;
     int style = 0, mood = 0, root = 0, scale = 0; Mode mode = Mode::Solo;
     std::vector<int> chordRoots;          // degré (0..n-1) de chaque accord
+    struct Chord { double start = 0, len = 0; int root = 0, bass = 0; std::vector<int> iv; };   // accords réels (demi-tons sur la tonique)
+    std::vector<Chord> chords;
     int chordsPerBar = 1;
     Features feat; std::vector<uint32_t> print;
     bool valid() const { return ! notes.empty(); }

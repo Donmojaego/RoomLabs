@@ -100,7 +100,7 @@ inline const std::vector<Def>& generator()
         { "humanize", "Humain", K::Float, 0, 1, 0.3f, 1, "" },
         { "gate", "Longueur notes", K::Float, 0.2f, 1.5f, 1, 1, "" },
         { "play", "Lecture", K::Bool, 0, 1, 0, 1, "" },
-        { "follow", "Suivre l'hôte", K::Bool, 0, 1, 1, 1, "" },
+        { "follow", "Synchro DAW", K::Bool, 0, 1, 0, 1, "" },
         { "tempo", "Tempo libre", K::Float, 50, 200, 110, 1, "BPM" },
         { "evolve", "Infini", K::Choice, 0, 4, 0, 1, "", { "Arrêt", "Chaque boucle", "Toutes les 2", "Toutes les 4", "Toutes les 8" } },
         { "midiOut", "Sortie MIDI", K::Bool, 0, 1, 1, 1, "" },

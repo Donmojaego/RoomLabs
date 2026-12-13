@@ -140,6 +140,12 @@ STYLES = [
     ("hindoue", S("Musique hindoue", W, (80, 120), ["bhairav", "kafi", "phrygdom"], [[1, 1, 1, 1], [1, 2, 1, 7], [1, 4, 1, 5]], "tresillo", "pad", .6, .05, .2, 1, .2, .25, .55, .15, .6, .5, 1, .6, 37)),
     ("world", S("World", W, (90, 120), ["dorian", "majpenta", "mixolydian", "phrygdom"], AFRO + CARIB, "afro", "picking", .55, .05, .1, 1, .3, .25, .5, .3, .6, .25, 1, .6, 38)),
     ("guerre", S("Musique de guerre", W, (80, 110), ["harmonic", "minor", "phrygian"], [[1, 6, 7, 1], [1, 1, 6, 5], [1, 7, 6, 5]], "rock", "pulse8", .6, 0, .2, -1, .3, .25, .45, .25, .65, .15, 1, .9, 39)),
+    # nouveaux styles (12/2026) — ajoutés à la fin pour garder les numéros des styles existants
+    ("blues", S("Blues", P, (70, 120), ["blues", "minpenta", "mixolydian", "majblues"], MAJ, "garage", "comp", .5, .3, .3, 0, .3, .3, .5, .5, .6, .3, 1, .55, 27)),
+    ("edm", S("EDM", E, (124, 130), ["minor", "major", "dorian"], MIN + MAJ, "fourfloor", "pump", .6, 0, 0, 1, .3, .25, .4, .3, .7, .1, 1, .9, 21)),
+    ("highlife", S("Highlife", A, (110, 130), ["major", "majpenta", "mixolydian"], AFRO, "afro", "picking", .65, .08, .05, 2, .3, .25, .45, .35, .6, .2, 1, .7, 12)),
+    ("ndombolo", S("Ndombolo", A, (130, 150), ["major", "majpenta", "mixolydian"], [[1, 4, 5, 4]], "sebene", "picking", .8, 0, .05, 3, .3, .15, .3, .3, .7, .25, 1, .95, 12)),
+    ("citypop", S("City pop", P, (95, 120), ["major", "lydian", "dorian"], JAZZ + RNB, "straight8", "comp", .55, .05, .05, 1, .3, .3, .5, .8, .55, .2, 1, .6, 28)),
 ]
 def main():
     root = pathlib.Path(__file__).resolve().parent.parent
@@ -159,13 +165,29 @@ def main():
         sc = [sid[x] for x in m[2]] + [-1] * (5 - len(m[2]))
         L.append('  { "%s", { %s }, %.2ff, %d, %.2ff, %.2ff, %.2ff, %.2ff },' % (m[0], ", ".join(map(str, sc)), m[3], m[4], m[5], m[6], m[7], m[8]))
     L.append("};\nstatic const int kNumMoods = %d;" % len(MOODS))
+    import harmony
+    HT = harmony.table(); hp = []; hc = []; first = {}
+    for k, _s in STYLES:
+        mode, progs = HT.get(k, ("maj", []))
+        first[k] = (len(hp), len(progs), 1 if mode == "min" else 0)
+        for pm, pr in progs:
+            hp.append((len(hc), len(pr), 1 if pm == "min" else 0))
+            hc.extend(pr)
+    L.append("// suites d'accords par style (tools/harmony.py) : fondamentale (demi-tons sur la tonique), basse, temps, intervalles")
+    L.append("static const HChord kHChords[] = {")
+    for hroot, iv, beats, bass in hc:
+        ivs = list(iv)[:6]; L.append("  { %d, %d, %d, %d, { %s } }," % (hroot, bass, beats, len(ivs), ", ".join(map(str, ivs + [0] * (6 - len(ivs))))))
+    L.append("};")
+    L.append("static const HProg kHProgs[] = {")
+    for a, n, b in hp: L.append("  { %d, %d, %d }," % (a, n, b))   # premier accord, nombre, mineur
+    L.append("};")
     L.append("static const StyleDef kStyles[] = {")
     for k, s in STYLES:
         sc = [sid[x] for x in s["scales"]][:6]; sc += [-1] * (6 - len(sc))
         pr = s["progs"][:8]; prs = ", ".join("{ %s }" % ", ".join(map(str, p)) for p in pr) + "".join(", { 0, 0, 0, 0 }" for _ in range(8 - len(pr)))
-        L.append('  { "%s", %d, %d, %d, { %s }, %d, { %s }, %d, %d, %.2ff, %.2ff, %.2ff, %d, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %d, %.2ff, %d },' % (
+        L.append('  { "%s", %d, %d, %d, { %s }, %d, { %s }, %d, %d, %.2ff, %.2ff, %.2ff, %d, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %.2ff, %d, %.2ff, %d, %d, %d, %d },' % (
             k, fams.index(s["family"]), s["tmin"], s["tmax"], ", ".join(map(str, sc)), len(pr), prs, rid[s["rhythm"]], ACCOMP.index(s["accomp"]),
-            s["density"], s["swing"], s["triplet"], s["reg"], s["leap"], s["rest"], s["legato"], s["ext"], s["repeat"], s["orn"], s["cpb"], s["energy"], s["palette"]))
+            s["density"], s["swing"], s["triplet"], s["reg"], s["leap"], s["rest"], s["legato"], s["ext"], s["repeat"], s["orn"], s["cpb"], s["energy"], s["palette"], *first[k]))
     L.append("};\nstatic const int kNumStyles = %d;" % len(STYLES))
     (root / "source" / "gen").mkdir(parents=True, exist_ok=True)
     (root / "source" / "gen" / "Styles.inc").write_text("\n".join(L) + "\n", encoding="utf-8")

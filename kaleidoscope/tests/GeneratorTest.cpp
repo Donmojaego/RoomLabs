@@ -1,5 +1,6 @@
 // Kaleidoscope — test du générateur (sans JUCE)
 //   g++ -O2 -std=c++20 -Isource tests/GeneratorTest.cpp source/engine/Generator.cpp -o gen-test && ./gen-test [RAPPORT.md]
+// note juste : dans la gamme, ou note de l'accord réel du style (accords empruntés, dominantes secondaires…)
 #include "engine/Generator.h"
 #include <algorithm>
 #include <chrono>
@@ -8,6 +9,21 @@
 #include <string>
 
 using namespace kal;
+
+static bool okNote (const kal::Pattern& p, int pitch)
+{
+    if (kal::inScale (kal::Generator::scaleDef (p.scale), p.root, pitch)) return true;
+    return false;
+}
+static bool okNoteAt (const kal::Pattern& p, const kal::Note& n)
+{
+    if (okNote (p, n.pitch)) return true;
+    const kal::Pattern::Chord* cc = nullptr;
+    for (auto& c : p.chords) if (c.start <= n.start + 1e-6) cc = &c;
+    if (! cc) return false;
+    for (int iv : cc->iv) if (((n.pitch - p.root - cc->root - iv) % 12 + 12) % 12 == 0) return true;
+    return ((n.pitch - p.root - cc->root - cc->bass) % 12 + 12) % 12 == 0;
+}
 int main (int argc, char** argv)
 {
     std::string rep = "# Kaleidoscope — rapport des tests du générateur\n\n"; int failures = 0; char buf[500];
@@ -24,7 +40,7 @@ int main (int argc, char** argv)
                 Pattern p = g.generate (r); g.remember (p); ++total;
                 if (p.notes.empty()) { ++empty; continue; }
                 const auto& S = Generator::scaleDef (p.scale);
-                for (auto& n : p.notes) outScale += ! inScale (S, p.root, n.pitch);
+                for (auto& n : p.notes) outScale += ! okNoteAt (p, n); (void) S;
                 if (m == 0) { for (size_t i = 0; i + 1 < p.notes.size(); ++i) overlaps += p.notes[i].start + p.notes[i].len > p.notes[i + 1].start + 1e-6; }
                 else { int chordsFound = 0; for (size_t i = 0; i + 2 < p.notes.size(); ++i) chordsFound += std::abs (p.notes[i].start - p.notes[i + 2].start) < 1.0; accompNoChord += chordsFound == 0; }
             }
@@ -89,7 +105,7 @@ int main (int argc, char** argv)
             double d = 0; for (int i = 0; i < Features::N; ++i) d += std::abs (f[a][i] - f[b][i]);
             minDiff = std::min (minDiff, d); sameScale += 0;
         }
-        for (auto& p : ps) { const auto& S = Generator::scaleDef (p.scale); for (auto& n : p.notes) sameScale += ! inScale (S, 9, n.pitch); }
+        for (auto& p : ps) { const auto& S = Generator::scaleDef (p.scale); for (auto& n : p.notes) sameScale += ! okNoteAt (p, n); (void) S; }
         std::snprintf (buf, sizeof buf, "même graine + La mineur + 4 mesures, 3 styles (%s) : densités %.2f / %.2f / %.2f, syncopes %.2f / %.2f / %.2f, silences %.2f / %.2f / %.2f, écart minimal des traits %.2f, %d notes hors gamme",
                        names.c_str(), f[0].density, f[1].density, f[2].density, f[0].sync, f[1].sync, f[2].sync, f[0].rest, f[1].rest, f[2].rest, minDiff, sameScale);
         line (minDiff > 0.15 && sameScale == 0 && ps[0].style == sts[0] && ps[2].style == sts[2], buf);

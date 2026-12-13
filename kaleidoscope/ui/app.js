@@ -283,7 +283,7 @@ function build() {
   const styleMenu = a => openMenu(a, S.families.map((f, fi) => ({ title: f, cols: 3, items: S.styles.map((x, i) => ({ v: i, label: x.name, f: x.family })).filter(x => x.f === fi) })),
     Math.round(P("style")), v => choose("style", v), { width: 640 });
   UI.style = makeSel("menu", "Style", () => (S.styles[Math.round(P("style"))] || {}).name || "—", styleMenu,
-    d => choose("style", (Math.round(P("style")) + d + S.styles.length) % S.styles.length), "59 styles en 9 familles");
+    d => choose("style", (Math.round(P("style")) + d + S.styles.length) % S.styles.length), "64 styles en 9 familles, avec de vraies suites d'accords par style");
   UI.mood = makeSel("menu", "Humeur", () => (S.moods[Math.round(P("mood"))] || {}).name || "—",
     a => openMenu(a, [{ cols: 2, items: S.moods.map((m, i) => ({ v: i, label: m.name })) }], Math.round(P("mood")), v => choose("mood", v), { width: 320 }),
     d => choose("mood", (Math.round(P("mood")) + d + S.moods.length) % S.moods.length), "Humeur");
@@ -352,14 +352,17 @@ function build() {
   watch("smpOn", refreshBank);
 
   // divers
-  UI.play = tb(ICON.play + "Lecture", "Lecture / arrêt (suit le transport de votre logiciel quand il joue)", () => setParam("play", P("play") > .5 ? 0 : 1));
+  UI.play = tb(ICON.play + "Lecture", "Lecture / arrêt dans le plugin (rien ne démarre tout seul)", () => setParam("play", P("play") > .5 ? 0 : 1));
+  UI.sync = tb("Synchro DAW", "Synchro DAW : la boucle joue quand vous lancez la lecture de votre session. Éteint : seulement avec le bouton Lecture.", () => setParam("follow", P("follow") > .5 ? 0 : 1));
+  watch("follow", v => UI.sync.classList.toggle("on", v > .5));
   watch("play", v => { UI.play.classList.toggle("on", v > .5); UI.play.innerHTML = (v > .5 ? ICON.stop + "Arrêt" : ICON.play + "Lecture"); });
   UI.back = tb(ICON.back + "Retour", "Revenir à la proposition précédente", async () => showPattern(await api("previous")));
   UI.evolve = tb("", "Infini : la mélodie évolue toute seule pendant la lecture", () => openMenu(UI.evolve, [{ items: EVOLVE.map((b, i) => ({ v: i, label: b })) }], Math.round(P("evolve")), v => setParam("evolve", v), { width: 240 }));
   watch("evolve", v => { UI.evolve.textContent = EVOLVE[Math.round(v)] || EVOLVE[0]; UI.evolve.classList.toggle("on", v > .5); });
   UI.midi = tb(ICON.midi + "MIDI", "Exporter la mélodie en .mid (Documents/Room Labs/Kaleidoscope/MIDI) — ou glissez le rouleau du hublot", async () => {
     const f = await api("exportMidi"); toast(f ? "Mélodie exportée : " + String(f).split(/[\\/]/).pop() : "Export impossible (aucune mélodie)", 3600); });
-  $("#gMisc").append(UI.play, UI.back, UI.evolve, UI.midi);
+  $("#gMisc").append(UI.play, UI.sync, UI.back, UI.evolve, UI.midi);
+  ["style", "mood", "root", "scale", "bars", "octave", "genMode", "keyMode"].forEach(id => watch(id, () => comps.forEach(c => c.update && c.update())));
 
   UI.layout = makeRound("layout", "Layout", "LAYOUT : Rétro → Labo → Holographique → Télescope. Clic droit : la liste. Rien d'autre ne change.");
   UI.layout.ia.addEventListener("click", () => { const i = LAYOUTS.findIndex(l => l[0] === st.layout); setLayout(LAYOUTS[(i + 1) % LAYOUTS.length][0]); });
@@ -611,7 +614,6 @@ function refreshBank() {
 async function doGenerate(quiet) {
   const g = $("#genBtn"); g.classList.remove("flash"); void g.offsetWidth; g.classList.add("flash");
   showPattern(await api("generate"));
-  if (!quiet && P("play") < .5) setParam("play", 1);
 }
 $("#roll").addEventListener("pointerdown", e => {
   const x0 = e.clientX, y0 = e.clientY;
@@ -647,7 +649,7 @@ function openGear() {
     { title: "Taille de la fenêtre", cols: 3, items: [60, 70, 80, 90, 100, 120].map(v => ({ v: "z" + v, label: v + " %" })) },
     { title: "Animation", items: [["anime", "Animée (fluide)"], ["reduit", "Réduite (ordinateur lent)"], ["statique", "Fixe"]].map(([v, l]) => ({ v: "v" + v, label: l })) },
     { title: "Mouvement du kaléidoscope", items: [["0", "Classique (0.2)"], ["1", "A — Vif : plus rapide, plus net"], ["2", "B — Croquant : à-coups sur les notes"]].map(([v, l]) => ({ v: "m" + v, label: (String(st.prefs.motion ?? 1) === v ? "✓ " : "") + l })) },
-    { title: "Lecture", items: [{ v: "follow", label: (P("follow") > .5 ? "✓ " : "") + "Suivre le transport de l'hôte" }, { v: "midiOut", label: (P("midiOut") > .5 ? "✓ " : "") + "Envoyer les notes en MIDI" }] },
+    { title: "Lecture", items: [{ v: "follow", label: (P("follow") > .5 ? "✓ " : "") + "Synchro DAW (jouer avec la session)" }, { v: "midiOut", label: (P("midiOut") > .5 ? "✓ " : "") + "Envoyer les notes en MIDI" }] },
     { title: "Dossiers", items: [{ v: "fmidi", label: "Mélodies exportées (.mid)" }, { v: "fbanks", label: "Instruments enregistrés" }] },
     { title: "Kaleidoscope " + VERSION, items: [{ v: "edit", label: "Éditer tout le son…" }] },
   ], "z" + z, v => {
@@ -930,6 +932,6 @@ const MOCK_RANGES = { posA: [0, 1, .3, 1], posB: [0, 1, .5, 1], mixB: [0, 1, .4,
   revSize: [0, 1, .6, 1], width: [0, 1.5, .8, 1], tilt: [-1, 1, 0, 1], levelDb: [-30, 24, -6, 1], master: [-36, 12, -4, 1], density: [-1, 1, 0, 1], variation: [0, 1, .5, 1], personal: [0, 1, .5, 1],
   humanize: [0, 1, .3, 1], gate: [.2, 1.5, 1, 1], tempo: [50, 200, 110, 1], octave: [-2, 2, 0, 1] };
 const MOCK_DEFAULTS = { style: 11, mood: 4, genMode: 0, keyMode: 0, root: 9, scale: 0, bars: 2, density: 0, octave: 0, variation: .5, personal: .5, humanize: .3, gate: 1,
-  play: 0, follow: 1, tempo: 110, evolve: 0, midiOut: 1, master: -4 };
+  play: 0, follow: 0, tempo: 110, evolve: 0, midiOut: 1, master: -4 };
 
 boot();

@@ -188,6 +188,7 @@ void KaleidoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
         {
             if (auto bpm = pos->getBpm()) hostBpm = *bpm;
             hostPlaying = pos->getIsPlaying();
+    hostWasPlaying.store (hostPlaying);
             if (auto q = pos->getPpqPosition()) { ppq = *q; ppqOk = true; }
         }
     const bool follow = pFollow->load() > 0.5f;
@@ -214,7 +215,8 @@ void KaleidoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     auto flushOffs = [&] (int at) { for (int i = 0; i < nOffs; ++i) seqPush (at, 0, offs[(size_t) i].pitch, 0); nOffs = 0; };
 
     const Playable* pat = live.load (std::memory_order_acquire);
-    const bool play = pPlay->load() > 0.5f && pat != nullptr && ! pat->notes.empty();
+    // Lecture : bouton Lecture du plugin (manuel), ou session du DAW si « Synchro DAW » est activé
+    const bool play = (pPlay->load() > 0.5f || (follow && hostPlaying)) && pat != nullptr && ! pat->notes.empty();
     if (! play)
     {
         if (wasPlaying) { flushOffs (0); wasPlaying = false; lastLoop = -1; }
@@ -512,7 +514,7 @@ void KaleidoProcessor::timerCallback()
     static const int every[] = { 0, 1, 2, 4, 8 };
     const int ev = every[juce::jlimit (0, 4, (int) std::lround (pEvolve->load()))];
     const int done = loopsDone.load();
-    if (ev > 0 && pPlay->load() > 0.5f)
+    if (ev > 0 && (pPlay->load() > 0.5f || (pFollow->load() > 0.5f && hostWasPlaying.load())))
     {
         if (done - loopsSeen >= ev)
         {
