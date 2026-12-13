@@ -60,7 +60,7 @@ public:
     void setStateInformation(const void* data,int bytes) override {
         if(auto xml=getXmlFromBinary(data,bytes);xml&&xml->hasTagName(state.state.getType())) {
             auto tree=juce::ValueTree::fromXml(*xml);
-            skin.store(juce::jlimit(0,2,static_cast<int>(tree.getProperty("skin",0))));
+            skin.store(juce::jlimit(0,static_cast<int>(device::skinNames.size())-1,static_cast<int>(tree.getProperty("skin",0))));
             state.replaceState(tree);
             auto* param=getBypassParameter();
             param->setValueNotifyingHost(param->getValue());
@@ -158,10 +158,13 @@ public:
 class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
 public:
     explicit Editor(Processor& processor)
-        : AudioProcessorEditor(processor),p(processor),images {
-            juce::ImageCache::getFromMemory(BinaryData::panel_a_png,BinaryData::panel_a_pngSize),
-            juce::ImageCache::getFromMemory(BinaryData::panel_b_png,BinaryData::panel_b_pngSize),
-            juce::ImageCache::getFromMemory(BinaryData::panel_c_png,BinaryData::panel_c_pngSize)} {
+        : AudioProcessorEditor(processor),p(processor) {
+        for(size_t i=0;i<skinCount;++i) { // panel_a.png, panel_b.png… selon le nombre de façades
+            int size=0;
+            const juce::String name=juce::String("panel_")+juce::String::charToString(static_cast<juce::juce_wchar>('a'+i))+"_png";
+            if(const char* data=BinaryData::getNamedResource(name.toRawUTF8(),size))
+                images[i]=juce::ImageCache::getFromMemory(data,size);
+        }
         for(size_t i=0;i<parameterCount;++i) {
             auto& knob=knobs[i];
             const auto param=device::parameters[i];
@@ -182,12 +185,15 @@ public:
             };
             knob.onValueChange=[this]{ repaint(); };
         }
-        for(int i=0;i<3;++i) skinMenu.addItem(juce::String::fromUTF8(device::skinNames[i]),i+1);
+        for(int i=0;i<static_cast<int>(skinCount);++i) skinMenu.addItem(juce::String::fromUTF8(device::skinNames[i]),i+1);
         for(size_t i=0;i<device::presets.size();++i)
             presetMenu.addItem(device::presets[i].name,static_cast<int>(i+1));
         presetMenu.setTextWhenNothingSelected("Presets");
         skinMenu.onChange=[this] {
             p.skin.store(skinMenu.getSelectedId()-1);
+#ifdef RL_SKIN_MODEL
+            if(const int m=device::skinModel[static_cast<size_t>(skinMenu.getSelectedId()-1)];m>=0) p.change(0,static_cast<float>(m));
+#endif
             loadSkin();
         };
         presetMenu.onChange=[this] {
@@ -199,6 +205,11 @@ public:
         addAndMakeVisible(presetMenu);
         addAndMakeVisible(bypass);
         bypassAttachment=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
+        if(p.state.getParameter("analog")!=nullptr) { // Analogique / Neutre (EQ Vintage Labs)
+            analog.setTooltip(juce::String::fromUTF8("Analogique : couleur de la console et souffle très léger. Coupé = neutre."));
+            addAndMakeVisible(analog);
+            analogAttachment=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"analog",analog);
+        }
         addChildComponent(license);
         license.setVisible(RL_LICENSING!=0);
         license.onClick=[this]{p.license.showPanel(*this);};
@@ -219,7 +230,13 @@ public:
     }
 
     void resized() override {
-        const int bar=33, rows=2;
+        size_t shown=0;
+        {
+            std::array<bool,parameterCount> used{};
+            for(const auto& item:device::slots[skin]) if(item.radius>0) used[static_cast<size_t>(item.parameter)]=true;
+            for(size_t i=0;i<parameterCount;++i) if(!used[i]&&device::parameters[i].show) ++shown;
+        }
+        const int bar=33, rows=std::max(2,static_cast<int>((shown+columns-1)/columns));
         const auto content=getLocalBounds().withTrimmedBottom(bar+rows*rowHeight+22);
         const float ratio=device::skinRatio[skin];
         const float w=std::min(static_cast<float>(content.getWidth()),content.getHeight()*ratio);
@@ -245,6 +262,7 @@ public:
         skinMenu.setBounds(7,y,juce::jmin(174,getWidth()/3),25);
         presetMenu.setBounds(skinMenu.getRight()+6,y,juce::jmin(165,getWidth()/3),25);
         bypass.setBounds(getWidth()-79,y,76,25);
+        if(analog.isVisible()) analog.setBounds(bypass.getX()-100,y,96,25);
         license.setBounds(presetMenu.getRight()+5,y,59,25);
     }
     void paint(Graphics& g) override {
@@ -285,7 +303,7 @@ private:
             p.change(i,v);});
     }
     void loadSkin() {
-        skin=juce::jlimit(0,2,p.skin.load());
+        skin=juce::jlimit(0,static_cast<int>(skinCount)-1,p.skin.load());
         skinMenu.setSelectedId(skin+1,juce::dontSendNotification);
         look.accent=Colour(device::accent[skin]);
         look.caps.fill({});
@@ -307,13 +325,16 @@ private:
         repaint();
     }
     Processor& p;
-    std::array<juce::Image,3> images;
+    static constexpr size_t skinCount=device::skinNames.size();
+    std::array<juce::Image,skinCount> images;
     PanelLook look;
     std::array<juce::Slider,parameterCount> knobs;
     std::array<std::unique_ptr<Attachment>,parameterCount> attachments;
     std::array<bool,parameterCount> inPanel {};
     juce::ComboBox skinMenu,presetMenu;
     juce::ToggleButton bypass {"Bypass"};
+    juce::ToggleButton analog {"Analogique"};
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> analogAttachment;
     juce::TextButton license {"Licence"};
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
     Rectangle<float> art;
