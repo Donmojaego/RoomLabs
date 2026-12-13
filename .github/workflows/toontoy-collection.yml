@@ -3,7 +3,7 @@ name: ToonToy Collection
 on:
   push:
     branches: [main]
-    paths: ['toontoy-collection/**', 'common/licensing/**', 'common/brand/**', '.github/workflows/toontoy-collection.yml']
+    paths: ['toontoy-collection/**', 'common/licensing/**', 'common/brand/**']
   workflow_dispatch:
 
 permissions:
@@ -160,3 +160,4 @@ jobs:
             else
               gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "$label $version · compilation $RUN_NUMBER" --notes "$notes" "${assets[@]}"
             fi
+          done
