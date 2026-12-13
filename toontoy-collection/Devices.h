@@ -7,9 +7,9 @@ inline constexpr std::array parameters{
     Parameter{"input","Gain",-12,24,0,0.1f,"dB",false},
     Parameter{"drive","Transformateur",0,6,1,0.01f,"",false},
     Parameter{"mode","MIC / LINE",0,1,0,1,"",false},
-    Parameter{"g0","LF",-16,16,0,0.1f,"dB",false},
-    Parameter{"g1","MF",-16,16,0,0.1f,"dB",false},
-    Parameter{"g3","HF",-16,16,0,0.1f,"dB",false},
+    Parameter{"band_gain_0","LF",-16,16,0,0.1f,"dB",false},
+    Parameter{"band_gain_1","MF",-16,16,0,0.1f,"dB",false},
+    Parameter{"band_gain_3","HF",-16,16,0,0.1f,"dB",false},
     Parameter{"f1","Fréquence MF",120,7200,720,1,"Hz",true},
     Parameter{"highpass","Coupe-bas",0,320,0,1,"Hz",false},
     Parameter{"output","Sortie",-24,12,-2,0.1f,"dB",false},
@@ -20,10 +20,10 @@ inline constexpr auto product=Type::strip;
 inline constexpr std::array parameters{
     Parameter{"highpass","Coupe-bas",0,420,0,1,"Hz",false},
     Parameter{"lowpass","Coupe-haut",1500,22000,22000,1,"Hz",true},
-    Parameter{"g0","Gain B1",-18,18,0,0.1f,"dB",false},
-    Parameter{"g1","Gain B2",-18,18,0,0.1f,"dB",false},
-    Parameter{"g2","Gain B3",-18,18,0,0.1f,"dB",false},
-    Parameter{"g3","Gain B4",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_0","Gain B1",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_1","Gain B2",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_2","Gain B3",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_3","Gain B4",-18,18,0,0.1f,"dB",false},
     Parameter{"eq","EQ IN",0,1,1,1,"",false},
     Parameter{"threshold","Seuil",-60,0,-18,0.1f,"dB",false},
     Parameter{"ratio","Ratio",1,20,3,0.1f,":1",false},
@@ -39,16 +39,16 @@ inline constexpr auto product=Type::console;
 inline constexpr std::array parameters{
     Parameter{"highpass","Coupe-bas",0,420,0,1,"Hz",false},
     Parameter{"lowpass","Coupe-haut",1500,22000,22000,1,"Hz",true},
-    Parameter{"g0","LF",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_0","LF",-18,18,0,0.1f,"dB",false},
     Parameter{"f0","Fréq. B1",20,20000,65,1,"Hz",true},
     Parameter{"q0","Q B1",0.18f,12,1,0.01f,"",true},
-    Parameter{"g1","LMF",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_1","LMF",-18,18,0,0.1f,"dB",false},
     Parameter{"f1","Fréq. B2",20,20000,240,1,"Hz",true},
     Parameter{"q1","Q B2",0.18f,12,1,0.01f,"",true},
-    Parameter{"g2","HMF",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_2","HMF",-18,18,0,0.1f,"dB",false},
     Parameter{"f2","Fréq. B3",20,20000,900,1,"Hz",true},
     Parameter{"q2","Q B3",0.18f,12,1,0.01f,"",true},
-    Parameter{"g3","HF",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_3","HF",-18,18,0,0.1f,"dB",false},
     Parameter{"f3","Fréq. B4",20,20000,2600,1,"Hz",true},
     Parameter{"q3","Q B4",0.18f,12,1,0.01f,"",true},
     Parameter{"eq","EQ IN",0,1,1,1,"",false},
@@ -93,22 +93,22 @@ inline constexpr std::array parameters{
 #if TOON_DEVICE == 6
 inline constexpr auto product=Type::parametric;
 inline constexpr std::array parameters{
-    Parameter{"g0","Gain B1",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_0","Gain B1",-18,18,0,0.1f,"dB",false},
     Parameter{"f0","Fréq. B1",20,20000,65,1,"Hz",true},
     Parameter{"q0","Q B1",0.18f,12,1,0.01f,"",true},
-    Parameter{"g1","Gain B2",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_1","Gain B2",-18,18,0,0.1f,"dB",false},
     Parameter{"f1","Fréq. B2",20,20000,240,1,"Hz",true},
     Parameter{"q1","Q B2",0.18f,12,1,0.01f,"",true},
-    Parameter{"g2","Gain B3",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_2","Gain B3",-18,18,0,0.1f,"dB",false},
     Parameter{"f2","Fréq. B3",20,20000,900,1,"Hz",true},
     Parameter{"q2","Q B3",0.18f,12,1,0.01f,"",true},
-    Parameter{"g3","Gain B4",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_3","Gain B4",-18,18,0,0.1f,"dB",false},
     Parameter{"f3","Fréq. B4",20,20000,2600,1,"Hz",true},
     Parameter{"q3","Q B4",0.18f,12,1,0.01f,"",true},
-    Parameter{"g4","Gain B5",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_4","Gain B5",-18,18,0,0.1f,"dB",false},
     Parameter{"f4","Fréq. B5",20,20000,6200,1,"Hz",true},
     Parameter{"q4","Q B5",0.18f,12,1,0.01f,"",true},
-    Parameter{"g5","Gain B6",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_5","Gain B6",-18,18,0,0.1f,"dB",false},
     Parameter{"f5","Fréq. B6",20,20000,12200,1,"Hz",true},
     Parameter{"q5","Q B6",0.18f,12,1,0.01f,"",true},
     Parameter{"highpass","Coupe-bas",0,420,0,1,"Hz",false},
@@ -143,12 +143,12 @@ inline constexpr std::array parameters{
 #if TOON_DEVICE == 8
 inline constexpr auto product=Type::mastering;
 inline constexpr std::array parameters{
-    Parameter{"g0","Gain B1",-18,18,0,0.1f,"dB",false},
-    Parameter{"g1","Gain B2",-18,18,0,0.1f,"dB",false},
-    Parameter{"g2","Gain B3",-18,18,0,0.1f,"dB",false},
-    Parameter{"g3","Gain B4",-18,18,0,0.1f,"dB",false},
-    Parameter{"g4","Gain B5",-18,18,0,0.1f,"dB",false},
-    Parameter{"g5","Gain B6",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_0","Gain B1",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_1","Gain B2",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_2","Gain B3",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_3","Gain B4",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_4","Gain B5",-18,18,0,0.1f,"dB",false},
+    Parameter{"band_gain_5","Gain B6",-18,18,0,0.1f,"dB",false},
     Parameter{"t0","Seuil B1",-60,0,-18,0.1f,"dB",false},
     Parameter{"r0","Ratio B1",1,12,2,0.1f,":1",false},
     Parameter{"at0","Attaque B1",0.1f,150,12,0.1f,"ms",true},
@@ -210,7 +210,7 @@ inline Controls configure(const Values& values) {
         for(size_t i=0;i<parameters.size();++i)if(id==parameters[i].id)return values[i];
         return fallback;
     };
-    constexpr const char* gains[]{"g0","g1","g2","g3","g4","g5"};
+    constexpr const char* gains[]{"band_gain_0","band_gain_1","band_gain_2","band_gain_3","band_gain_4","band_gain_5"};
     constexpr const char* frequencies[]{"f0","f1","f2","f3","f4","f5"};
     constexpr const char* qs[]{"q0","q1","q2","q3","q4","q5"};
     constexpr const char* amounts[]{"a0","a1","a2","a3","a4","a5"};

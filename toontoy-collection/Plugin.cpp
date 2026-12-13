@@ -31,17 +31,17 @@ int indexOf(std::string_view id) {
 struct Position {const char* id;float x,y,radius;};
 constexpr auto positions(){
     if constexpr(product==Type::preamp)return std::array<Position,5>{
-        Position{"input",.25f,.30f,.106f},{"g3",.76f,.24f,.067f},{"f1",.76f,.445f,.068f},
-        {"g0",.76f,.65f,.068f},{"highpass",.76f,.866f,.068f}};
+        Position{"input",.25f,.30f,.106f},{"band_gain_3",.76f,.24f,.067f},{"f1",.76f,.445f,.068f},
+        {"band_gain_0",.76f,.65f,.068f},{"highpass",.76f,.866f,.068f}};
     else if constexpr(product==Type::strip)return std::array<Position,10>{
         Position{"highpass",.13f,.285f,.044f},{"lowpass",.13f,.474f,.044f},
         {"threshold",.126f,.722f,.043f},{"ratio",.259f,.743f,.04f},{"attack",.125f,.891f,.045f},
-        {"release",.256f,.889f,.045f},{"g3",.582f,.259f,.051f},{"g2",.582f,.45f,.051f},
-        {"g1",.582f,.649f,.051f},{"g0",.582f,.839f,.051f}};
+        {"release",.256f,.889f,.045f},{"band_gain_3",.582f,.259f,.051f},{"band_gain_2",.582f,.45f,.051f},
+        {"band_gain_1",.582f,.649f,.051f},{"band_gain_0",.582f,.839f,.051f}};
     else if constexpr(product==Type::console)return std::array<Position,10>{
         Position{"highpass",.119f,.389f,.046f},{"lowpass",.119f,.785f,.046f},
         {"f0",.299f,.52f,.039f},{"f1",.465f,.52f,.039f},{"f2",.623f,.52f,.039f},{"f3",.785f,.52f,.039f},
-        {"g0",.299f,.795f,.039f},{"g1",.465f,.795f,.039f},{"g2",.623f,.795f,.039f},{"g3",.785f,.795f,.039f}};
+        {"band_gain_0",.299f,.795f,.039f},{"band_gain_1",.465f,.795f,.039f},{"band_gain_2",.623f,.795f,.039f},{"band_gain_3",.785f,.795f,.039f}};
     else if constexpr(product==Type::bus)return std::array<Position,7>{
         Position{"threshold",.185f,.478f,.055f},{"output",.816f,.478f,.055f},
         {"attack",.185f,.683f,.055f},{"release",.816f,.683f,.055f},
@@ -73,11 +73,23 @@ juce::String shownValue(const Parameter& p,float value) {
 juce::AudioProcessorValueTreeState::ParameterLayout layout() {
     juce::AudioProcessorValueTreeState::ParameterLayout result;
     for(const auto& p:parameters){
+        const auto id=std::string_view(p.id);
+        const auto name=juce::String::fromUTF8(p.name);
+        if(id=="mode"){
+            juce::StringArray choices;
+            for(int i=0;i<=static_cast<int>(p.maximum);++i)choices.add(shownValue(p,static_cast<float>(i)));
+            result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{p.id,1},name,
+                       choices,static_cast<int>(p.initial)));
+            continue;
+        }
+        if(p.minimum==0&&p.maximum==1&&p.interval==1){
+            result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{p.id,1},name,p.initial>.5f));
+            continue;
+        }
         juce::NormalisableRange<float> range{p.minimum,p.maximum,p.interval};
         if(p.logarithmic)range.setSkewForCentre(std::sqrt(p.minimum*p.maximum));
-        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p.id,1},
-            juce::String::fromUTF8(p.name),range,p.initial,juce::AudioParameterFloatAttributes{}
-                .withLabel(p.unit).withStringFromValueFunction([p](float v,int){return shownValue(p,v);})));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p.id,1},name,range,p.initial,
+                       juce::AudioParameterFloatAttributes{}.withLabel(p.unit)));
     }
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass",1},"Bypass",false));
     return result;
@@ -329,7 +341,7 @@ public:
             const auto id=std::string_view(parameters[i].id);
             bool visible=!(heads||panelSwitch)||id!="mode";
             if constexpr(paged){
-                const auto num=id.empty()?' ':id.back();
+            const auto num=id.empty()?' ':id.back();
                 const bool perBand=num>='0'&&num<='5'&&id.front()!='x';
                 visible=selected==6?!perBand:perBand&&num==static_cast<char>('0'+selected);
             }
@@ -413,7 +425,7 @@ public:
             const auto x=juce::jlimit(0.0f,1.0f,(e.position.x-r.getX())/r.getWidth());
             const auto y=juce::jlimit(-18.0f,18.0f,(r.getCentreY()-e.position.y)*36/r.getHeight());
             p.set(indexOf("f"+std::to_string(dragBand)),20*std::pow(1000.0f,x));
-            p.set(indexOf("g"+std::to_string(dragBand)),y);
+            p.set(indexOf("band_gain_"+std::to_string(dragBand)),y);
         }
     }
     void mouseUp(const juce::MouseEvent&) override {dragBand=-1;}

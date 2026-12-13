@@ -17,7 +17,7 @@ int main(int argc,char** argv){
             if(stress)for(size_t i=0;i<values.size();++i){
                 const auto& d=toon::parameters[i];
                 const auto id=std::string_view(d.id);
-                if(id.starts_with("g")||id=="drive"||id=="mode"||id=="width")values[i]=d.maximum;
+                if(id.starts_with("band_gain_")||id=="drive"||id=="mode"||id=="width")values[i]=d.maximum;
                 if(id=="threshold"||id=="highpass")values[i]=d.minimum;
             }
             auto run=[&](size_t block){
