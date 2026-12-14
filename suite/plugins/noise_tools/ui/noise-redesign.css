@@ -20,3 +20,6 @@
 .noise-restyle[data-fin=rack_graphite] .restoration-frame::after{filter:grayscale(.8)}
 .noise-restyle[data-fin=bois] .restoration-frame::after{filter:sepia(.75)}
 .noise-restyle:not(.restoration) .scr{border-image:url(noise-frame.png) 11 stretch;border-width:9px}
+body:has(.noise-restyle){background-image:none!important;background-color:#151c22}
+.noise-restyle[data-fin=pocket_blanc] .kn img{filter:sepia(.67) saturate(.79)}
+.noise-restyle[data-fin=studio_noir] .kn img{filter:hue-rotate(25deg)}

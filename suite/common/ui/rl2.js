@@ -212,7 +212,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     zb.onclick = () => menu(zb, ["80 %", "100 %", "125 %", "150 %", "200 %"], -1, i => api("setPref", "zoom", [80, 100, 125, 150, 200][i]), "TAILLE");
     tb.append(vb, ib, zb);
     H.build(api2);
-    if (L.plateClass) $("#stage").classList.add(L.plateClass);
+    if (L.plateClass) $("#stage").classList.add(...L.plateClass.split(/\s+/));
     const s = $("#stage");
     s.appendChild(el("div", "pop", "")).id = "menu";
     const ab = el("div", "pop", `<h4>${L.title.toUpperCase()}</h4><p>${L.help || ""}</p><div class="lic"></div>`); ab.id = "about"; s.appendChild(ab);
