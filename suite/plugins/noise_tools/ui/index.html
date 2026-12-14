@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Noise Tools — Room Labs Audio</title></head>
+<html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="noise-redesign.css"><title>Noise Tools — Room Labs Audio</title></head>
 <body>
 <script src="rl_license_ui.js"></script>
 <script src="rl2.js"></script>
@@ -26,43 +26,61 @@ function spec(c, w, h, f) {
     c.shadowColor = ink; c.shadowBlur = 6; line(f.so, ink, 2.2, 1); c.shadowBlur = 0; }
   c.fillStyle = ink; c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top";
   const st = R.P("bypass") > .5 ? "BYPASS" : R.P("compare") > .5 ? "A/B : ORIGINAL" : "RÉDUCTION " + (f && f.red != null ? f.red.toFixed(1) : "0.0") + " dB";
-  c.fillText(st + "   ·   clics " + (f && f.cps != null ? f.cps.toFixed(1) : "0") + "/s   ·   écrêtages " + (f && f.clps != null ? f.clps.toFixed(1) : "0") + "/s", 8, 5);
+  c.fillText(st, 8, 5);
   if (w > 420) { c.textBaseline = "bottom"; c.textAlign = "right"; c.globalAlpha = .75; c.fillText("entrée (fond) · sortie (trait) · bruit appris (pointillé)", w - 8, h - 3); c.textAlign = "left"; c.globalAlpha = 1; }
 }
 const before = f => [f.inL ?? -60, f.inR ?? -60], after = f => [f.outL ?? -60, f.outR ?? -60];
 const TIPS = { dn_amount: "Quantité de souffle retirée", dn_sens: "Sensibilité de la détection du bruit", dc_sens: "Sensibilité aux clics", dc_len: "Durée maximale d'un clic réparé",
   dp_sens: "Sensibilité aux crêtes écrêtées", dp_margin: "Marge de reconstruction des crêtes", out: "Gain de sortie (double-clic = 0 dB)" };
 const layout = {
-  title: "Noise Tools", signature: "rack_graphite",
-  help: "Trois réparations indépendantes : DENOISE (souffle + ronflement 50/60 Hz ; LEARN : allumer pendant un passage sans musique puis éteindre, le bruit est appris), DE-CLICK (clics et craquements), DE-CLIP (crêtes écrêtées). A/B joue l'original au même niveau. L'écran compare le spectre d'entrée et de sortie ; les vumètres montrent le niveau AVANT et APRÈS. Latence fixe compensée par le DAW. Vue : Signature → Studio noir → Pocket blanc, sans toucher au son. En Pocket, les réglages masqués gardent leur valeur.",
+  title: "Noise Tools", signature: "vert", plateClass: "noise-restyle restoration",
+  views: [["signature","vert","full","Graphite"],["studio","studio_noir","full","Iris"],["pocket","pocket_blanc","full","Ambre"],["industriel","rack_graphite","full","Industriel"],["cuivre","bois","full","Cuivre"]],
+  help: "Trois réparations indépendantes : DENOISE (souffle + ronflement 50/60 Hz ; LEARN : allumer pendant un passage sans musique puis éteindre, le bruit est appris), DE-CLICK (clics et craquements), DE-CLIP (crêtes écrêtées). A/B joue l'original au même niveau. L'écran compare le spectre d'entrée et de sortie ; les vumètres montrent le niveau AVANT et APRÈS. Latence fixe compensée par le DAW. Vue : Graphite → Iris → Ambre → Industriel → Cuivre, sans toucher au son.",
   formats: { dn_amount: v => v.toFixed(1) + " dB", dn_sens: pct, dc_sens: pct, dp_sens: pct, dc_len: v => v.toFixed(2) + " ms", dp_margin: dB, out: dB },
-  full: { brand: [92, 46], title: [90, 60], tools: [640, 28],
+  full: { brand: [47, 22], title: [45, 37], tools: [677, 22],
     build(R) {
-      R.button({ id: "bypass", label: "BYPASS", x: 372, y: 74, w: 104, h: 34, tip: "Contourne les trois traitements (fondu sans clic, latence conservée)" });
-      R.button({ id: "compare", label: "A/B", x: 480, y: 74, w: 76, h: 34, tip: "Écoute l'original au même niveau que le résultat" });
-      R.button({ id: "hum", choice: true, names: () => HUM, litWhen: v => v > .5, label: "", x: 560, y: 74, w: 134, h: 34, menuTitle: "RONFLEMENT SECTEUR", tip: "Filtre le ronflement électrique 50 ou 60 Hz" });
-      R.button({ id: "learn", label: "LEARN", x: 698, y: 74, w: 96, h: 34, tip: "Allumer pendant un passage de bruit seul, puis éteindre : le profil appris sert de référence" });
-      R.screen({ x: 110, y: 124, w: 660, h: 160, draw: spec });
-      R.vu({ x: 780, y: 124, w: 38, h: 160, get: before, tip: "Niveau AVANT traitement" });
-      R.vu({ x: 822, y: 124, w: 38, h: 160, get: after, tip: "Niveau APRÈS traitement" });
-      R.text({ x: 772, y: 280, w: 54, html: "AVANT", cls: "brand", align: "center" }).style.cssText += "letter-spacing:0;font-size:10px";
-      R.text({ x: 814, y: 280, w: 54, html: "APRÈS", cls: "brand", align: "center" }).style.cssText += "letter-spacing:0;font-size:10px";
-      // trois modules distincts, chacun au-dessus de ses deux molettes, puis la sortie
-      [["dn_on", "DENOISE", "Souffle et bruit de fond"], ["dc_on", "DE-CLICK", "Clics et craquements"], ["dp_on", "DE-CLIP", "Crêtes écrêtées"]]
-        .forEach(([id, label, tip], i) => R.button({ id, label, x: 115 + i * 220, y: 298, w: 180, h: 32, tip: tip + " — clic pour activer / couper" }));
-      [["dn_amount", "Réduction"], ["dn_sens", "Sensibilité"], ["dc_sens", "Sensibilité"], ["dc_len", "Durée"], ["dp_sens", "Sensibilité"], ["dp_margin", "Marge"], ["out", "Sortie"]]
-        .forEach(([id, label], i) => R.knob({ id, label, tip: TIPS[id], cx: 150 + i * 110, cy: 400, d: 84 }));
-    } },
-  pocket: { title: [46, 26], titleSize: 22, tools: [430, 24],
-    build(R) {
-      R.button({ id: "bypass", label: "BYP", x: 196, y: 26, w: 70, h: 28, tip: "Contourne les traitements" });
-      R.button({ id: "compare", label: "A/B", x: 270, y: 26, w: 62, h: 28, tip: "Écoute l'original au même niveau" });
-      R.button({ id: "learn", label: "LEARN", x: 336, y: 26, w: 84, h: 28, tip: "Allumer pendant un passage de bruit seul, puis éteindre" });
-      R.screen({ x: 110, y: 90, w: 400, h: 112, compact: true, draw: spec });
-      R.vu({ x: 518, y: 90, w: 26, h: 112, compact: true, get: before, tip: "Niveau AVANT traitement" });
-      R.vu({ x: 550, y: 90, w: 26, h: 112, compact: true, get: after, tip: "Niveau APRÈS traitement" });
-      [["dn_amount", "Denoise"], ["dc_sens", "De-click"], ["dp_sens", "De-clip"], ["out", "Sortie"]].forEach(([id, label], i) => R.knob({ id, label, tip: TIPS[id], cx: 160 + i * 120, cy: 268, d: 80 }));
-    } },
+      R.button({ id:"bypass", label:"BYPASS", x:43, y:78, w:98, h:31, tip:"Contourne les traitements" });
+      R.button({ id:"compare", label:"A/B", x:147, y:78, w:69, h:31, tip:"Compare au signal original" });
+      R.screen({ x:227, y:74, w:518, h:39, inset:.07, draw(c,w,h,f) {
+        const ink=R.css("--scrInk");
+        const meters=[["ENTRÉE",before(f)],["SORTIE",after(f)]];
+        meters.forEach(([label, channels], index) => {
+          const start=index*w/2, length=w/2-82;
+          c.font="700 12px Segoe UI"; c.fillStyle=ink; c.fillText(label,start+5,h/2+4);
+          channels.forEach((v,ch) => {
+            const y=4+ch*(h/2); c.globalAlpha=.18; c.fillRect(start+69,y,length,6);
+            c.globalAlpha=1; c.fillRect(start+69,y,length*Math.max(0,Math.min(1,(v+60)/60)),6);
+          });
+        });
+      }});
+      R.knob({ id:"out", label:"Sortie", cx:820, cy:91, d:51, tip:TIPS.out });
+      const modules = [["dn_on","DENOISE", "Réduction du bruit"],["dc_on","DE-CLICK","Réparation des clics"],["dp_on","DE-CLIP","Reconstruction des crêtes"]];
+      modules.forEach(([id,label,tip],i)=>{
+        const x=45+i*292;
+        R.text({ x,y:143,w:282,h:253,cls:"restoration-frame",html:"" });
+        R.button({ id,label,x:x+26,y:155,w:230,h:33,tip });
+        R.screen({ x:x+18,y:197,w:246,h:132,inset:.03,draw:i===0?spec:(c,w,h,f)=>{
+          const ink=R.css("--scrInk"), rate=f[i===1?"cps":"clps"]??0;
+          c.fillStyle=R.css("--scr"); c.fillRect(0,0,w,h);
+          c.strokeStyle=R.css("--grid");
+          for(let n=1;n<9;n++){c.beginPath();c.moveTo(w*n/9,0);c.lineTo(w*n/9,h);c.stroke();}
+          for(let n=1;n<5;n++){c.beginPath();c.moveTo(0,h*n/5);c.lineTo(w,h*n/5);c.stroke();}
+          c.strokeStyle=ink; c.lineWidth=2; c.beginPath();
+          c.moveTo(0,h*.54); c.lineTo(w*.37,h*.54); c.lineTo(w*.45,h*.54-Math.min(h*.39,rate*h*.05));
+          c.lineTo(w*.52,h*.54+Math.min(h*.21,rate*h*.025)); c.lineTo(w*.63,h*.54); c.lineTo(w,h*.54); c.stroke();
+          c.fillStyle=ink; c.font="700 12px Segoe UI"; c.fillText((i===1?"CLICS/S  ":"PLATEAUX/S  ")+rate.toFixed(1),7,16);
+          c.font="700 23px Segoe UI"; c.textAlign="center"; c.fillText(String(f[i===1?"clicks":"clips"]??0),w/2,h-12); c.textAlign="left";
+        }});
+      });
+      R.button({ id:"hum", choice:true, names:()=>HUM, litWhen:v=>v>.5, label:"", x:74,y:344,w:131,h:29, menuTitle:"RONFLEMENT SECTEUR" });
+      R.button({ id:"learn",label:"LEARN", x:211,y:344,w:90,h:29, tip:"Active pendant un passage de bruit seul, puis coupe pour mémoriser le profil." });
+      R.text({ x:376,y:348,w:194,html:"CLICS RÉPARÉS",cls:"readout-label",align:"center" });
+      R.text({ x:649,y:348,w:230,html:"PLATEAUX RECONSTRUITS",cls:"readout-label",align:"center" });
+      [["dn_amount","Réduction"],["dn_sens","Sensibilité"],["dc_sens","Sensibilité"],["dc_len","Durée"],["dp_sens","Sensibilité"],["dp_margin","Marge"]]
+        .forEach(([id,label],i)=>R.knob({id,label,tip:TIPS[id],cx:106+i*145,cy:439,d:72}));
+      R.text({ x:704,y:517,w:206,cls:"official-brand",html:"ROOM LABS AUDIO" });
+    }
+  },
   async mockState() { const r = { dn_on: [0,1,1,1], dn_amount: [0,30,12,1], dn_sens: [0,1,.5,1], hum: [0,2,0,1,["Off","50 Hz","60 Hz"]], learn: [0,1,0,1], dc_on: [0,1,1,1], dc_sens: [0,1,.5,1], dc_len: [.3,5,1.5,.6],
       dp_on: [0,1,0,1], dp_sens: [0,1,.5,1], dp_margin: [-12,0,-3,1], out: [-12,12,0,1], bypass: [0,1,0,1], compare: [0,1,0,1] };
     const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },

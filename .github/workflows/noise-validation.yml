@@ -1,0 +1,50 @@
+name: Noise and Noise Tools validation
+on:
+  push:
+    branches: [main]
+    paths: ['suite/plugins/noise/**', 'suite/plugins/noise_tools/**', 'suite/common/**', 'suite/CMakeLists.txt', '.github/workflows/noise-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: Noise, name: Noise}
+          - {target: NoiseTools, name: 'Noise Tools'}
+    env:
+      TARGET: ${{ matrix.target }}
+      NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: nuget install Microsoft.Web.WebView2 -Version 1.0.3485.44 -OutputDirectory nuget -NonInteractive
+      - name: Compiler et tester le moteur
+        shell: pwsh
+        run: |
+          cmake -S suite -B suite/build -A x64 "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$PWD/nuget"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build suite/build --config Release --target "${env:TARGET}Test" "${env:TARGET}_VST3" --parallel 3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "./suite/build/Release/${env:TARGET}Test.exe" 2>&1 | Tee-Object suite/build/dsp.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Pluginval niveau 7
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile suite/build/pv.zip
+          Expand-Archive suite/build/pv.zip suite/build/pv
+          $pv=Get-ChildItem suite/build/pv -Recurse -Filter pluginval.exe | Select-Object -First 1
+          $vst=(Resolve-Path "suite/build/${env:TARGET}_artefacts/Release/VST3/${env:NAME}.vst3").Path
+          $log=(Resolve-Path "suite/build").Path
+          $p=Start-Process $pv.FullName -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$log/pluginval.txt" -RedirectStandardError "$log/pluginval-errors.txt"
+          Get-Content "$log/pluginval.txt"
+          if ($p.ExitCode -ne 0 -or !(Select-String '^SUCCESS\s*$' "$log/pluginval.txt" -Quiet)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.target }}-Windows-reports
+          path: |
+            suite/build/dsp.txt
+            suite/build/pluginval*.txt

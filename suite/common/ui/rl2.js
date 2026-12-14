@@ -160,7 +160,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
   function screen(o) {   // {x, y, w, h, compact?, draw(c, w, h, fb)}
     const e = place(el("div", "p scr"), o.x, o.y, o.w, o.h);
     const cv = el("canvas"), fr = el("img"); fr.src = img(o.compact ? "ecran_compact" : "ecran_large");
-    const ix = o.w * .07, iy = o.h * .17, iw = o.w - 2 * ix, ih = o.h - iy - o.h * .18;
+    const ix = o.w * (o.inset ?? .07), iy = o.h * (o.inset ?? .17), iw = o.w - 2 * ix, ih = o.h - iy - o.h * (o.inset ?? .18);
     cv.style.left = ix + "px"; cv.style.top = iy + "px"; cv.style.width = iw + "px"; cv.style.height = ih + "px";
     e.append(fr, cv);                     // tracé par-dessus la vitre du cadre
     const sc = { resize() { const d = Math.min(3, (devicePixelRatio || 1) * scale); cv.width = Math.round(iw * d); cv.height = Math.round(ih * d); sc.d = d; sc.draw(st.last); },
@@ -212,6 +212,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111 center
     zb.onclick = () => menu(zb, ["80 %", "100 %", "125 %", "150 %", "200 %"], -1, i => api("setPref", "zoom", [80, 100, 125, 150, 200][i]), "TAILLE");
     tb.append(vb, ib, zb);
     H.build(api2);
+    if (L.plateClass) $("#stage").classList.add(L.plateClass);
     const s = $("#stage");
     s.appendChild(el("div", "pop", "")).id = "menu";
     const ab = el("div", "pop", `<h4>${L.title.toUpperCase()}</h4><p>${L.help || ""}</p><div class="lic"></div>`); ab.id = "about"; s.appendChild(ab);

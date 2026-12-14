@@ -85,6 +85,9 @@ function(rl_add_plugin target)
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/_commandes/*.webp
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/meta.json
         ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
+    if(A_DIR MATCHES "^noise(_tools)?$")
+        list(APPEND ui ${CMAKE_CURRENT_SOURCE_DIR}/../common/brand/rl_eprouvette_mask.png)
+    endif()
     # kit édition 2 (façades Signature / Studio noir / Pocket blanc) : seulement les finitions demandées par le plugin
     foreach(fin ${A_KIT2})
         file(GLOB k2 ${CMAKE_CURRENT_SOURCE_DIR}/assets/_kit2/k2_${fin}_*.webp)
@@ -107,7 +110,7 @@ endfunction()
 # ---------------------------------------------------------------------------
 # Plugins (la liste fait foi avec manifest.json)
 # ---------------------------------------------------------------------------
-rl_add_plugin(NoiseTools NAME "Noise Tools" CODE NsTl PRODUCT vst/noise_tools DIR noise_tools FACE 960 540 KIT2 rack_graphite studio_noir pocket_blanc
+rl_add_plugin(NoiseTools NAME "Noise Tools" CODE NsTl PRODUCT vst/noise_tools DIR noise_tools FACE 960 540 KIT2 rack_graphite studio_noir pocket_blanc vert bois
     SOURCES plugins/noise_tools/NoiseToolsProcessor.cpp plugins/noise_tools/NoiseToolsDSP.cpp
     CATEGORIES Fx Restoration)
 
@@ -127,7 +130,7 @@ rl_add_plugin(AudioToMidi NAME "Audio to MIDI" CODE A2Md PRODUCT vst/audio_to_mi
     SOURCES plugins/audio_to_midi/A2MProcessor.cpp plugins/audio_to_midi/A2MDSP.cpp
     CATEGORIES Fx Analyzer)
 
-rl_add_plugin(SurgicalLabs NAME "7th Surgical Labs" CODE Srg7 PRODUCT vst/7th_surgical_labs DIR surgical FACE 960 540 KIT2 rack_graphite studio_noir pocket_blanc
+rl_add_plugin(SurgicalLabs NAME "7th Surgical Labs" CODE Srg7 PRODUCT vst/7th_surgical_labs DIR surgical FACE 960 540 KIT2 rack_graphite studio_noir pocket_blanc vert bois
     SOURCES plugins/surgical/SurgicalProcessor.cpp plugins/surgical/SurgicalDSP.cpp plugins/noise_tools/NoiseToolsDSP.cpp
     CATEGORIES Fx Restoration)
 

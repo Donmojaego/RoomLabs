@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Noise — Room Labs Audio</title></head>
+<html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="noise-redesign.css"><title>Noise — Room Labs Audio</title></head>
 <body>
 <script src="rl_license_ui.js"></script>
 <script src="rl2.js"></script>
@@ -17,21 +17,23 @@ function scope(c, w, h, f) {
   for (let x = 0; x <= w; x += w / 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
   for (let y = 0; y <= h; y += h / 6) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
   const on = R.P("on") > .5;
-  if (f && f.sc) { hist.push(...f.sc.slice(0, 6)); while (hist.length > 220) hist.shift(); }
+  if (f && f.sc && f.sc !== scope.last) { scope.last = f.sc; hist.push(...f.sc.slice(0, 6)); while (hist.length > 220) hist.shift(); }
   const mid = h / 2, bw = w / 220;
   c.fillStyle = ink; c.shadowColor = ink; c.shadowBlur = 6;
-  hist.forEach((v, i) => { const a = Math.min(1, v * 3) * (h * .44) * (on ? 1 : .06) * (.55 + .45 * Math.sin(i * 1.7) ** 2); c.globalAlpha = .3 + .7 * i / hist.length; c.fillRect(i * bw, mid - a, Math.max(1, bw - .8), a * 2); });
+  hist.forEach((v, i) => { const a = Math.min(1, v * 3) * (h * .44) * (on ? 1 : .06); c.globalAlpha = .3 + .7 * i / hist.length; c.fillRect(i * bw, mid - a, Math.max(1, bw - .8), a * 2); });
   c.globalAlpha = 1; c.shadowBlur = 0; c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top";
   c.fillText(["BRUIT BLANC", "BRUIT ROSE", "BRUIT BRUN"][Math.round(R.P("type"))] + (on ? "" : " · MUET"), 10, 8);
   if (f && f.l !== undefined) { c.textAlign = "right"; c.fillText(`L ${Math.max(-60, f.l).toFixed(1)}  R ${Math.max(-60, f.r).toFixed(1)} dB RMS`, w - 10, 8); c.textAlign = "left"; }
 }
 const layout = {
-  title: "Noise", signature: "vert",
-  help: "Générateur de bruit ajouté à la piste. Il démarre muet : touche ON. BLANC / ROSE / BRUN choisit la couleur de base, COULEUR l'assombrit ou l'éclaircit (le niveau reste le même), LARGEUR va du mono à la stéréo large. ENTRÉE laisse passer le son de la piste. Vue : Signature → Studio noir → Pocket blanc, sans toucher au son.",
+  title: "Noise", signature: "vert", plateClass: "noise-restyle",
+  views: [["signature","vert","full","Graphite"],["studio","studio_noir","full","Iris"],["pocket","pocket_blanc","full","Ambre"]],
+  help: "Générateur de bruit ajouté à la piste. Il démarre muet : touche ON. BLANC / ROSE / BRUN choisit la couleur de base, COULEUR l'assombrit ou l'éclaircit (le niveau reste le même), LARGEUR va du mono à la stéréo large. ENTRÉE laisse passer le son de la piste. Vue : Graphite → Iris → Ambre, sans toucher au son.",
   formats: { level: db, color: v => (v > 0 ? "+" : "") + Math.round(v * 100) + " %", width: v => Math.round(v * 100) + " %" },
   // Full 960 x 540 (géométrie du kit : écran 110,127 · vumètre 801,127 · molettes y 387)
   full: { brand: [92, 46], title: [90, 60], tools: [640, 28],
     build(R) {
+      R.text({ x: 690, y: 509, w: 200, cls: "official-brand", html: "ROOM LABS AUDIO" });
       R.button({ id: "on", label: "ON", x: 372, y: 74, w: 84, h: 34, tip: "Active le bruit (fondu sans clic)" });
       TYPES.forEach((t, i) => R.button({ id: "type", value: i, label: t, x: 462 + i * 88, y: 74, w: 84, h: 34, tip: "Couleur du bruit : " + t.toLowerCase() }));
       R.button({ id: "thru", label: "ENTRÉE", x: 732, y: 74, w: 128, h: 34, tip: "Laisse passer le son de la piste sous le bruit" });
@@ -44,6 +46,7 @@ const layout = {
   // Pocket 680 x 383 : l'essentiel (ON, couleur du bruit, 3 molettes) ; ENTRÉE reste active telle quelle
   pocket: { title: [46, 26], titleSize: 22, tools: [430, 24],
     build(R) {
+      R.text({ x: 690, y: 509, w: 200, cls: "official-brand", html: "ROOM LABS AUDIO" });
       R.button({ id: "on", label: "ON", x: 196, y: 26, w: 70, h: 28, tip: "Active le bruit" });
       R.button({ id: "type", choice: true, names: () => TYPES, label: "", x: 272, y: 26, w: 110, h: 28, tip: "Couleur du bruit", menuTitle: "BRUIT" });
       R.screen({ x: 110, y: 93, w: 428, h: 110, compact: true, draw: scope });
