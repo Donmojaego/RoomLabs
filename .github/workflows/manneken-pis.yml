@@ -3,7 +3,7 @@ name: Manneken Pis Synth
 on:
   push:
     branches: [main]
-    paths: ['manneken-pis/**', 'common/licensing/**', 'common/brand/**', 'toontoy-collection/Dsp.h', 'roomlabs-studio/Sound.h', 'roomlabs-studio/Interface.h']
+    paths: ['manneken-pis/**', 'common/licensing/**', 'common/brand/**', 'toontoy-collection/Dsp.h', 'roomlabs-studio/Sound.h', 'roomlabs-studio/Interface.h', '.github/workflows/manneken-pis.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15]
+        os: [windows-2022, macos-15-intel]
         product:
           - {slug: 'manneken-pis', binary: 'MannekenPis', label: 'Manneken Pis Synth'}
     runs-on: ${{ matrix.os }}

@@ -1,0 +1,17 @@
+#include <juce_audio_utils/juce_audio_utils.h>
+#include <memory>
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
+int main(int argc,char** argv){
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto folder=juce::File::getCurrentWorkingDirectory().getChildFile(argc>1?argv[1]:"previews");
+    if(folder.createDirectory().failed())return 1;
+    for(int i=0;i<8;++i){
+        std::unique_ptr<juce::AudioProcessor> p(createPluginFilter());
+        p->setCurrentProgram(i*20);
+
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorAndMakeActive());
+        const auto frame=editor->createComponentSnapshot(editor->getLocalBounds(),true,1.0f);
+        auto path=folder.getChildFile("skin-"+juce::String(i+1)+".png");if(!path.deleteFile())return 2;
+        juce::FileOutputStream stream(path);if(!stream.openedOk()||!juce::PNGImageFormat().writeImageToStream(frame,stream))return 3;
+    }
+}
