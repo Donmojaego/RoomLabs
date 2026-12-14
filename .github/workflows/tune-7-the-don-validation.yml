@@ -97,6 +97,20 @@ jobs:
           done
           "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$component" 2>&1 | tee build/pluginval-AU.txt
           "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/$PLUGIN.vst3" 2>&1 | tee build/pluginval-VST3.txt
+      - name: Assemble and verify internal macOS disk image
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          SLUG: ${{ matrix.plugin.path }}
+        run: |
+          set -euo pipefail
+          version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
+          case "$PLUGIN" in
+            Tune7) label='Tune 7' ;;
+            TheDon) label='The Don' ;;
+            *) exit 1 ;;
+          esac
+          bash installer/build_dmg.sh "$version" "build/${PLUGIN}_artefacts/Release" "$SLUG" "$PLUGIN" "$label" 2>&1 | tee build/package-macOS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -105,4 +119,5 @@ jobs:
             ${{ matrix.plugin.path }}/build/RAPPORT-*.md
             ${{ matrix.plugin.path }}/build/pluginval-*.txt
             ${{ matrix.plugin.path }}/build/auval.txt
+            ${{ matrix.plugin.path }}/build/package-macOS.txt
             ${{ matrix.plugin.path }}/build/previews/skin-*.png
