@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BURGER TRONIC — Room Labs Audio</title>
+<style>
+:root { --or: #ff9a1f; --or2: #ffc35a; --rouge: #ff3b2f; --vert: #4cd964; --violet: #b45cff; --txt: #f3e9dc; --mut: #b6a998; --panel: #17130f; --line: #3a2f25; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0c0b; color: var(--txt); font: 13px/1.25 "Segoe UI", "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+#view { position: absolute; inset: 0; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: radial-gradient(ellipse at 50% 38%, #3a2412 0%, #1a120c 45%, #0e0c0b 80%); }
+.spr { position: absolute; pointer-events: none; will-change: transform, opacity; image-rendering: auto; }
+.spr img { width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; }
+/* ---------- potards ---------- */
+.knob { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.knob .face { position: relative; cursor: ns-resize; border-radius: 50%; outline: none; touch-action: none; }
+.knob .face:focus-visible { box-shadow: 0 0 0 2px var(--or2); }
+.knob .face img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.knob .lab { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--txt); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.knob .val { font-size: 12px; color: var(--or2); min-height: 14px; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.knob.dis { opacity: .35; pointer-events: none; }
+/* ---------- vue fermée ---------- */
+#screen { position: absolute; left: 125px; top: 197px; width: 256px; height: 77px; border-radius: 6px; overflow: hidden; background: linear-gradient(#1b0f06, #0b0705); box-shadow: inset 0 0 18px #000; }
+#screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; }
+#screen .cat { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-size: 12px; color: var(--or); letter-spacing: .12em; text-transform: uppercase; }
+#screen .nm { position: absolute; left: 30px; right: 30px; top: 25px; text-align: center; font-size: 18px; font-weight: 700; color: #ffd48a; text-shadow: 0 0 8px #ff8a00aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+#screen .rec { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 12px; color: var(--mut); }
+.arrow { position: absolute; width: 26px; height: 30px; border: 0; background: none; color: var(--or); font-size: 16px; cursor: pointer; }
+.arrow:hover { color: #fff; }
+.sbtn { position: absolute; width: 84px; height: 19px; border: 0; border-radius: 3px; background: transparent; color: #f6e6d0; font-size: 12px; font-weight: 700; letter-spacing: .05em; cursor: pointer; text-shadow: 0 1px 2px #000; }
+.sbtn:hover, .sbtn.on { color: #fff; background: #ff7a0030; box-shadow: 0 0 10px #ff8a0060 inset; }
+.vu { position: absolute; width: 14px; height: 70px; background: #070707; border-radius: 2px; }
+.mlabel { position: absolute; width: 70px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+#openBtn { position: absolute; left: 225px; top: 632px; width: 150px; height: 48px; border-radius: 12px; border: 2px solid #ff9a1f; background: linear-gradient(#3a1d06, #1c0e04); color: #ffb347; font-size: 18px; font-weight: 800; letter-spacing: .14em; cursor: pointer; box-shadow: 0 0 18px #ff8a0070, inset 0 0 12px #ff8a0040; }
+#openBtn:hover { color: #fff; box-shadow: 0 0 26px #ff9a1fb0, inset 0 0 16px #ff8a0060; }
+#chips { position: absolute; left: 150px; width: 300px; top: 692px; text-align: center; font-size: 12px; color: var(--mut); cursor: pointer; }
+#chips b { color: var(--or2); }
+.sauce { position: absolute; pointer-events: none; opacity: .9; }
+/* ---------- vue ouverte ---------- */
+.drawer { position: absolute; left: 35px; width: 930px; height: 74px; border-radius: 10px; transform-origin: 50% 50%;
+  background: linear-gradient(#2b2621, #15120f 55%, #0f0d0b); border: 1px solid #4a3d30; box-shadow: 0 6px 16px #000c, inset 0 1px 0 #6a5a4a80; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; }
+.drawer::before, .drawer::after { content: ""; position: absolute; top: 31px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(#c9c2b8, #5b544c); }
+.drawer::before { left: -12px; } .drawer::after { right: -12px; }
+.drawer.grey { filter: grayscale(.9) brightness(.55); }
+.drawer.grey .ctl { pointer-events: none; }
+.badge { width: 34px; height: 46px; border-radius: 7px; display: grid; place-items: center; font-size: 22px; font-weight: 900; border: 2px solid currentColor; background: #0b0a09; box-shadow: 0 0 10px currentColor inset; transition: box-shadow .1s; }
+.oscb { width: 166px; height: 64px; display: grid; grid-template-columns: 1fr 64px; grid-template-rows: 20px 20px 18px; gap: 2px 6px; align-items: center; }
+.oscb select { width: 100%; height: 20px; background: #0b0908; color: var(--txt); border: 1px solid #5a4838; border-radius: 4px; font-size: 12px; padding: 0 2px; }
+.oscb canvas { grid-row: 1 / 4; grid-column: 2; width: 64px; height: 60px; background: #0b0705; border: 1px solid #5a4838; border-radius: 5px; }
+.lpreset { grid-column: 1; font-size: 12px; cursor: pointer; white-space: nowrap; text-decoration: underline dotted; }
+.dknob { position: relative; width: 52px; height: 66px; flex: 0 0 auto; }
+.dknob.big { width: 62px; }
+.sep { width: 1px; height: 54px; background: linear-gradient(transparent, #6a5644, transparent); margin: 0 3px; }
+.pwr { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #555; background: #0b0a09; color: #666; font-size: 16px; cursor: pointer; flex: 0 0 auto; }
+.pwr.on { color: currentColor; border-color: currentColor; box-shadow: 0 0 10px currentColor; }
+.drawer .tag { position: absolute; right: 56px; top: 3px; font-size: 12px; color: var(--mut); }
+#bottom { position: absolute; left: 35px; width: 930px; height: 132px; border-radius: 12px; background: linear-gradient(#24201c, #12100e); border: 1px solid #4a3d30; box-shadow: 0 8px 20px #000d, inset 0 1px 0 #6a5a4a70; display: flex; gap: 8px; padding: 6px 8px; }
+.sec { position: relative; border: 1px solid #3c3127; border-radius: 8px; background: #0f0d0bcc; padding: 4px 6px; }
+.sec h4 { margin: 0 0 2px; font-size: 12px; letter-spacing: .14em; color: var(--or); font-weight: 800; }
+.seg { display: inline-flex; border: 1px solid #5a4838; border-radius: 5px; overflow: hidden; margin: 2px 4px 2px 0; vertical-align: middle; }
+.seg button { border: 0; background: #0b0908; padding: 3px 7px; font-size: 12px; cursor: pointer; color: var(--mut); }
+.seg button.on { background: linear-gradient(#ff8a00, #c35a00); color: #fff; font-weight: 700; }
+.seg button:disabled { opacity: .35; cursor: default; }
+.row { display: flex; align-items: center; gap: 4px; }
+.small { font-size: 12px; color: var(--mut); }
+select.f { height: 24px; background: #0b0908; color: var(--txt); border: 1px solid #5a4838; border-radius: 4px; font-size: 12px; }
+#presetBar { position: absolute; left: 240px; width: 520px; height: 34px; border-radius: 17px; background: linear-gradient(#22150b, #0e0905); border: 1px solid #8a5a20; box-shadow: 0 0 14px #ff8a0040, inset 0 0 10px #000; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+#presetBar .nm2 { flex: 1; text-align: center; font-size: 15px; font-weight: 700; color: #ffd48a; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#presetBar .arrow { position: static; }
+.topbtn { position: absolute; top: 16px; height: 34px; border-radius: 10px; border: 2px solid #ff3b2f; background: linear-gradient(#3a0c08, #1a0604); color: #ff6a5a; font-weight: 800; letter-spacing: .12em; cursor: pointer; box-shadow: 0 0 14px #ff3b2f60; padding: 0 14px; font-size: 14px; }
+.gear { position: absolute; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ff9a1f; background: #1a0f06; color: #ffb347; cursor: pointer; font-size: 17px; }
+#tabs { position: absolute; left: 150px; width: 700px; height: 38px; display: flex; border-radius: 10px; overflow: hidden; border: 1px solid #5a4838; background: #0e0b09e6; box-shadow: 0 4px 12px #000c; }
+#tabs button { flex: 1; border: 0; background: none; color: var(--mut); font-weight: 700; letter-spacing: .08em; cursor: pointer; font-size: 13px; border-right: 1px solid #2a221b; }
+#tabs button.on { color: #fff; background: linear-gradient(#ff8a00, #a84a00); box-shadow: inset 0 -3px 0 #ffd48a; }
+#tabPanel { position: absolute; left: 35px; top: 196px; width: 930px; height: 576px; border-radius: 12px; background: #120f0cfa; border: 1px solid #5a4838; box-shadow: 0 10px 30px #000; padding: 14px 18px; display: none; overflow: auto; }
+#tabPanel h3 { margin: 0 0 10px; color: var(--or); letter-spacing: .14em; font-size: 15px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.card { border: 1px solid #3c3127; border-radius: 10px; padding: 8px; background: #0c0a09; }
+.card h5 { margin: 0 0 6px; font-size: 13px; letter-spacing: .1em; }
+.kwrap { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
+.kwrap .dknob { width: 64px; height: auto; }
+.kwrap .small { flex-basis: 100%; }
+canvas.env { width: 100%; height: 70px; background: #0b0705; border: 1px solid #3c3127; border-radius: 6px; }
+table.mx { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.mx td, table.mx th { border: 1px solid #3c3127; padding: 6px 8px; text-align: left; }
+table.mx th { color: var(--or); letter-spacing: .08em; }
+/* ---------- pied, logo, fenêtres ---------- */
+#brand { position: absolute; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#brand i { width: 11px; height: 18px; background: var(--or); -webkit-mask: url(rl_eprouvette.webp) center / contain no-repeat; mask: url(rl_eprouvette.webp) center / contain no-repeat; }
+#brand span { white-space: nowrap; font-size: 12px; letter-spacing: .28em; color: #e8dccb; font-weight: 600; }
+.pop { position: absolute; z-index: 50; background: #15110e; border: 1px solid #7a5a30; border-radius: 12px; box-shadow: 0 16px 40px #000; padding: 12px 14px; display: none; color: var(--txt); }
+.pop h3 { margin: 0 0 8px; font-size: 14px; color: var(--or); letter-spacing: .12em; }
+.pop .x { position: absolute; right: 8px; top: 6px; border: 0; background: none; color: var(--mut); font-size: 18px; cursor: pointer; }
+#presetPop { width: 560px; max-height: 470px; overflow: auto; }
+#presetPop .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; }
+#presetPop .cats div b { display: block; color: var(--or2); font-size: 12px; letter-spacing: .1em; margin: 2px 0; }
+#presetPop .it { display: flex; justify-content: space-between; padding: 2px 4px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+#presetPop .it:hover { background: #ff8a0030; }
+#presetPop .it.cur { background: #ff8a0060; color: #fff; }
+#presetPop .st { color: #6a5a4a; } #presetPop .st.fav { color: #ffc35a; }
+#recipePop { width: 430px; }
+.gar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+.gar button { display: flex; align-items: center; gap: 8px; border: 1px solid #5a4838; border-radius: 8px; background: #0b0908; padding: 6px 8px; cursor: pointer; color: var(--mut); text-align: left; font-size: 12px; }
+.gar button img { width: 52px; height: 26px; object-fit: contain; }
+.gar button.on { border-color: var(--or); color: #fff; box-shadow: 0 0 10px #ff8a0050 inset; }
+#setPop { width: 400px; }
+#setPop a { color: var(--or2); cursor: pointer; text-decoration: underline; }
+#tip { position: fixed; z-index: 80; pointer-events: none; background: #000d; border: 1px solid #7a5a30; border-radius: 5px; padding: 3px 7px; font-size: 12px; color: #ffd48a; display: none; }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage">
+  <!-- couches du burger (assets Room Labs / Ghislain) -->
+  <div class="spr" id="s_pain_haut"><img src="pain_haut.webp" alt=""></div>
+  <div class="spr" id="s_logo"><img src="logo_plaque.webp" alt="BURGER TRONIC"></div>
+  <div class="spr" id="s_rail_haut"><img src="rail_haut.webp" alt=""></div>
+  <div class="spr" id="s_ecran"><img src="panneau_ecran.webp" alt=""></div>
+  <div class="spr" id="s_salade"><img src="salade.webp" alt=""></div>
+  <div class="spr" id="s_tomate"><img src="tomate.webp" alt=""></div>
+  <div class="spr" id="s_oignon"><img src="oignon.webp" alt=""></div>
+  <div class="spr" id="s_fromage"><img src="fromage.webp" alt=""></div>
+  <div class="spr" id="s_steak"><img src="steak.webp" alt=""></div>
+  <div class="spr" id="s_fx"><img src="panneau_fx.webp" alt=""></div>
+  <div class="spr" id="s_pain_bas"><img src="pain_bas.webp" alt=""></div>
+
+  <!-- vue fermée -->
+  <div id="closedUi">
+    <div id="screen"><canvas id="scope1" width="256" height="77"></canvas>
+      <div class="cat" id="catTxt">Leads</div>
+      <div class="nm" id="nameTxt" title="Choisir un preset">Beef Lead</div>
+      <button class="arrow" style="left:2px;top:22px" data-step="-1" aria-label="Preset précédent">◀</button>
+      <button class="arrow" style="right:2px;top:22px" data-step="1" aria-label="Preset suivant">▶</button>
+      <div class="rec" id="recTxt"></div>
+    </div>
+    <button class="sbtn" style="left:403px;top:202px" id="bPresets">PRESETS</button>
+    <button class="sbtn" style="left:403px;top:227px" id="bRecipe">RECETTE</button>
+    <button class="sbtn" style="left:403px;top:252px" id="bSet1">RÉGLAGES</button>
+    <canvas class="vu" id="vuIn" width="14" height="70" style="left:66px;top:202px"></canvas>
+    <canvas class="vu" id="vuOut" width="14" height="70" style="left:520px;top:202px"></canvas>
+    <div id="macros"></div>
+    <img class="sauce" src="sauce_mayo.webp" style="left:10px;top:652px;width:56px" alt="">
+    <img class="sauce" src="sauce_ketchup.webp" style="left:532px;top:656px;width:62px" alt="">
+    <button id="openBtn" aria-label="Ouvrir le burger (réglages avancés)">OPEN ▲</button>
+    <div id="chips" title="Changer la recette"></div>
+  </div>
+
+  <!-- vue ouverte -->
+  <div id="openUi">
+    <div id="presetBar"><button class="arrow" data-step="-1" aria-label="Preset précédent">◀</button><div class="nm2" id="nameTxt2"></div>
+      <button class="sbtn" style="position:static;width:76px" id="bRecipe2">RECETTE</button><button class="arrow" data-step="1" aria-label="Preset suivant">▶</button></div>
+    <button class="gear" id="bSet2" style="left:822px;top:16px" aria-label="Réglages">⚙</button>
+    <button class="topbtn" id="closeBtn" style="left:866px">CLOSE ✕</button>
+    <div id="drawers"></div>
+    <div id="bottom"></div>
+    <div id="tabPanel"></div>
+    <div id="tabs"></div>
+  </div>
+  <div id="brand" title="Room Labs Audio — licence et informations"><i></i><span>ROOM LABS AUDIO</span></div>
+</div></div>
+
+<div class="pop" id="presetPop"><button class="x" data-close>✕</button><h3>PRESETS</h3><div class="cats" id="presetCats"></div></div>
+<div class="pop" id="recipePop"><button class="x" data-close>✕</button><h3>RECETTE</h3><div id="recipeBody"></div></div>
+<div class="pop" id="setPop"><button class="x" data-close>✕</button><h3>RÉGLAGES</h3><div id="setBody"></div><div id="licBox" style="margin-top:10px"></div></div>
+<div id="tip"></div>
+
+<script src="rl_license_ui.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
+const call = NATIVE ? (() => { let n = 0; const pend = new Map();
+  window.__JUCE__.backend.addEventListener("__juce__complete", ({promiseId, result}) => { const f = pend.get(promiseId); if (f) { pend.delete(promiseId); f(result); } });
+  return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : (async () => null);
+const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
+const PREFS = init("prefs") || { zoom: 100, motion: "fluide", favs: "" };
+const VERSION = init("version") || "0.1.0";
+const PRESETS = init("presets") || [{cat: "Leads", name: "Beef Lead"}, {cat: "Leads", name: "Cheddar Solo"}, {cat: "Bass", name: "Steak Sub"}, {cat: "Keys", name: "Rhodes Toasté"}, {cat: "Pads", name: "Pad Brioche"}, {cat: "Amapiano", name: "Log Drum Classique"}, {cat: "EDM", name: "Supersaw XXL"}, {cat: "Signature", name: "Le Classique"}];
+
+// ---------------- paramètres (miroir des plages C++) ----------------
+const M = {};
+const def = (id, min, max, d, o = {}) => M[id] = Object.assign({min, max, def: d}, o);
+const LK = ["on", "engine", "wave", "shape", "tune", "detune", "cutoff", "res", "attack", "decay", "sustain", "release", "level", "pan"];
+const pct = v => Math.round(v * 100) + " %", sec = v => v < 1 ? Math.round(v * 1000) + " ms" : v.toFixed(2) + " s", hz = v => v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz";
+for (let l = 1; l <= 4; l++) {
+  const p = "layer" + l + ".";
+  def(p + "on", 0, 1, l < 4 ? 1 : 0, {bool: 1}); def(p + "engine", 0, 2, 0, {int: 1}); def(p + "wave", 0, 7, 2, {int: 1});
+  def(p + "shape", 0, 1, .5, {fmt: pct}); def(p + "tune", -24, 24, 0, {fmt: v => (v > 0 ? "+" : "") + v.toFixed(v % 1 ? 2 : 0) + " st", step: 1});
+  def(p + "detune", 0, 50, 8, {fmt: v => v.toFixed(1) + " ct"}); def(p + "cutoff", 20, 20000, 12000, {centre: 1000, fmt: hz}); def(p + "res", 0, 1, .1, {fmt: pct});
+  def(p + "attack", .001, 10, .005, {centre: .2, fmt: sec}); def(p + "decay", .005, 10, .3, {centre: .6, fmt: sec}); def(p + "sustain", 0, 1, .8, {fmt: pct});
+  def(p + "release", .005, 10, .3, {centre: .6, fmt: sec}); def(p + "level", 0, 1, .7, {fmt: pct}); def(p + "pan", -1, 1, 0, {fmt: v => Math.abs(v) < .01 ? "C" : (v < 0 ? "G " : "D ") + Math.round(Math.abs(v) * 100)});
+}
+def("bun", 0, 1, 0, {int: 1}); def("meat", 0, 2, 0, {int: 1}); def("stutter", 0, 2, 1, {int: 1}); def("sidechain", 0, 1, .6, {fmt: pct}); def("filterType", 0, 4, 0, {int: 1});
+def("tone", -4, 4, 0, {fmt: v => (v > 0 ? "+" : "") + v.toFixed(2) + " oct"}); def("res", 0, 1, 0, {fmt: pct}); def("envAmt", -1, 1, 0, {fmt: v => Math.round(v * 100) + " %"});
+def("bite", 0, 1, 0, {fmt: pct}); def("juice", 0, 1, 0, {fmt: pct}); def("lfoRate", .02, 20, 2, {centre: 2, fmt: v => v.toFixed(2) + " Hz"}); def("lfoSync", 0, 1, 0, {bool: 1});
+def("lfoDiv", 0, 6, 2, {int: 1}); def("lfoDest", 0, 3, 1, {int: 1}); def("mix", 0, 1, .5, {fmt: v => v < .48 ? "A " + Math.round((1 - v) * 100) : v > .52 ? "B " + Math.round(v * 100) : "A = B"});
+def("mayo", -36, 12, 0, {fmt: v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB"}); def("ketchup", 0, 1, .5, {fmt: pct}); def("chorus", 0, 1, 0, {fmt: pct}); def("reverb", 0, 1, .15, {fmt: pct});
+def("reverbSize", 0, 1, .5, {fmt: pct}); def("tomato", 0, 1, 0, {bool: 1}); def("delay", 0, 1, .25, {fmt: pct}); def("delayDiv", 0, 4, 2, {int: 1}); def("delayFb", 0, .9, .35, {fmt: pct});
+def("salad", 0, 1, 0, {bool: 1}); def("width", 0, 2, 1.4, {fmt: pct}); def("friedOnion", 0, 1, 0, {bool: 1}); def("vinyl", 0, 1, .3, {fmt: pct}); def("rawOnion", 0, 1, 0, {bool: 1});
+def("hiss", 0, 1, .3, {fmt: pct}); def("glide", 0, 1, 0, {centre: .15, fmt: sec}); def("velocity", 0, 1, .7, {fmt: pct}); def("bendRange", 0, 12, 2, {step: 1, fmt: v => "±" + Math.round(v) + " st"}); def("level", -24, 24, 0);
+const P = {}; for (const k in M) P[k] = M[k].def;
+const skewOf = m => m.centre ? Math.log(.5) / Math.log((m.centre - m.min) / (m.max - m.min)) : 1;
+const toN = (id, v) => { const m = M[id]; const x = Math.min(1, Math.max(0, (v - m.min) / (m.max - m.min))); return Math.pow(x, skewOf(m)); };
+const fromN = (id, n) => { const m = M[id]; n = Math.min(1, Math.max(0, n)); let v = m.min + (m.max - m.min) * Math.pow(n, 1 / skewOf(m)); if (m.step) v = Math.round(v / m.step) * m.step; return v; };
+const fmt = (id, v = P[id]) => (M[id].fmt || (x => x.toFixed(2)))(v);
+const WAVES = [["Sinus", "Triangle", "Saw", "Pulse"], ["Voyelle", "Orgue", "Digital", "Cloche", "Creux", "Brillant", "Sombre", "Hybride"], ["FM 1:1", "FM 1:2", "FM 1:3", "FM Grave", "FM 1:4", "FM Quinte", "FM Métal", "Log Drum"]];
+const ENGINES = ["VA", "Wavetable", "FM"];
+const LCOL = ["#ff3b2f", "#ff9a1f", "#4cd964", "#b45cff"];
+const BUNS = ["Classique", "Brioche"], MEATS = ["Steak", "Chicken", "Veggie"], STUT = ["x2", "x4", "x8"];
+let curPreset = 0, booted = false;
+
+const watchers = {};   // id → fonctions de rafraîchissement
+const watch = (id, f) => (watchers[id] = watchers[id] || []).push(f);
+function refreshOne(k) { (watchers[k] || []).forEach(f => f()); if (/^(bun|meat|tomato|salad|friedOnion|rawOnion|stutter|layer\d\.(on|engine|wave))$/.test(k)) recipeChanged(); }
+const setParam = (id, v) => { const m = M[id]; if (!m) return; v = Math.min(m.max, Math.max(m.min, v)); if (m.int || m.bool) v = Math.round(v); P[id] = v; refreshOne(id); call("setParam", id, v); };
+const gesture = (id, on) => call("gesture", id, on);
+const setDiscrete = (id, v) => { gesture(id, true); setParam(id, v); gesture(id, false); };
+
+// ---------------- potard ----------------
+const tip = $("#tip");
+const pxScale = () => stageScale;
+function knob(parent, id, o = {}) {
+  const size = o.size || 40, spr = o.spr || "pt_argent";
+  const w = document.createElement("div"); w.className = "knob"; if (o.x != null) { w.style.left = o.x + "px"; w.style.top = o.y + "px"; } else w.style.position = "relative";
+  w.innerHTML = (o.label && !o.under ? `<div class="lab">${o.label}</div>` : "") + `<div class="face" tabindex="0" role="slider" aria-label="${o.aria || o.label || id}" style="width:${size}px;height:${size}px"><img src="${spr}_anneau.webp" alt=""><img class="cap" src="${spr}_cap.webp" alt=""></div>` + (o.label && o.under ? `<div class="lab">${o.label}</div>` : "") + (o.noval ? "" : `<div class="val"></div>`);
+  parent.appendChild(w);
+  const face = w.querySelector(".face"), cap = w.querySelector(".cap"), val = w.querySelector(".val");
+  const r = () => { const n = toN(id, P[id]); cap.style.transform = `rotate(${-135 + 270 * n}deg)`; if (val) val.textContent = fmt(id); face.setAttribute("aria-valuetext", fmt(id)); };
+  watch(id, r); r();
+  let drag = null;
+  const showTip = e => { tip.textContent = (o.label ? o.label + " : " : "") + fmt(id); tip.style.display = "block"; const b = face.getBoundingClientRect(); tip.style.left = (b.left + b.width / 2 - tip.offsetWidth / 2) + "px"; tip.style.top = (b.top - 26) + "px"; };
+  face.addEventListener("pointerdown", e => { face.setPointerCapture(e.pointerId); drag = {y: e.clientY, n: toN(id, P[id])}; gesture(id, true); showTip(); });
+  face.addEventListener("pointermove", e => { if (!drag) return; setParam(id, fromN(id, drag.n + (drag.y - e.clientY) * (e.shiftKey ? .0008 : .005) / pxScale())); showTip(); });
+  const end = () => { if (drag) { drag = null; gesture(id, false); } tip.style.display = "none"; };
+  face.addEventListener("pointerup", end); face.addEventListener("pointercancel", end);
+  face.addEventListener("dblclick", () => setDiscrete(id, M[id].def));
+  face.addEventListener("wheel", e => { e.preventDefault(); gesture(id, true); setParam(id, fromN(id, toN(id, P[id]) - Math.sign(e.deltaY) * (e.shiftKey ? .005 : .02))); gesture(id, false); showTip(); clearTimeout(w._t); w._t = setTimeout(() => tip.style.display = "none", 700); }, {passive: false});
+  face.addEventListener("keydown", e => { const d = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1}[e.key]; if (!d) return; e.preventDefault(); gesture(id, true); setParam(id, fromN(id, toN(id, P[id]) + d * .02)); gesture(id, false); });
+  face.title = (o.help || o.label || "") + " — double-clic : valeur par défaut, Maj : réglage fin";
+  return w;
+}
+function seg(parent, id, labels, o = {}) {
+  const s = document.createElement("div"); s.className = "seg"; parent.appendChild(s);
+  labels.forEach((t, i) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => setDiscrete(id, i); s.appendChild(b); });
+  const r = () => [...s.children].forEach((b, i) => { b.classList.toggle("on", Math.round(P[id]) === i); if (o.enabled) b.disabled = !o.enabled(); });
+  watch(id, r); if (o.dep) o.dep.forEach(d => watch(d, r)); r(); return s;
+}
+function toggle(parent, id, label) {
+  const s = document.createElement("div"); s.className = "seg"; parent.appendChild(s);
+  const b = document.createElement("button"); b.textContent = label; s.appendChild(b); b.onclick = () => setDiscrete(id, P[id] > .5 ? 0 : 1);
+  const r = () => b.classList.toggle("on", P[id] > .5); watch(id, r); r(); return s;
+}
+function select(parent, id, labels, cls = "f") {
+  const s = document.createElement("select"); s.className = cls; labels.forEach((t, i) => s.add(new Option(t, i))); parent.appendChild(s);
+  s.onchange = () => setDiscrete(id, +s.value); const r = () => s.value = Math.round(P[id]); watch(id, r); r(); return s;
+}
+
+// ---------------- vue fermée : macros (mêmes paramètres que l'éditeur avancé) ----------------
+const holes = [164.7, 258.3, 351.9, 445.9];
+[["bite", "BITE", "hero_rouge", "Bite : drive / saturation"], ["tone", "TONE", "hero_orange", "Tone : filtre global (cutoff)"], ["juice", "JUICE", "hero_argent", "Juice : profondeur de modulation (LFO)"], ["mix", "MIX", "hero_ambre", "Mix : mélange des couches A (1-2) / B (3-4)"]]
+  .forEach(([id, lab, spr, help], i) => { const k = knob($("#macros"), id, {size: 62, spr, noval: true, help, aria: lab, x: holes[i] - 31, y: 454}); k.classList.add("macro"); const t = document.createElement("div"); t.className = "mlabel"; t.textContent = lab; t.style.left = (holes[i] - 35) + "px"; t.style.top = "517px"; $("#macros").appendChild(t); });
+knob($("#closedUi"), "mayo", {size: 74, spr: "moy_orange", label: "MAYO", under: 1, help: "Mayo : volume master", x: 74, y: 622});
+knob($("#closedUi"), "ketchup", {size: 74, spr: "moy_rouge", label: "KETCHUP", under: 1, help: "Ketchup : dosage global des effets", x: 452, y: 622});
+
+// ---------------- vue ouverte : tiroirs des 4 couches ----------------
+const DRY = [196, 300, 402, 532];
+const drawers = [];
+for (let l = 1; l <= 4; l++) {
+  const p = "layer" + l + ".", d = document.createElement("div"); d.className = "drawer"; d.style.top = DRY[l - 1] + "px"; d.style.color = LCOL[l - 1]; $("#drawers").appendChild(d); drawers.push(d);
+  d.innerHTML = `<div class="badge">${l}</div><div class="oscb ctl"><select class="eng" aria-label="Moteur couche ${l}"></select><canvas width="64" height="52"></canvas><select class="wav" aria-label="Forme d'onde couche ${l}"></select><a class="lpreset" title="Charger cette couche depuis un autre preset">preset de couche ▾</a></div>`;
+  const eng = d.querySelector(".eng"), wav = d.querySelector(".wav"), cv = d.querySelector("canvas");
+  ENGINES.forEach((t, i) => eng.add(new Option(t, i)));
+  eng.onchange = () => { gesture(p + "engine", true); setParam(p + "engine", +eng.value); if (+eng.value === 0 && P[p + "wave"] > 3) setParam(p + "wave", P[p + "wave"] & 3); gesture(p + "engine", false); };
+  wav.onchange = () => setDiscrete(p + "wave", +wav.value);
+  const rw = () => { eng.value = P[p + "engine"]; const names = WAVES[P[p + "engine"]]; wav.innerHTML = ""; names.forEach((t, i) => wav.add(new Option(t, i))); wav.value = Math.min(names.length - 1, P[p + "wave"]); drawWave(cv, l); };
+  watch(p + "engine", rw); watch(p + "wave", rw); watch(p + "shape", () => drawWave(cv, l)); rw();
+  const add = (cls) => { const e = document.createElement("div"); e.className = "dknob ctl " + (cls || ""); d.appendChild(e); return e; };
+  const sep = () => { const e = document.createElement("div"); e.className = "sep"; d.appendChild(e); };
+  knob(add(), p + "tune", {label: "TUNE"}); knob(add(), p + "detune", {label: "DETUNE"}); knob(add(), p + "cutoff", {label: "CUTOFF", spr: "pt_orange"}); knob(add(), p + "res", {label: "RES"});
+  sep(); knob(add(), p + "attack", {label: "A", spr: "pt_ambre"}); knob(add(), p + "decay", {label: "D", spr: "pt_ambre"}); knob(add(), p + "sustain", {label: "S", spr: "pt_ambre"}); knob(add(), p + "release", {label: "R", spr: "pt_ambre"});
+  sep(); knob(add(), p + "shape", {label: "SHAPE", spr: "pt_bleu"});
+  knob(add("big"), p + "level", {label: "LEVEL", size: 46, spr: ["moy_rouge", "moy_orange", "moy_vert", "moy_bleu"][l - 1]}); knob(add(), p + "pan", {label: "PAN"});
+  const pw = document.createElement("button"); pw.className = "pwr ctl"; pw.textContent = "⏻"; pw.title = "Activer / couper la couche " + l; pw.setAttribute("aria-label", pw.title); d.appendChild(pw);
+  pw.onclick = () => setDiscrete(p + "on", P[p + "on"] > .5 ? 0 : 1); const rp = () => pw.classList.toggle("on", P[p + "on"] > .5); watch(p + "on", rp); rp();
+  d.querySelector(".lpreset").onclick = () => openPresetPop(l - 1);
+}
+function drawWave(cv, l) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, p = "layer" + l + ".", e = P[p + "engine"], w = P[p + "wave"], s = P[p + "shape"];
+  g.clearRect(0, 0, W, H); g.strokeStyle = LCOL[l - 1]; g.lineWidth = 2; g.shadowColor = LCOL[l - 1]; g.shadowBlur = 6; g.beginPath();
+  for (let x = 0; x <= W; x++) {
+    const ph = (x / W) * 2 % 1; let y;
+    if (e === 0) { const v = w & 3; y = v === 0 ? Math.sin(2 * Math.PI * ph + s * 1.4 * Math.sin(2 * Math.PI * ph)) : v === 1 ? 4 * Math.abs(ph - .5) - 1 : v === 2 ? (2 * ph - 1) * (1 - .4 * s) + .6 * s * Math.sin(Math.PI * ((x / W) * 2)) : (ph < .5 + .4 * s ? 1 : -1); }
+    else if (e === 1) { y = 0; const amps = [[1, .3, .6, .4, .2], [.7, .5, .4, .3, .2, .15], [1, 0, .33, 0, .2], [1, 0, 0, .5, 0, 0, .33], [1, 0, .1, 0, .04], [1, .6, .45, .38, .3, .27], [1, .25, .1, .06], [1, .5, .8, .2, .6, .3]][w];
+      amps.forEach((a, h) => y += a * Math.sin(2 * Math.PI * (h + 1) * ph) * (1 - s * .5 + (h % 2 ? s * .5 : 0))); y /= 2; }
+    else { const r = [1, 2, 3, .5, 4, 1.5, 7, 1.5][w]; y = Math.sin(2 * Math.PI * ph + s * 3 * Math.sin(2 * Math.PI * ph * r)); }
+    const yy = H / 2 - Math.max(-1.2, Math.min(1.2, y)) * H * .38; x ? g.lineTo(x, yy) : g.moveTo(x, yy);
+  }
+  g.stroke();
+}
+
+// ---------------- vue ouverte : panneau du bas (recette, filtre, saveurs, master) ----------------
+{
+  const b = $("#bottom");
+  b.innerHTML = `<div class="sec" style="width:284px;display:flex;gap:6px"><div style="flex:1"><h4>RECETTE</h4><div class="row" id="bRec1"></div><div class="row" id="bRec2"></div><div class="row" id="bRec3"></div></div><div class="row" id="bSc" style="align-items:flex-end"></div></div>
+   <div class="sec" style="width:230px"><h4>FILTRE</h4><div class="row" id="bFil"></div></div>
+   <div class="sec" style="width:232px"><h4>SAVEURS</h4><div class="row" id="bSav"></div></div>
+   <div class="sec" style="width:140px"><h4>MASTER</h4><div class="row" id="bMas"></div></div>`;
+  const r1 = $("#bRec1"); r1.insertAdjacentHTML("beforeend", `<span class="small">Pain</span>`); seg(r1, "bun", BUNS);
+  const r2 = $("#bRec2"); r2.insertAdjacentHTML("beforeend", `<span class="small">Viande</span>`); seg(r2, "meat", MEATS);
+  const r3 = $("#bRec3"); seg(r3, "stutter", STUT, {enabled: () => Math.round(P.meat) === 1, dep: ["meat"]});
+  r3.insertAdjacentHTML("afterbegin", `<span class="small">Stutter</span>`); const scBox = $("#bSc"); const sc = document.createElement("div"); sc.className = "dknob"; scBox.appendChild(sc); knob(sc, "sidechain", {label: "SC", size: 36, spr: "pt_vert", help: "Sidechain interne (Brioche, Veggie)"});
+  const rs = () => sc.firstChild.classList.toggle("dis", !(Math.round(P.bun) === 1 || Math.round(P.meat) === 2)); watch("bun", rs); watch("meat", rs); rs();
+  const duckC = document.createElement("canvas"); duckC.width = 10; duckC.height = 40; duckC.id = "duckC"; duckC.style.cssText = "width:10px;height:40px;background:#070707;border-radius:2px;margin-bottom:16px"; scBox.appendChild(duckC);
+  const f = $("#bFil"); const fc = document.createElement("div"); fc.style.cssText = "display:flex;flex-direction:column;gap:6px;width:58px"; f.appendChild(fc); select(fc, "filterType", ["LP12", "LP24", "HP", "BP", "Notch"]);
+  for (const [id, lab] of [["tone", "CUTOFF"], ["res", "RES"], ["envAmt", "ENV"]]) { const e = document.createElement("div"); e.className = "dknob"; f.appendChild(e); knob(e, id, {label: lab, size: 38, spr: id === "tone" ? "pt_orange" : "pt_argent", help: id === "tone" ? "Cutoff global = macro Tone" : ""}); }
+  const s = $("#bSav"); for (const [id, lab, spr] of [["bite", "BITE", "pt_orange"], ["juice", "JUICE", "pt_argent"], ["mix", "MIX", "pt_ambre"]]) { const e = document.createElement("div"); e.className = "dknob"; s.appendChild(e); knob(e, id, {label: lab, size: 38, spr}); }
+  const sc2 = document.createElement("canvas"); sc2.id = "scope2"; sc2.width = 64; sc2.height = 60; sc2.style.cssText = "width:64px;height:60px;background:#0b0705;border:1px solid #5a4838;border-radius:5px"; s.appendChild(sc2);
+  const m = $("#bMas"); for (const [id, lab, spr] of [["mayo", "MAYO", "pt_orange"], ["ketchup", "KETCHUP", "pt_vert"]]) { const e = document.createElement("div"); e.className = "dknob"; m.appendChild(e); knob(e, id, {label: lab, size: 38, spr}); }
+  const vo = document.createElement("canvas"); vo.id = "vuOut2"; vo.width = 12; vo.height = 70; vo.style.cssText = "width:12px;height:70px;background:#070707;border-radius:2px"; m.appendChild(vo);
+}
+
+// ---------------- onglets ----------------
+const TABS = ["MAIN", "OSC", "FILTER", "ENVELOPE", "MOD", "FX", "MATRIX"];
+let tab = "MAIN";
+TABS.forEach(t => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => setTab(t); $("#tabs").appendChild(b); });
+function setTab(t) {
+  tab = t; $$("#tabs button").forEach(b => b.classList.toggle("on", b.textContent === t)); saveUi();
+  const tp = $("#tabPanel"); if (t === "MAIN") { tp.style.display = "none"; tp.innerHTML = ""; return; }
+  tp.style.display = "block"; tp.innerHTML = ""; buildTab(tp, t);
+}
+function card(parent, title, col) { const c = document.createElement("div"); c.className = "card"; c.innerHTML = `<h5 style="color:${col || "var(--or)"}">${title}</h5>`; parent.appendChild(c); const k = document.createElement("div"); k.className = "kwrap"; c.appendChild(k); return k; }
+function kn(parent, id, label, spr, size = 40) { const e = document.createElement("div"); e.className = "dknob"; parent.appendChild(e); knob(e, id, {label, spr, size}); }
+function buildTab(tp, t) {
+  const H = (s) => tp.insertAdjacentHTML("beforeend", `<h3>${s}</h3>`);
+  const g4 = () => { const g = document.createElement("div"); g.className = "grid4"; tp.appendChild(g); return g; };
+  if (t === "OSC") { H("OSCILLATEURS — 2 oscillateurs par couche"); const g = g4();
+    for (let l = 1; l <= 4; l++) { const p = "layer" + l + ".", k = card(g, "COUCHE " + l, LCOL[l - 1]);
+      const sl = document.createElement("div"); sl.style.cssText = "display:flex;flex-direction:column;gap:4px;width:100%"; k.appendChild(sl); select(sl, p + "engine", ENGINES);
+      const w = select(sl, p + "wave", WAVES[0]); const rw = () => { w.innerHTML = ""; WAVES[P[p + "engine"]].forEach((n, i) => w.add(new Option(n, i))); w.value = Math.min(WAVES[P[p + "engine"]].length - 1, P[p + "wave"]); }; watch(p + "engine", rw); rw();
+      kn(k, p + "shape", "SHAPE", "pt_bleu"); kn(k, p + "tune", "TUNE"); kn(k, p + "detune", "DETUNE"); kn(k, p + "level", "LEVEL", "pt_orange"); kn(k, p + "pan", "PAN"); toggle(k, p + "on", "Couche active"); }
+    tp.insertAdjacentHTML("beforeend", `<p class="small">VA : Sinus (SHAPE = pli), Triangle, Saw (SHAPE = sous-oscillateur), Pulse (SHAPE = largeur). Wavetable : 8 tables à bande limitée, SHAPE = morphing. FM : 2 opérateurs, SHAPE = indice ; « Log Drum » ajoute la chute de hauteur typique de l'amapiano.</p>`); }
+  if (t === "FILTER") { H("FILTRE"); const top = card(tp, "GLOBAL — appliqué aux 4 couches"); const fc = document.createElement("div"); fc.style.width = "80px"; top.appendChild(fc); select(fc, "filterType", ["LP12", "LP24", "HP", "BP", "Notch"]);
+    kn(top, "tone", "TONE", "pt_orange", 48); kn(top, "res", "RES", "pt_argent", 48); kn(top, "envAmt", "ENV → CUTOFF", "pt_ambre", 48); tp.insertAdjacentHTML("beforeend", "<div style='height:10px'></div>"); const g = g4();
+    for (let l = 1; l <= 4; l++) { const p = "layer" + l + ".", k = card(g, "COUCHE " + l, LCOL[l - 1]); kn(k, p + "cutoff", "CUTOFF", "pt_orange", 48); kn(k, p + "res", "RES", "pt_argent", 48); } }
+  if (t === "ENVELOPE") { H("ENVELOPPES (volume) — ENV → CUTOFF dans l'onglet FILTER"); const g = g4();
+    for (let l = 1; l <= 4; l++) { const p = "layer" + l + ".", k = card(g, "COUCHE " + l, LCOL[l - 1]); const c = document.createElement("canvas"); c.className = "env"; c.width = 200; c.height = 70; k.appendChild(c);
+      const dr = () => { const x = c.getContext("2d"), a = P[p + "attack"], d = P[p + "decay"], s = P[p + "sustain"], r = P[p + "release"], tot = a + d + r + .4 * (a + d + r + .2); x.clearRect(0, 0, 200, 70); x.strokeStyle = LCOL[l - 1]; x.lineWidth = 2; x.beginPath();
+        const X = t2 => 4 + t2 / tot * 192, Y = v => 64 - v * 58; x.moveTo(X(0), Y(0)); x.lineTo(X(a), Y(1)); for (let i = 1; i <= 20; i++) x.lineTo(X(a + d * i / 20), Y(s + (1 - s) * Math.exp(-5 * i / 20))); const hs = a + d + .4 * (a + d + r + .2); x.lineTo(X(hs), Y(s)); for (let i = 1; i <= 20; i++) x.lineTo(X(hs + r * i / 20), Y(s * Math.exp(-5 * i / 20))); x.stroke(); };
+      ["attack", "decay", "sustain", "release"].forEach(n => { watch(p + n, dr); kn(k, p + n, n[0].toUpperCase(), "pt_ambre"); }); dr(); } }
+  if (t === "MOD") { H("MODULATION"); const k = card(tp, "LFO — Juice règle la profondeur (la molette de modulation s'y ajoute)"); kn(k, "juice", "JUICE", "hero_argent", 64); kn(k, "lfoRate", "VITESSE", "pt_argent", 48);
+    const c = document.createElement("div"); c.style.cssText = "display:flex;flex-direction:column;gap:6px"; k.appendChild(c); toggle(c, "lfoSync", "Synchro tempo"); select(c, "lfoDiv", ["1/1", "1/2", "1/4", "1/8", "1/16", "1/4T", "1/8T"]); select(c, "lfoDest", ["Vibrato", "Filtre", "Volume", "Pan"]);
+    tp.insertAdjacentHTML("beforeend", "<div style='height:10px'></div>"); const k2 = card(tp, "JEU"); kn(k2, "glide", "GLIDE", "pt_argent", 48); kn(k2, "velocity", "VÉLOCITÉ", "pt_argent", 48); kn(k2, "bendRange", "PITCH BEND", "pt_argent", 48); }
+  if (t === "FX") { H("GARNITURES & EFFETS — Ketchup dose l'ensemble"); const g = g4();
+    let k = card(g, "FROMAGE · Chorus"); kn(k, "chorus", "CHORUS", "pt_ambre", 48);
+    k = card(g, "TOMATE · Delay", "#ff5a4a"); toggle(k, "tomato", "Tomate"); kn(k, "delay", "DELAY", "pt_orange"); kn(k, "delayFb", "FEEDBACK"); select(k, "delayDiv", ["1/4", "1/8 pointée", "1/8", "1/8T", "1/16"]);
+    k = card(g, "SALADE · Largeur stéréo", "#7ed957"); toggle(k, "salad", "Salade"); kn(k, "width", "LARGEUR", "pt_vert", 48); k.insertAdjacentHTML("beforeend", "<span class='small'>Basses (&lt; 150 Hz) gardées au centre</span>");
+    k = card(g, "RÉVERBE"); kn(k, "reverb", "REVERB", "pt_bleu", 48); kn(k, "reverbSize", "TAILLE", "pt_bleu", 48);
+    k = card(g, "OIGNON FRIT · Grain vinyle", "#d9a35a"); toggle(k, "friedOnion", "Oignon frit"); kn(k, "vinyl", "VINYLE", "pt_ambre", 48);
+    k = card(g, "OIGNON CRU · Souffle analogique", "#d98aff"); toggle(k, "rawOnion", "Oignon cru"); kn(k, "hiss", "SOUFFLE", "pt_argent", 48);
+    k = card(g, "BITE · Saturation"); kn(k, "bite", "BITE", "hero_rouge", 56);
+    k = card(g, "KETCHUP · Dosage global"); kn(k, "ketchup", "KETCHUP", "moy_rouge", 56); }
+  if (t === "MATRIX") { H("MATRICE DE MODULATION");
+    tp.insertAdjacentHTML("beforeend", `<table class="mx"><tr><th>SOURCE</th><th>DESTINATION</th><th>QUANTITÉ</th></tr>
+      <tr><td>LFO</td><td id="mxD"></td><td id="mxA"></td></tr><tr><td>Molette de modulation</td><td>Profondeur du LFO</td><td>s'ajoute à Juice</td></tr>
+      <tr><td>Vélocité</td><td>Volume des couches</td><td id="mxV"></td></tr><tr><td>Enveloppe de chaque couche</td><td>Cutoff</td><td id="mxE"></td></tr>
+      <tr><td>Pitch bend</td><td>Hauteur</td><td id="mxB"></td></tr><tr><td>Notes de la couche 1 (Brioche, Veggie)</td><td>Sidechain des couches B</td><td id="mxS"></td></tr></table>
+      <p class="small">Version 0.1 : 6 liaisons fixes à quantité réglable. Les liaisons libres (n'importe quelle source vers n'importe quel réglage) viendront dans une prochaine version.</p>`);
+    select($("#mxD"), "lfoDest", ["Vibrato", "Filtre", "Volume", "Pan"]); kn($("#mxA"), "juice", "JUICE"); kn($("#mxV"), "velocity", "VÉLOCITÉ"); kn($("#mxE"), "envAmt", "ENV"); kn($("#mxB"), "bendRange", "BEND"); kn($("#mxS"), "sidechain", "SC"); }
+}
+
+// ---------------- recette : visuels et résumé ----------------
+function recipeChanged() {
+  const bun = Math.round(P.bun), meat = Math.round(P.meat);
+  const bunF = bun ? "saturate(1.3) sepia(.25) hue-rotate(-10deg) brightness(.9) contrast(1.08)" : "none";
+  $("#s_pain_haut").style.filter = bunF; $("#s_pain_bas").style.filter = bunF;
+  $("#s_steak").style.filter = ["none", "sepia(.9) saturate(1.8) hue-rotate(-14deg) brightness(1.55) contrast(1.1)", "hue-rotate(55deg) saturate(.75) brightness(1.2)"][meat];
+  const dim = on => on ? "" : "grayscale(.55) brightness(.72)";
+  $("#s_tomate").style.filter = dim(P.tomato > .5); $("#s_salade").style.filter = dim(P.salad > .5);
+  const oni = P.friedOnion > .5 || P.rawOnion > .5; $("#s_oignon").dataset.show = oni ? 1 : 0; $("#s_oignon").style.filter = P.friedOnion > .5 ? "sepia(1) saturate(2) hue-rotate(-15deg) brightness(.85)" : "none";
+  drawers.forEach((d, i) => { d.classList.toggle("grey", bun === 1 && i >= 2); d.title = bun === 1 && i >= 2 ? "Brioche : 2 couches seulement — passer en pain Classique pour les couches 3 et 4" : ""; });
+  const garn = [P.tomato > .5 && "Tomate", P.salad > .5 && "Salade", P.friedOnion > .5 && "Oignon frit", P.rawOnion > .5 && "Oignon cru"].filter(Boolean);
+  const meatTxt = MEATS[meat] + (meat === 1 ? " " + STUT[Math.round(P.stutter)] : "");
+  $("#chips").innerHTML = `Pain <b>${BUNS[bun]}</b> · <b>${meatTxt}</b>${garn.length ? " · " + garn.join(", ") : ""}`;
+  $("#recTxt").textContent = BUNS[bun] + " · " + meatTxt + " · " + (bun ? 2 : [1, 2, 3, 4].filter(l => P["layer" + l + ".on"] > .5).length) + " couches";
+  if ($("#recipePop").style.display === "block") buildRecipe();
+  if (booted) layout();
+}
+function buildRecipe() {
+  const b = $("#recipeBody"); b.innerHTML = "";
+  const r = (lab) => { const d = document.createElement("div"); d.className = "row"; d.style.margin = "4px 0"; d.innerHTML = `<span class="small" style="width:70px">${lab}</span>`; b.appendChild(d); return d; };
+  seg(r("Pain"), "bun", ["Classique · 4 couches", "Brioche · 2 + sidechain"]);
+  seg(r("Viande"), "meat", ["Steak · libre", "Chicken · stutter", "Veggie · sidechain"]);
+  seg(r("Stutter"), "stutter", STUT, {enabled: () => Math.round(P.meat) === 1, dep: ["meat"]});
+  const g = document.createElement("div"); g.className = "gar"; b.appendChild(g);
+  [["tomato", "tomate.webp", "Tomate", "Delay"], ["salad", "salade.webp", "Salade", "Largeur stéréo"], ["friedOnion", "oignon.webp", "Oignon frit", "Grain vinyle"], ["rawOnion", "oignon.webp", "Oignon cru", "Souffle analogique"]].forEach(([id, img, t, s]) => {
+    const bt = document.createElement("button"); bt.innerHTML = `<img src="${img}" alt=""><span><b>${t}</b><br>${s}</span>`; g.appendChild(bt); bt.onclick = () => setDiscrete(id, P[id] > .5 ? 0 : 1);
+    const rr = () => bt.classList.toggle("on", P[id] > .5); rr(); });
+  b.insertAdjacentHTML("beforeend", `<p class="small" style="margin:10px 0 0">Mayo = volume master · Ketchup = dosage global des effets. Changer de recette ne coupe jamais le son.</p>`);
+}
+
+// ---------------- fenêtres : presets, recette, réglages ----------------
+let favs = new Set((PREFS.favs || "").split("|").filter(Boolean)), layerTarget = -1;
+function showPop(id, on) { $$(".pop").forEach(p => { if (p.id !== id) p.style.display = "none"; }); const p = $("#" + id); p.style.display = on ? "block" : "none"; if (on) placePop(p); }
+function placePop(p) { const vw = innerWidth, vh = innerHeight; p.style.left = Math.max(6, (vw - p.offsetWidth) / 2) + "px"; p.style.top = Math.max(6, (vh - p.offsetHeight) / 2) + "px"; }
+function openPresetPop(layer = -1) {
+  layerTarget = layer; const box = $("#presetCats"); box.innerHTML = "";
+  $("#presetPop h3").textContent = layer < 0 ? "PRESETS" : "PRESET DE LA COUCHE " + (layer + 1) + " — choisissez le son à copier";
+  const cats = [...new Set(PRESETS.map(p => p.cat))]; if (favs.size && layer < 0) cats.unshift("★ Favoris");
+  cats.forEach(c => { const col = document.createElement("div"); col.innerHTML = `<b>${c.toUpperCase()}</b>`; box.appendChild(col);
+    PRESETS.forEach((p, i) => { if (c === "★ Favoris" ? !favs.has(p.name) : p.cat !== c) return;
+      const it = document.createElement("div"); it.className = "it" + (i === curPreset && layer < 0 ? " cur" : ""); it.innerHTML = `<span>${p.name}</span>` + (layer < 0 ? `<span class="st${favs.has(p.name) ? " fav" : ""}" title="Favori">★</span>` : ""); col.appendChild(it);
+      it.onclick = e => { if (e.target.classList.contains("st")) { favs.has(p.name) ? favs.delete(p.name) : favs.add(p.name); call("setPref", "favs", [...favs].join("|")); openPresetPop(layerTarget); return; }
+        if (layerTarget >= 0) { call("loadLayer", layerTarget, i); if (!NATIVE) {} showPop("presetPop", false); } else { loadPreset(i); } }; }); });
+  showPop("presetPop", true);
+}
+async function loadPreset(i) { i = (i + PRESETS.length) % PRESETS.length; curPreset = i; showName(); const r = await call("loadPreset", i); if (r != null) curPreset = r; showName(); if ($("#presetPop").style.display === "block" && layerTarget < 0) openPresetPop(); saveUi(); }
+function showName() { const p = PRESETS[curPreset] || {}; $("#nameTxt").textContent = p.name || ""; $("#catTxt").textContent = p.cat || ""; $("#nameTxt2").textContent = (p.cat ? p.cat + " · " : "") + (p.name || ""); }
+$$(".arrow[data-step]").forEach(b => b.onclick = () => loadPreset(curPreset + +b.dataset.step));
+$("#nameTxt").onclick = $("#bPresets").onclick = $("#nameTxt2").onclick = () => openPresetPop(-1);
+$("#bRecipe").onclick = $("#bRecipe2").onclick = $("#chips").onclick = () => { buildRecipe(); showPop("recipePop", true); };
+$("#bSet1").onclick = $("#bSet2").onclick = $("#brand").onclick = () => { buildSettings(); showPop("setPop", true); };
+$$("[data-close]").forEach(b => b.onclick = () => b.closest(".pop").style.display = "none");
+addEventListener("keydown", e => { if (e.key === "Escape") $$(".pop").forEach(p => p.style.display = "none"); });
+function buildSettings() {
+  const b = $("#setBody");
+  b.innerHTML = `<div class="row" style="margin:4px 0"><span class="small" style="width:110px">Taille</span><input type="range" id="zoomR" min="60" max="200" step="10" style="flex:1"><span id="zoomV" class="small" style="width:44px;text-align:right"></span></div>
+    <div class="row" style="margin:6px 0"><span class="small" style="width:110px">Animation</span><div class="seg" id="motSeg"><button data-m="fluide">Fluide</button><button data-m="reduite">Réduite</button></div></div>
+    <p class="small" style="margin:10px 0 4px">BURGER TRONIC ${VERSION} — synthétiseur hybride 4 couches<br>© 2026 Room Labs Audio · ℗ 2026 Room Labs Audio — tous droits réservés.</p>
+    <p class="small" style="margin:4px 0"><a data-u="https://roomlabsaudio.com/">roomlabsaudio.com</a> · <a data-u="https://roomlabsaudio.com/plugins">roomlabsaudio.com/plugins</a></p>`;
+  const zr = $("#zoomR"); zr.value = PREFS.zoom || 100; $("#zoomV").textContent = zr.value + " %";
+  zr.oninput = () => $("#zoomV").textContent = zr.value + " %"; zr.onchange = () => { PREFS.zoom = +zr.value; call("setPref", "zoom", +zr.value); if (!NATIVE) fit(); };
+  const rm = () => $$("#motSeg button").forEach(x => x.classList.toggle("on", x.dataset.m === PREFS.motion)); rm();
+  $$("#motSeg button").forEach(x => x.onclick = () => { PREFS.motion = x.dataset.m; call("setPref", "motion", x.dataset.m); rm(); });
+  $$("#setBody a[data-u]").forEach(a => a.onclick = () => NATIVE ? call("openUrl", a.dataset.u) : window.open(a.dataset.u));
+}
+
+// ---------------- animation d'ouverture (sprites 2D, transformations uniquement) ----------------
+// positions : vue fermée (repère 600 × 760, en haut à gauche du repère ouvert) → vue ouverte (repère 1000 × 920)
+const NAT = {pain_haut: [395, 93], logo: [379, 100], rail_haut: [399, 50], ecran: [419, 115], salade: [413, 36], tomate: [399, 37], oignon: [124, 62], fromage: [415, 32], steak: [412, 53], fx: [416, 74], pain_bas: [417, 66]};
+const POS = { // [cx, y, largeur] fermé / ouvert, rang d'animation (35 ms d'écart), opacité ouverte
+  pain_haut: {c: [300, 14, 513], o: [500, 8, 616], i: 0},
+  logo: {c: [300, 30, 270], o: [500, 34, 330], i: 0},
+  rail_haut: {c: [300, 112, 519], o: [500, 118, 560], i: 1, fade: 1},
+  ecran: {c: [300, 158, 545], o: [500, 170, 560], i: 2, fade: 1},
+  salade: {c: [300, 296, 537], o: [500, 262, 644], i: 3},
+  tomate: {c: [300, 326, 519], o: [500, 600, 622], i: 4},
+  oignon: {c: [430, 322, 110], o: [700, 596, 130], i: 4},
+  fromage: {c: [300, 360, 540], o: [500, 366, 647], i: 5},
+  steak: {c: [300, 380, 536], o: [500, 462, 643], i: 6},
+  fx: {c: [300, 440, 541], o: [500, 650, 560], i: 7, fade: 1},
+  pain_bas: {c: [300, 526, 542], o: [500, 768, 650], i: 8},
+};
+const OPEN_MS = 850, CLOSE_MS = 760;
+let P_anim = 0, dir = 0, isOpen = false, lastT = 0, stageScale = 1, stageW = 600, stageH = 760, reducedFade = 0;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+function layout() {
+  const t = P_anim * OPEN_MS;
+  for (const k in POS) {
+    const e = $("#s_" + k); if (!e) continue; const d = POS[k], [nw, nh] = NAT[k];
+    const p = ease(clamp01((t - 100 - d.i * 35) / 420));
+    const cx = d.c[0] + (d.o[0] - d.c[0]) * p, y = d.c[1] + (d.o[1] - d.c[1]) * p, w = d.c[2] + (d.o[2] - d.c[2]) * p, h = w * nh / nw;
+    e.style.width = w + "px"; e.style.height = h + "px"; e.style.transform = `translate(${cx - w / 2}px, ${y}px)`;
+    let op = d.fade ? 1 - clamp01((t - 120 - d.i * 35) / 300) : 1;
+    if (k === "oignon") op *= +e.dataset.show || 0;
+    e.style.opacity = op;
+  }
+  // ombre / déverrouillage lumineux (0 – 100 ms)
+  $("#openBtn").style.boxShadow = t > 0 && t < 160 && dir > 0 ? "0 0 40px #ffd48a, inset 0 0 20px #ffb347" : "";
+  const closedOp = 1 - clamp01(t / 180); $("#closedUi").style.opacity = closedOp; $("#closedUi").style.pointerEvents = P_anim < .05 ? "auto" : "none";
+  $("#closedUi").style.display = closedOp <= 0 ? "none" : "block";
+  drawers.forEach((d, i) => { const q = ease(clamp01((t - 300 - i * 40) / 400)); d.style.opacity = q; d.style.transform = `scaleY(${.25 + .75 * q})`; d.style.display = q <= 0 ? "none" : "flex"; });
+  const late = ease(clamp01((t - 520) / 300));
+  for (const id of ["#bottom", "#tabs", "#presetBar", "#closeBtn", "#bSet2"]) { const e = $(id); e.style.opacity = late; e.style.display = late <= 0 ? "none" : ""; }
+  const tpn = $("#tabPanel"); tpn.style.opacity = late; tpn.style.visibility = late <= 0 ? "hidden" : "visible";
+  $("#openUi").style.pointerEvents = P_anim > .9 ? "auto" : "none";
+  $("#bottom").style.top = "640px"; $("#tabs").style.top = "868px"; $("#presetBar").style.top = "160px";
+  const br = $("#brand"); br.style.left = (stageW - 186) + "px"; br.style.top = (stageH - 22) + "px";
+}
+function frame(now) {
+  const dt = Math.min(50, now - (lastT || now)); lastT = now;
+  if (dir) {
+    P_anim = clamp01(P_anim + dir * dt / (dir > 0 ? OPEN_MS : CLOSE_MS));
+    layout();
+    if ((dir > 0 && P_anim >= 1) || (dir < 0 && P_anim <= 0)) { const d = dir; dir = 0; if (d < 0) { setStage(false); call("setMode", false); } }
+  }
+  live(dt);
+  requestAnimationFrame(frame);
+}
+function setStage(open) {   // dans le plugin, l'échelle ne change qu'à l'arrivée du redimensionnement de la fenêtre (pas de saut)
+  isOpen = open; stageW = open ? 1000 : 600; stageH = open ? 920 : 760; $("#stage").style.width = stageW + "px"; $("#stage").style.height = stageH + "px";
+  if (!NATIVE || !booted) fit(); layout(); }
+function openBurger(open) {
+  if (PREFS.motion === "reduite") {   // mouvement réduit : bascule avec un fondu de 120 ms
+    const st = $("#stage"); st.style.transition = "opacity .06s"; st.style.opacity = 0;
+    setTimeout(() => { if (open) { setStage(true); call("setMode", true); } P_anim = open ? 1 : 0; dir = 0; layout(); if (!open) { setStage(false); call("setMode", false); } st.style.opacity = 1; }, 60);
+    saveUiOpen(open); return;
+  }
+  if (open && !isOpen) { setStage(true); call("setMode", true); }
+  dir = open ? 1 : -1; saveUiOpen(open);
+}
+$("#openBtn").onclick = () => openBurger(true);
+$("#closeBtn").onclick = () => openBurger(false);
+function saveUiOpen(o) { uiState.open = o; saveUi(); }
+const uiState = {open: false, tab: "MAIN"};
+function saveUi() { uiState.tab = tab; uiState.preset = curPreset; call("setUi", uiState); }
+
+// ---------------- mise à l'échelle ----------------
+function fit() {
+  const vw = innerWidth, vh = innerHeight;
+  stageScale = NATIVE ? Math.min(vw / stageW, vh / stageH) : Math.min(vw / stageW, vh / stageH, (PREFS.zoom || 100) / 100 * 1.6);
+  const st = $("#stage"); st.style.transform = `scale(${stageScale})`;
+  st.style.left = Math.max(0, (vw - stageW * stageScale) / 2) + "px"; st.style.top = Math.max(0, (vh - stageH * stageScale) / 2) + "px";
+  $$(".pop").forEach(p => { if (p.style.display === "block") placePop(p); });
+}
+addEventListener("resize", fit);
+
+// ---------------- affichages en direct ----------------
+let FB = {level: 0, notes: 0, duck: 0, lfo: 0, owner: -1, layers: [0, 0, 0, 0], scope: new Array(128).fill(0)}, meterOut = 0, meterIn = 0, simT = 0;
+function bar(cv, v) { const g = cv.getContext("2d"), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); const n = 14, seg = H / n; for (let i = 0; i < n; i++) { const on = (i + 1) / n <= v; g.fillStyle = on ? (i > 11 ? "#ff3b2f" : i > 8 ? "#ffc35a" : "#4cd964") : "#1a1a1a"; g.fillRect(1, H - (i + 1) * seg + 1, W - 2, seg - 2); } }
+function scope(cv) { const g = cv.getContext("2d"), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); g.strokeStyle = "#ffa53a"; g.lineWidth = 1.6; g.shadowColor = "#ff8a00"; g.shadowBlur = 6; g.beginPath();
+  const s = FB.scope, n = s.length, gain = .45 / Math.max(.05, FB.level || .05); for (let i = 0; i < n; i++) { const x = i / (n - 1) * W, y = H / 2 - Math.max(-1, Math.min(1, s[i] * gain)) * H * .42; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+function live(dt) {
+  if (!NATIVE) { simT += dt / 1000; const a = .25 + .2 * Math.sin(simT * 1.3); FB.level = a; FB.notes = 2; FB.layers = [0, 1, 2, 3].map(i => a * (.6 + .4 * Math.sin(simT * 3 + i))); FB.scope = FB.scope.map((_, i) => a * Math.sin(i / 128 * Math.PI * 6 + simT * 9) * (.7 + .3 * Math.sin(i / 9))); FB.owner = Math.round(P.meat) === 1 ? Math.floor(simT * 8) % 4 : -1; FB.duck = (Math.round(P.bun) === 1 || Math.round(P.meat) === 2) ? Math.max(0, Math.sin(simT * 6)) * P.sidechain : 0; }
+  meterOut = Math.max(FB.level, meterOut * Math.pow(.2, dt / 1000)); meterIn = Math.max(Math.min(1, FB.notes / 4), meterIn * Math.pow(.1, dt / 1000));
+  const db = v => Math.max(0, Math.min(1, (20 * Math.log10(Math.max(v, 1e-5)) + 48) / 48));
+  if (!isOpen || P_anim < .5) { bar($("#vuOut"), db(meterOut)); bar($("#vuIn"), meterIn); scope($("#scope1")); }
+  else { bar($("#vuOut2"), db(meterOut)); scope($("#scope2")); const dc = $("#duckC"), g = dc.getContext("2d"); g.clearRect(0, 0, 10, 40); g.fillStyle = "#4cd964"; g.fillRect(1, 40 * (1 - FB.duck), 8, 40 * FB.duck);
+    drawers.forEach((d, i) => { const b = d.firstChild, lv = Math.min(1, (FB.layers[i] || 0) * 4), own = FB.owner === i; b.style.boxShadow = `0 0 ${6 + lv * 16}px currentColor inset${own ? ", 0 0 14px currentColor" : ""}`; }); }
+}
+
+// ---------------- démarrage ----------------
+async function boot() {
+  for (const [k, v] of Object.entries({"layer1.engine": 0, "layer1.wave": 2, "layer2.wave": 3, "layer3.wave": 0, "layer3.tune": -12, "layer4.on": 0, "layer4.level": 0})) P[k] = v;
+  if (NATIVE) {
+    const s = await call("getState");
+    if (s) { Object.assign(P, s.params || {}); curPreset = s.preset || 0; if (s.ui && typeof s.ui === "object") { Object.assign(uiState, s.ui); } if (s.open) uiState.open = true; }
+    window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) { P[k] = o[k]; refreshOne(k); } });
+    window.__JUCE__.backend.addEventListener("fb", d => { FB = Object.assign(FB, d); if (d.preset != null && d.preset !== curPreset) { curPreset = d.preset; showName(); } });
+  }
+  for (const k in watchers) refreshOne(k);
+  recipeChanged(); showName();
+  tab = uiState.tab && TABS.includes(uiState.tab) ? uiState.tab : "MAIN";
+  setStage(!!uiState.open); P_anim = uiState.open ? 1 : 0; setTab(tab); layout();
+  if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "BURGER TRONIC", version: VERSION});
+  booted = true; fit();
+  requestAnimationFrame(frame);
+}
+boot();
+</script>
+</body>
+</html>

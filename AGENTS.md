@@ -153,6 +153,7 @@ Un workflow par plugin dans `.github/workflows/<plugin>.yml`. Il se lance à cha
 | **Chop & Screw** (chopped and screwed, façade Lowrider) | Effet | `chop-and-screw/` · `chop-and-screw.yml` | 0.2.0 | tag `chop-and-screw-v0.2.0-build-N` |
 | **X-Ray Crystalizer** (écho granulaire inversé, façon Crystallizer / Reverse Shift) | Effet | `xray-crystalizer/` · `xray-crystalizer.yml` | 0.1.0 | tag `xray-crystalizer-v0.1.0-build-N` |
 | **Lips Gloss** (hauteur/formants, Transpose · Harmonic · Robotic, MIDI, drive) | Effet | `lips-gloss/` · `lips-gloss.yml` | 0.1.0 | tag `lips-gloss-v0.1.0-build-N` |
+| **Burger Tronic** (synthé hybride 4 couches, burger qui s'ouvre, recette pain/viande/garnitures) | Instrument | `burger-tronic/` · `burger-tronic.yml` | 0.1.0 | tag `burgertronic-v0.1.0` |
 
 Toutes les releases : https://github.com/Donmojaego/RoomLabs/releases · Compilations : https://github.com/Donmojaego/RoomLabs/actions
 

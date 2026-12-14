@@ -1,0 +1,29 @@
+BURGER TRONIC — synthétiseur hybride 4 couches — Room Labs Audio
+https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
+
+Les 4 couches du burger jouent les mêmes notes MIDI et forment un seul son.
+
+BURGER FERMÉ (jeu rapide)
+  Écran : preset (◀ ▶ ou clic sur le nom), PRESETS, RECETTE, RÉGLAGES.
+  BITE = saturation · TONE = filtre global · JUICE = profondeur de modulation (LFO) · MIX = couches 1-2 / 3-4.
+  MAYO = volume master · KETCHUP = dosage global des effets.
+  OPEN : le burger s'ouvre sans changer le son ni couper les notes.
+
+BURGER OUVERT (réglages avancés)
+  4 tiroirs, un par couche : moteur VA / Wavetable / FM, forme d'onde, TUNE, DETUNE, CUTOFF, RES, ADSR,
+  SHAPE, LEVEL, PAN, marche/arrêt, et « preset de couche » pour copier une couche d'un autre preset.
+  Onglets : MAIN, OSC, FILTER, ENVELOPE, MOD (LFO, glide, vélocité, pitch bend), FX (garnitures), MATRIX.
+  CLOSE recompose le burger.
+
+RECETTE
+  Pain Classique : 4 couches. Pain Brioche : 2 couches, la couche 2 respire sur les notes (sidechain interne).
+  Viande Steak : couches en parallèle. Chicken : stutter entre les couches (x2, x4, x8 par temps, synchronisé au tempo).
+  Veggie : couches 1-2 directes, couches 3-4 en sidechain.
+  Garnitures : Tomate = delay, Salade = largeur stéréo (basses gardées au centre),
+  Oignon frit = grain vinyle, Oignon cru = souffle analogique. Toutes se coupent.
+
+96 presets d'usine (Leads, Bass, Keys, Pads, Plucks, Arp, Textures, Amapiano, Afro, Trap, EDM, Signature),
+entièrement paramétriques (aucun sample). Volume des presets calibré, sortie protégée au-delà de −1 dBFS.
+Tous les réglages sont lissés : aucun clic quand on tourne un bouton, change de preset ou de recette.
+
+Version 0.1 : la matrice de modulation propose 6 liaisons fixes ; pas encore d'arpégiateur ni de lecture multisample.
