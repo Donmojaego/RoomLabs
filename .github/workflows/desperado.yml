@@ -47,7 +47,12 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          set -euo pipefail
+          juce_dir="$RUNNER_TEMP/juce-source"
+          mkdir -p "$juce_dir"
+          curl --retry 4 --retry-all-errors -fLsS https://codeload.github.com/juce-framework/JUCE/tar.gz/refs/tags/8.0.15 -o "$RUNNER_TEMP/juce.tar.gz"
+          tar -xzf "$RUNNER_TEMP/juce.tar.gz" -C "$juce_dir" --strip-components=1
+          cmake -B build -G Xcode -DFETCHCONTENT_SOURCE_DIR_JUCE="$juce_dir" -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           cmake --build build --config Release --target Desperado_VST3 Desperado_AU Desperado_Standalone EngineTest --parallel 2 -- -quiet
       - name: Validation du moteur DSP
         run: ctest --test-dir build -C Release --output-on-failure
