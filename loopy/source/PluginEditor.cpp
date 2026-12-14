@@ -46,6 +46,7 @@ LoopyEditor::LoopyEditor (LoopyProcessor& p) : AudioProcessorEditor (p), proc (p
     using WBC = juce::WebBrowserComponent;
     auto* pr = new juce::DynamicObject();
     pr->setProperty ("theme", prefs().getValue ("theme", "colore"));
+    pr->setProperty ("skin", prefs().getValue ("skin", "prestige"));
     pr->setProperty ("zoom", prefs().getIntValue ("zoom", 100));
     auto opts = WBC::Options{}
         .withBackend (WBC::Options::Backend::webview2)

@@ -50,22 +50,20 @@ jobs:
       - name: Tests du moteur
         id: tests
         shell: pwsh
-        continue-on-error: true
         run: |
           & build/Release/LoopyEngineTest.exe RAPPORT-TESTS.md
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Validation du plugin (pluginval niveau 5)
+      - name: Validation du plugin (pluginval niveau 7)
         id: pv
         shell: pwsh
-        continue-on-error: true
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
-          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 5','--timeout-ms 180000','"build\LOOPY_artefacts\Release\VST3\LOOPY.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
+          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 7','--timeout-ms 300000','"build\LOOPY_artefacts\Release\VST3\LOOPY.vst3"' -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
           $out = (Get-Content pluginval.txt -Raw) + (Get-Content pluginval-err.txt -Raw)
           $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 60) -join '%0A'
-          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 5)`n"
+          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 7)`n"
           if ($p.ExitCode -ne 0) { Add-Content RAPPORT-TESTS.md "- [ÉCHEC]"; Write-Output "::error title=pluginval::$tail"; exit 1 }
           Add-Content RAPPORT-TESTS.md "- [OK] chargement, état, traitement à plusieurs fréquences et tailles de bloc, interface"
       - name: Installeur (Inno Setup)

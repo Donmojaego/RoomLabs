@@ -92,6 +92,21 @@ input:focus,select:focus{border-color:var(--acc)}
 .ti .key{font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.12);margin-left:4px;letter-spacing:0}
 .lane.trig .bar{box-shadow:0 0 14px currentColor,0 0 0 2px #fff;filter:brightness(1.4)}
 .lane.trig .key{background:#fff;color:#111}
+#app[class*="skin-"]{isolation:isolate;background:#0b0e13}
+#app[class*="skin-"]::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;border:29px solid transparent;border-image:var(--case) 32 fill stretch}
+.skin-prestige{--case:url(assets/skin-prestige.png);--lane-art:url(assets/lane-prestige.png);--fx-art:url(assets/fx-prestige.png);--dial:url(assets/knob-prestige.png);--case-accent:#e8b769}
+.skin-futuriste{--case:url(assets/skin-futuriste.png);--lane-art:url(assets/lane-futuriste.png);--fx-art:url(assets/fx-futuriste.png);--dial:url(assets/knob-futuriste.png);--case-accent:#4edaff}
+.skin-classic{--case:url(assets/skin-classic.png);--lane-art:url(assets/lane-classic.png);--fx-art:url(assets/fx-classic.png);--dial:url(assets/knob-classic.png);--case-accent:#d1a26f}
+.skin-toontoy{--case:url(assets/skin-toontoy.png);--lane-art:url(assets/lane-toontoy.png);--fx-art:url(assets/fx-toontoy.png);--dial:url(assets/knob-toontoy.png);--case-accent:#e69cec}
+.colore[class*="skin-"]{--acc:var(--case-accent)}
+.clair[class*="skin-"]{--panel:rgba(255,253,248,.96);--panel2:rgba(240,239,233,.96)}
+.clair[class*="skin-"] #top,.clair[class*="skin-"] #status{color:#fff3dd;--mut:#ccc6ba}
+.colore[class*="skin-"] .lane,.colore[class*="skin-"] .mod{background-color:var(--panel)}
+.colore[class*="skin-"] .lane{background-image:linear-gradient(90deg,rgba(8,13,22,.55),rgba(8,13,22,.39)),var(--lane-art);background-size:100% 100%}
+.colore[class*="skin-"] .mod{background-image:linear-gradient(rgba(8,13,22,.63),rgba(8,13,22,.52)),var(--fx-art);background-size:100% 100%}
+[class*="skin-"] .knob svg{background:var(--dial) center/78% 78% no-repeat}
+[class*="skin-"] .knob svg circle:first-child{fill:transparent;stroke:none}
+.skin-choice{display:flex;align-items:center;gap:12px;margin:12px 0}
 </style></head>
 <body>
 <div id="app" class="colore">
@@ -141,12 +156,13 @@ input:focus,select:focus{border-color:var(--acc)}
     <p class="note" style="margin-top:14px"><b>Mises à jour en ligne</b> : le serveur de packs n'est pas encore branché. Quand il le sera, le téléchargement ne démarrera qu'après ton clic, avec progression, pause / reprise et vérification des fichiers. En attendant : télécharge le pack depuis le site, puis « Importer ».</p>
     <p class="note" id="libPath"></p></div></div>
   <div class="modal" id="info"><div class="box"><button class="x" data-close>FERMER</button><h2>LOOPY</h2>
+    <label class="skin-choice">Skin <select id="skinSelect"><option value="prestige">Prestige</option><option value="futuriste">Futuriste</option><option value="classic">Classic</option><option value="toontoy">ToonToy</option></select></label>
     <p>Choisis une famille (5 stems alignés) ou une boucle par piste. Les boucles suivent le tempo de ton projet ; la tonalité choisie en haut transpose BASS et INSTRU au plus proche (les percussions restent telles quelles). TRANSPO règle chaque piste à la main.</p>
     <p>FX sur une piste = elle passe dans Stutter / Reverse / Chorus / Melody Design. A/B ORIGINAL : écoute sans effet. ▶ dans la liste : écoute seule, calée sur le tempo.</p>
     <div id="licBox"></div></div></div>
   <div id="toast"></div>
 </div>
-<script src="rl_license_ui.js"></script>
+<div style="position:fixed;bottom:2px;right:6px;pointer-events:none;z-index:4;font-size:8px;letter-spacing:1px;color:#ddd"><span style="display:inline-block;width:9px;height:9px;vertical-align:middle;background:currentColor;mask:url(assets/rl-eprouvette.png) center/contain no-repeat"></span> ROOM LABS AUDIO</div><script src="rl_license_ui.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -155,7 +171,8 @@ const call = NATIVE ? (() => { let n = 0; const pend = new Map();
   window.__JUCE__.backend.addEventListener("__juce__complete", ({promiseId, result}) => { const f = pend.get(promiseId); if (f) { pend.delete(promiseId); f(result); } });
   return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : null;
 const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
-const prefs = Object.assign({theme: "colore", zoom: 100}, init("prefs") || {});
+const prefs = Object.assign({theme: "colore", skin: "prestige", zoom: 100}, init("prefs") || {});
+const SKINS = ["prestige", "futuriste", "classic", "toontoy"];
 const ROLES = [["drums", "DRUMS", "#f08a3c"], ["top", "TOP", "#e9c23a"], ["bass", "BASS", "#a77cf2"], ["perc", "PERF", "#5cc97b"], ["instru", "INSTRU", "#20d6c7"]];
 const NOTE_KEYS = ["Do", "Ré", "Mi", "Fa", "Sol"];   // piano roll : une note = un stem
 const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -315,11 +332,15 @@ function frame() {
 }
 // ---------------------------------------------------------------- barre haute, effets, fenêtres
 function applyTheme() {
-  $("#app").className = prefs.theme; $("#logo").src = prefs.theme === "clair" ? "assets/logo_graphite.webp" : "assets/logo_or.webp";
+  const skin = SKINS.includes(prefs.skin) ? prefs.skin : "prestige";
+  const theme = prefs.theme === "clair" ? "clair" : "colore";
+  $("#app").className = `${theme} skin-${skin}`;
+  $("#skinSelect").value = skin;
+  $("#logo").src = "assets/rl-prestige.png";
   document.querySelectorAll("#theme button").forEach(b => b.classList.toggle("on", b.dataset.th === prefs.theme));
   renderList();
 }
-function setPref(k, v) { prefs[k] = v; if (NATIVE) call("setPref", k, v); if (k === "theme") applyTheme(); }
+function setPref(k, v) { prefs[k] = v; if (NATIVE) call("setPref", k, v); if (k === "theme" || k === "skin") applyTheme(); }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = "none", 3500); }
 function renderPacks() {
   $("#pkList").innerHTML = LIB.packs.length ? LIB.packs.map(p => `<div class="pk"><div><b>${p.name}</b><br><span>${p.loops} boucles · installé</span></div><span>${p.folder}</span></div>`).join("") : `<p>Aucun pack installé.</p>`;
@@ -333,6 +354,7 @@ function wire() {
   $("#key").innerHTML = `<option value="0">Tonalité : originale</option>` + KEYS.map((k, i) => `<option value="${i + 1}">${k} / ${k}m</option>`).join("");
   $("#key").onchange = () => setParam("key", +$("#key").value);
   document.querySelectorAll("#theme button").forEach(b => b.onclick = () => setPref("theme", b.dataset.th));
+  $("#skinSelect").onchange = e => setPref("skin", e.target.value);
   document.querySelectorAll(".tg").forEach(b => b.onclick = () => setParam(b.dataset.p, P[b.dataset.p] > .5 ? 0 : 1));
   document.querySelectorAll(".seg").forEach(s => s.querySelectorAll("button").forEach(b => b.onclick = () => setParam(s.dataset.choice, +b.dataset.v)));
   $("#ab").onclick = () => setParam("original", P.original > .5 ? 0 : 1);

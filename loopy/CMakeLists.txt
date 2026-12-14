@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(LOOPY VERSION 0.2.1 LANGUAGES C CXX)
+project(LOOPY VERSION 0.2.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -49,6 +49,7 @@ juce_add_plugin(LOOPY
     NEEDS_WEBVIEW2 TRUE)
 
 file(GLOB LOOPY_UI CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/index.html ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.webp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.png
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
 juce_add_binary_data(LoopyData SOURCES ${LOOPY_UI})
 
