@@ -10,6 +10,7 @@ Plugins audio de Room Labs Audio. Un dossier par plugin, une compilation GitHub 
 | A7 Chorus / Flanger | Effet · ToonToy | Chorus, double chorus et flanger avec synchro au tempo et presets perso. |
 | African Riddim | Instrument | Instrument de percussions et sons africains, classés par pays et par ville. |
 | Bruce Lay (delay) | Effet | Delay créatif synchronisé au tempo, avec filtres et retours. |
+| Burger Tronic | Instrument · ToonToy | Synthé hybride 4 couches en forme de burger : recette pain / viande / garnitures, stutter et sidechain entre couches, 96 presets. |
 | Candy Shop | Instrument | Instrument pour hooks club et fête : sons sucrés, prêts à jouer. |
 | Cassette Player | Instrument · ToonToy | Lecteur à l'esprit cassette : saturation, pleurage et grain lo-fi. |
 | Chop & Screw | Effet | Effet chopped & screwed : ralentissement, pitch grave et découpes rythmiques. |

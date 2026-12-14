@@ -1,18 +1,38 @@
 BURGER TRONIC — Room Labs Audio
-Contrat de licence utilisateur
+Contrat de licence utilisateur — la version française fait foi
 
-© 2026 Room Labs Audio. ℗ 2026 Room Labs Audio. Tous droits réservés.
+© 2026 Room Labs Audio (Ghislain Paluku Bwamandege, alias DonMoja), Bruxelles. ℗ 2026 Room Labs Audio. Tous droits réservés.
+https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
 
-1. BURGER TRONIC est concédé sous licence, il n'est pas vendu. Une licence permet d'activer BURGER TRONIC sur 3 ordinateurs.
-2. Le logiciel ne peut pas être revendu, loué, redistribué, décompilé ou modifié.
-3. Cette version 0.1 est une version de test, fournie pour évaluation, sans garantie d'aucune sorte.
-4. Room Labs Audio ne peut être tenu responsable d'aucune perte de données ou dommage lié à l'utilisation du logiciel.
+1. LICENCE. BURGER TRONIC est un logiciel commercial propriétaire, concédé sous licence et non vendu.
+   Une licence permet d'utiliser le plugin sur 3 ordinateurs au maximum.
+
+2. VOS SONS SONT À VOUS. Les morceaux, boucles et sons que vous créez avec BURGER TRONIC, y compris avec
+   ses presets d'usine, sont libres d'utilisation, même commerciale, sans redevance. Il est interdit de
+   redistribuer les presets eux-mêmes ou des sons isolés du plugin comme banque de sons ou instrument.
+
+3. INTERDIT sans accord écrit de Room Labs Audio :
+   a) copier, redistribuer, revendre, louer, décompiler ou modifier le logiciel, ses interfaces,
+      ses illustrations ou ses presets ;
+   b) reproduire son CONCEPT DE DESIGN : un synthétiseur en forme de burger dont les étages s'ouvrent
+      sur les tiroirs de réglage de chaque couche, avec une « recette » (pain, viande, garnitures,
+      Mayo, Ketchup) qui pilote le son ; sa mise en scène, son animation, sa charte graphique ;
+   c) reproduire ses COMBINAISONS D'EFFETS SPÉCIFIQUES (couches, stutter entre couches, sidechain
+      interne, garnitures delay / largeur / vinyle / souffle, macros Bite / Tone / Juice / Mix) ;
+   d) utiliser les noms, logos (dont l'éprouvette Room Labs Audio) et marques de Room Labs Audio.
+
+4. LIBRE : l'inspiration générale et les techniques audio courantes (oscillateurs, filtres, delay,
+   réverbe, synthèse FM ou wavetable…) ne sont pas réservées.
+
+5. Toute copie ou réimplémentation du logiciel, de son concept ou de ses combinaisons d'effets
+   fera l'objet de poursuites.
+
+6. Le logiciel est fourni « en l'état », sans garantie. Les versions 0.x sont des versions de test.
+   Room Labs Audio ne peut être tenu responsable d'aucune perte de données ni d'aucun dommage.
+
+7. Droit belge ; tribunaux de Bruxelles.
+
+8. Composants tiers : JUCE (licence JUCE 8). VST est une marque déposée de Steinberg Media Technologies GmbH.
 
 En installant BURGER TRONIC, vous acceptez ces conditions.
-roomlabsaudio.com — https://roomlabsaudio.com/plugins
-
-— Licence Room Labs Audio —
-Logiciel commercial propriétaire. Il est interdit de copier les concepts de design de ce plugin
-(son idée visuelle, sa mise en scène, ses personnages) et ses combinaisons d’effets spécifiques.
-L’inspiration générale (techniques audio courantes) reste libre. Voir le fichier LICENSE du dépôt
-et https://roomlabsaudio.com.
+(English version: see LICENSE.md in the BURGER TRONIC source folder.)

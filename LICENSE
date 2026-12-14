@@ -4,7 +4,7 @@ https://roomlabsaudio.com — https://roomlabsaudio.com/plugins
 
 Ce dépôt contient le code source, les interfaces, les illustrations, les presets et les sons
 des plugins Room Labs Audio (Shake It, Smoke, Ma Petite Soupe Ouselem, Bruce Lay, 7Reverb,
-EQ7, L7/L701, Candy Shop, Windup Dogs, Kaleidoscope, Loopy, African Riddim, etc.).
+EQ7, L7/L701, Candy Shop, Windup Dogs, Kaleidoscope, Loopy, African Riddim, Burger Tronic, etc.).
 Ces plugins sont des produits commerciaux. Le fait que ce dépôt soit public ne vaut pas licence.
 
 1. CE QUI EST INTERDIT sans accord écrit de Room Labs Audio
@@ -13,7 +13,9 @@ Ces plugins sont des produits commerciaux. Le fait que ce dépôt soit public ne
    b) Reproduire les CONCEPTS DE DESIGN des plugins : l'idée visuelle et interactive propre à
       chaque produit (ex. une basse pilotée par une danseuse animée, un instrument en forme de
       joint qui fume au rythme des notes, une soupe / un bol de ramen dont les ingrédients sont
-      les sons, etc.), leur mise en scène, leurs personnages et leur charte graphique.
+      les sons, un synthétiseur en forme de burger dont les étages s'ouvrent en tiroirs de
+      couches et dont la recette pilote le son, etc.), leur mise en scène, leurs personnages
+      et leur charte graphique.
    c) Reproduire les COMBINAISONS D'EFFETS SPÉCIFIQUES conçues par Room Labs Audio
       (l'association et l'ordre précis de traitements, de macros et de réglages qui définissent
       le son et l'identité d'un plugin ou d'un preset).
