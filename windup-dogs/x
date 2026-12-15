@@ -1,0 +1,110 @@
+# Windup Dogs — rapport des tests du moteur
+
+## Presets d'usine (note de référence, vélocité 0,9 ; niveaux calibrés en loudness par tools/LoudnessCalib.cpp)
+
+| Preset | Note | Crête (dBFS) | Silence après relâche | Résultat |
+|---|---|---|---|---|
+| Berceuse Remontée | 72 | -12.8 | -240 dB | OK |
+| Tiroir de Grand-Mère | 72 | -12.1 | -240 dB | OK |
+| Ballerine | 76 | -12.4 | -240 dB | OK |
+| Peigne d'Acier | 72 | -13.5 | -240 dB | OK |
+| Boîte Fatiguée | 69 | -12.9 | -240 dB | OK |
+| Neige sur le Carrousel | 79 | -9.0 | -240 dB | OK |
+| Tic-Tac Mélodie | 72 | -11.0 | -240 dB | OK |
+| Rêve Mécanique | 72 | -9.7 | -239 dB | OK |
+| Mécanisme à Nu | 72 | -11.2 | -240 dB | OK |
+| Lames Lointaines | 79 | -8.6 | -240 dB | OK |
+| Cylindre Usé | 69 | -12.6 | -240 dB | OK |
+| Cristal de Poche | 79 | -17.0 | -240 dB | OK |
+| Lame Unique | 72 | -14.6 | -240 dB | OK |
+| Pluie de Picots | 76 | -16.1 | -240 dB | OK |
+| Musique de Grenier | 67 | -8.7 | -240 dB | OK |
+| Boîte Géante | 60 | -11.1 | -240 dB | OK |
+| Piano de Poche | 72 | -12.8 | -240 dB | OK |
+| Salle de Jeux | 67 | -7.9 | -240 dB | OK |
+| Petit Concert | 72 | -12.1 | -240 dB | OK |
+| Piano Grinçant | 64 | -12.7 | -240 dB | OK |
+| Marteaux de Feutre | 67 | -10.2 | -240 dB | OK |
+| Cour de Récré | 72 | -8.5 | -240 dB | OK |
+| Piano Hanté | 60 | -13.7 | -240 dB | OK |
+| Jouet Neuf | 76 | -14.0 | -240 dB | OK |
+| Touches Collantes | 67 | -9.3 | -240 dB | OK |
+| Piano Désaccordé | 64 | -12.2 | -240 dB | OK |
+| Lullaby Électrique | 72 | -12.5 | -240 dB | OK |
+| Piano Sec | 72 | -13.8 | -240 dB | OK |
+| Petit Orgue de Barbarie | 67 | -8.0 | -240 dB | OK |
+| Piano dans le Placard | 60 | -14.1 | -240 dB | OK |
+| Xylo Jouet | 76 | -16.0 | -240 dB | OK |
+| Rêve de Bambin | 72 | -11.1 | -238 dB | OK |
+| Clochettes d'Or | 79 | -11.9 | -240 dB | OK |
+| Grelots du Traîneau | 79 | -14.8 | -240 dB | OK |
+| Cloche de Comptoir | 72 | -12.5 | -240 dB | OK |
+| Carillon du Manège | 76 | -11.2 | -240 dB | OK |
+| Clochette Rouillée | 74 | -12.8 | -240 dB | OK |
+| Étoile Filante | 84 | -14.8 | -236 dB | OK |
+| Petite Église | 67 | -8.7 | -240 dB | OK |
+| Cloches au Tempo | 79 | -12.4 | -240 dB | OK |
+| Grelots Secs | 79 | -16.0 | -240 dB | OK |
+| Cloches Graves | 60 | -9.6 | -240 dB | OK |
+| Cloches Cristallines | 88 | -15.7 | -240 dB | OK |
+| Sonnette de Vélo | 79 | -15.5 | -240 dB | OK |
+| Carillon Rouillé | 72 | -11.4 | -240 dB | OK |
+| Pluie de Clochettes | 79 | -11.2 | -239 dB | OK |
+| Horloge du Salon | 67 | -8.7 | -240 dB | OK |
+| Cathédrale Miniature | 72 | -11.1 | -225 dB | OK |
+| Trompette en Fer | 67 | -14.1 | -240 dB | OK |
+| Clairon du Chien | 72 | -14.8 | -240 dB | OK |
+| Fanfare de Poche | 64 | -14.5 | -240 dB | OK |
+| Kazoo Mécanique | 67 | -14.8 | -240 dB | OK |
+| Parade Fatiguée | 62 | -13.1 | -240 dB | OK |
+| Cor de Chasse Jouet | 60 | -12.7 | -240 dB | OK |
+| Marche au Tic-Tac | 67 | -14.7 | -240 dB | OK |
+| Trompette dans la Brume | 64 | -14.9 | -240 dB | OK |
+| Fanfare Douce | 64 | -14.7 | -240 dB | OK |
+| Trompette Vibrato | 67 | -14.5 | -240 dB | OK |
+| Klaxon de Jouet | 72 | -13.9 | -240 dB | OK |
+| Fanfare Filtrée | 62 | -14.2 | -240 dB | OK |
+| Défilé Mécanique | 67 | -14.1 | -240 dB | OK |
+| Trompette Fatiguée | 60 | -11.3 | -240 dB | OK |
+| Écho de Parade | 67 | -13.0 | -222 dB | OK |
+| Sirène de Poche | 72 | -15.8 | -240 dB | OK |
+| Tambour du Chien | 60 | -11.1 | -240 dB | OK |
+| Boîte à Jouets | 60 | -10.9 | -240 dB | OK |
+| Percussions de Bois | 61 | -11.5 | -240 dB | OK |
+| Fanfare Miniature | 60 | -11.0 | -240 dB | OK |
+| Grenier Poussiéreux | 60 | -11.4 | -240 dB | OK |
+| Rythme Remonté | 60 | -9.1 | -240 dB | OK |
+| Petit Cirque | 60 | -10.9 | -240 dB | OK |
+| Jouets en Échos | 60 | -11.1 | -239 dB | OK |
+| Tambour Sec | 60 | -11.0 | -240 dB | OK |
+| Tambour Résonant | 60 | -10.7 | -240 dB | OK |
+| Jouets Bruités | 60 | -11.3 | -240 dB | OK |
+| Batterie Mécanique | 60 | -8.2 | -240 dB | OK |
+| Coffre à Jouets | 60 | -11.2 | -240 dB | OK |
+| Petits Pas | 60 | -9.6 | -240 dB | OK |
+| Fête Foraine | 60 | -11.0 | -240 dB | OK |
+| Jouets dans la Cave | 60 | -11.4 | -240 dB | OK |
+
+## Justesse (à sec)
+
+- [OK] Boîte à musique (note 72) : -1.3 cents
+- [OK] Piano jouet (note 67) : -0.1 cents
+- [OK] Clochettes (note 72) : -1.5 cents
+- [OK] Fanfare (note 64) : -0.2 cents
+
+## Mécanisme
+
+- [OK] ressort détendu : tension 0.00, hauteur -75 cents (attendu vers -70)
+- [OK] clé : remontage en moins d'1 s (tension 1.00), hauteur revenue à -0.4 cents
+- [OK] tic-tac au tempo de l'hôte (1/8, 120 BPM) : 8 en 2 s (attendu 8)
+- [OK] swing 60 % : deuxième tic à 0.320 s (attendu ≈ 0,325 s)
+- [OK] écho à la croche pointée : -43.7 dB vers 375 ms contre -180.0 dB avant
+- [OK] tambour : 12 sons sur 12 jouent et s'arrêtent d'eux-mêmes
+- [OK] Méca : l'attaque gagne un clic mécanique (énergie aiguë × 3.4)
+
+## CPU (48 kHz, blocs de 512)
+
+- [OK] 16 voix de clochettes + écho + espace + méca + tic-tac : 3.1 % d'un cœur
+- [OK] 16 voix de fanfare + écho + espace : 2.8 % d'un cœur
+
+**Résultat : tout est OK.**

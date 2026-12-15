@@ -74,7 +74,7 @@ int main (int argc, char** argv)
     int failures = 0; char buf[600];
     auto line = [&] (bool ok, const std::string& s) { if (! ok) ++failures; rep += (ok ? "- [OK] " : "- [ÉCHEC] ") + s + "\n"; };
 
-    rep += "## Presets d'usine (note de référence, vélocité 0,9)\n\n| Preset | Note | Crête (dBFS) | Silence après relâche | Résultat |\n|---|---|---|---|---|\n";
+    rep += "## Presets d'usine (note de référence, vélocité 0,9 ; niveaux calibrés en loudness par tools/LoudnessCalib.cpp)\n\n| Preset | Note | Crête (dBFS) | Silence après relâche | Résultat |\n|---|---|---|---|---|\n";
     const int count = (int) (sizeof presets / sizeof presets[0]);
     for (int i = 0; i < count; ++i)
     {
@@ -83,7 +83,7 @@ int main (int argc, char** argv)
         double pk = 0; bool finite = true;
         for (float x : L) { pk = std::max (pk, (double) std::abs (x)); finite &= std::isfinite (x); }
         const double pkDb = 20 * std::log10 (pk + 1e-12), tail = 20 * std::log10 (rms (L, 13.0, 14.0) + 1e-12);
-        const bool ok = finite && pkDb > -16 && pkDb < -1 && tail < -60;
+        const bool ok = finite && pkDb > -22 && pkDb < -1 && tail < -60;
         if (! ok) ++failures;
         std::snprintf (buf, sizeof buf, "| %s | %d | %.1f | %.0f dB | %s |\n", presets[i].name, presets[i].root, pkDb, tail, ok ? "OK" : "ÉCHEC");
         rep += buf;

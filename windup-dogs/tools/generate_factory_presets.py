@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Presets d'usine de Windup Dogs : 5 instruments × 8 = 40. Écrit presets/factory.json et tests/factory_presets.inc.
+"""Presets d'usine de Windup Dogs : 5 instruments × 16 = 80. Écrit presets/factory.json et tests/factory_presets.inc.
 Règle maison : chaque nouvelle version ajoute au moins 20 presets."""
 import json, pathlib
 BANKS = ["Boîte à musique", "Piano jouet", "Clochettes", "Fanfare", "Tambour"]
@@ -25,7 +25,7 @@ for n, r, kw in [("Piano de Poche", 72, dict(meca=.4, space=.2, decay=1500.0)), 
                  ("Piano Hanté", 60, dict(space=.85, echo=.45, wobble=.4, tone=.5, decay=2400.0, release=1600.0)), ("Jouet Neuf", 76, dict(bright=.9, meca=.3, wobble=.03, space=.15))]:
     add(B, n, r, **kw)
 B = 2   # clochettes
-for n, r, kw in [("Clochettes d'Or", 79, dict(space=.45, decay=3200.0, bright=.6)), ("Grelots du Traîneau", 84, dict(bright=.75, decay=1400.0, echo=.25, space=.35)),
+for n, r, kw in [("Clochettes d'Or", 79, dict(space=.45, decay=3200.0, bright=.6)), ("Grelots du Traîneau", 79, dict(bright=.75, decay=1400.0, echo=.25, space=.35)),
                  ("Cloche de Comptoir", 72, dict(meca=.5, bright=.5, decay=2600.0, space=.2)), ("Carillon du Manège", 76, dict(space=.6, echo=.3, decay=4000.0)),
                  ("Clochette Rouillée", 74, dict(tone=.5, wobble=.35, meca=.55, decay=2000.0)), ("Étoile Filante", 84, dict(space=.9, echo=.5, bright=.85, decay=5000.0, release=2000.0)),
                  ("Petite Église", 67, dict(space=.75, decay=5500.0, bright=.4, release=2500.0)), ("Cloches au Tempo", 79, dict(tickOn=1, tickDiv=1, tickLevel=.35, echo=.3, space=.4))]:
@@ -43,7 +43,55 @@ for n, r, kw in [("Tambour du Chien", 60, dict(meca=.3, space=.2)), ("Boîte à 
                  ("Petit Cirque", 60, dict(space=.55, echo=.3, bright=.7)), ("Jouets en Échos", 60, dict(echo=.55, space=.5, tone=.6))]:
     add(B, n, r, **kw)
 
-assert len(presets) == 40 and len({p["name"] for p in presets}) == 40
+# ---- 0.2.0 : +40 presets (8 par instrument), familles distinctes : mécanisme, dégradé, lointain, extrême
+EXTRA = {
+ 0: [("Mécanisme à Nu", 72, dict(meca=.95, tickOn=1, tickDiv=2, tickLevel=.55, space=.15, wobble=.1)),
+     ("Lames Lointaines", 79, dict(tone=.45, space=.85, echo=.25, decay=3800.0, release=1800.0, meca=.15)),
+     ("Cylindre Usé", 69, dict(wobble=.75, meca=.7, tone=.5, springTime=10.0, bright=.35)),
+     ("Cristal de Poche", 79, dict(bright=.95, decay=1600.0, meca=.2, space=.3, wobble=.04)),
+     ("Lame Unique", 72, dict(bright=.15, meca=.1, wobble=0.0, space=.1, decay=4500.0)),
+     ("Pluie de Picots", 76, dict(echo=.45, space=.4, decay=900.0, release=300.0, meca=.5)),
+     ("Musique de Grenier", 67, dict(tone=.4, wobble=.45, meca=.6, space=.55, springTime=25.0)),
+     ("Boîte Géante", 60, dict(decay=6000.0, release=2500.0, space=.7, bright=.4, tune=-12.0))],
+ 1: [("Touches Collantes", 67, dict(meca=.9, wobble=.2, bright=.4, decay=1100.0, space=.15)),
+     ("Piano Désaccordé", 64, dict(wobble=.7, springTime=12.0, tone=.6, meca=.5)),
+     ("Lullaby Électrique", 72, dict(echo=.45, space=.55, bright=.55, decay=2200.0, release=1200.0)),
+     ("Piano Sec", 72, dict(space=0.0, echo=0.0, meca=.35, decay=900.0, release=200.0)),
+     ("Petit Orgue de Barbarie", 67, dict(tickOn=1, tickDiv=1, tickLevel=.5, meca=.65, wobble=.3, space=.3)),
+     ("Piano dans le Placard", 60, dict(tone=.35, space=.4, bright=.2, meca=.45)),
+     ("Xylo Jouet", 76, dict(bright=1.0, decay=700.0, release=250.0, meca=.4, space=.25)),
+     ("Rêve de Bambin", 72, dict(space=.95, echo=.5, wobble=.3, decay=3000.0, release=2000.0, tone=.55))],
+ 2: [("Grelots Secs", 79, dict(decay=600.0, release=200.0, space=.1, meca=.6, bright=.7)),
+     ("Cloches Graves", 60, dict(tune=-12.0, decay=6000.0, release=3000.0, space=.6, bright=.3)),
+     ("Cloches Cristallines", 88, dict(bright=1.0, space=.5, echo=.2, decay=2500.0)),
+     ("Sonnette de Vélo", 79, dict(meca=.8, decay=1200.0, wobble=.1, space=.15)),
+     ("Carillon Rouillé", 72, dict(wobble=.6, tone=.45, meca=.7, springTime=14.0, space=.35)),
+     ("Pluie de Clochettes", 79, dict(echo=.5, space=.55, decay=1800.0, release=900.0)),
+     ("Horloge du Salon", 67, dict(tickOn=1, tickDiv=0, tickLevel=.6, meca=.5, space=.45, decay=4500.0)),
+     ("Cathédrale Miniature", 72, dict(space=1.0, echo=.3, decay=7000.0, release=3500.0, bright=.45))],
+ 3: [("Fanfare Douce", 64, dict(attack=45.0, sustain=.7, release=350.0, bright=.2, tone=.55, space=.35)),
+     ("Trompette Vibrato", 67, dict(attack=15.0, sustain=.8, release=200.0, wobble=.55, bright=.6, space=.25)),
+     ("Klaxon de Jouet", 72, dict(attack=4.0, decay=250.0, sustain=.6, release=90.0, bright=1.0, meca=.6, space=.1)),
+     ("Fanfare Filtrée", 62, dict(attack=20.0, sustain=.75, release=250.0, tone=.35, bright=.4, space=.3)),
+     ("Défilé Mécanique", 67, dict(attack=10.0, sustain=.75, release=150.0, tickOn=1, tickDiv=2, tickLevel=.45, swing=.3, meca=.6)),
+     ("Trompette Fatiguée", 60, dict(attack=30.0, sustain=.7, release=300.0, wobble=.7, springTime=8.0, tone=.55)),
+     ("Écho de Parade", 67, dict(attack=12.0, sustain=.75, release=200.0, echo=.6, space=.45)),
+     ("Sirène de Poche", 72, dict(attack=60.0, sustain=.75, release=500.0, wobble=.8, bright=.7, space=.35))],
+ 4: [("Tambour Sec", 60, dict(space=0.0, echo=0.0, meca=.25, tone=.85)),
+     ("Tambour Résonant", 60, dict(space=.7, meca=.5, tone=.7)),
+     ("Jouets Bruités", 60, dict(meca=.9, wobble=.2, tone=.65, space=.3)),
+     ("Batterie Mécanique", 60, dict(tickOn=1, tickDiv=2, tickLevel=.55, meca=.7, space=.2)),
+     ("Coffre à Jouets", 60, dict(tone=.45, space=.5, meca=.55)),
+     ("Petits Pas", 60, dict(echo=.4, space=.25, tone=.75, tickOn=1, tickDiv=1, tickLevel=.3, swing=.4)),
+     ("Fête Foraine", 60, dict(space=.65, echo=.35, bright=.8, meca=.45)),
+     ("Jouets dans la Cave", 60, dict(tone=.35, space=.85, echo=.25, wobble=.15))],
+}
+for b, lst in EXTRA.items():
+    for n, r, kw in lst: add(b, n, r, **kw)
+# ordre : 16 presets par instrument
+presets.sort(key=lambda p: p["bank"])
+
+assert len(presets) == 80 and len({p["name"] for p in presets}) == 80
 root = pathlib.Path(__file__).resolve().parent.parent
 lv = root / "presets" / "levels.json"
 if lv.exists():

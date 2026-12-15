@@ -42,13 +42,29 @@ void WindupEngine::prepare (double sampleRate, int)
     const double k = sr / 44100.0 * 0.9;     // petite salle : jouet dans une chambre
     for (int i = 0; i < 8; ++i) { combL[(size_t) i].b.assign ((size_t) (combT[i] * k) + 1, 0.f); combR[(size_t) i].b.assign ((size_t) ((combT[i] + 23) * k) + 1, 0.f); }
     for (int i = 0; i < 4; ++i) { apL[(size_t) i].b.assign ((size_t) (apT[i] * k) + 1, 0.f); apR[(size_t) i].b.assign ((size_t) ((apT[i] + 23) * k) + 1, 0.f); }
+    fadeStep = (float) (1.0 / (0.004 * sr));
+    fricF.set (2300, 2.2, sr); fricF2.set (3700, 3.0, sr); motorF.set (118, 4.0, sr);
+    bodyInst = -1;
     reset();
+}
+
+void WindupEngine::setBody (Inst i)
+{
+    // fréquences, Q et niveau des 3 modes du corps de chaque jouet
+    static const double F[5][3] = { { 212, 486, 1160 }, { 158, 392, 905 }, { 1420, 2930, 4710 }, { 305, 760, 1820 }, { 140, 332, 810 } };
+    static const double Q[5] = { 7, 6, 11, 5, 6 };
+    static const float A[5][3] = { { 1, .7f, .4f }, { 1, .8f, .45f }, { .5f, .4f, .3f }, { .8f, .6f, .4f }, { 1, .7f, .35f } };
+    const int k = std::clamp ((int) i, 0, 4);
+    for (int m = 0; m < 3; ++m) { bodyF[(size_t) m].set (F[k][m], Q[k], sr); bodyAmp[(size_t) m] = A[k][m]; }
+    bodyInst = k;
 }
 
 void WindupEngine::reset()
 {
     for (auto& v : voices) v = Voice {};
     for (auto& c : clicks) c = Click {};
+    for (auto& f : fades) f = Voice {}; fadeG.fill (0.f);
+    for (auto& b : bodyF) b.ic1 = b.ic2 = 0; fricF.ic1 = fricF.ic2 = fricF2.ic1 = fricF2.ic2 = motorF.ic1 = motorF.ic2 = 0; fricEnv = 0; bodySm = 0;
     std::fill (dlL.begin(), dlL.end(), 0.f); std::fill (dlR.begin(), dlR.end(), 0.f); dlW = 0;
     for (auto* a : { &combL, &combR }) for (auto& c : *a) { std::fill (c.b.begin(), c.b.end(), 0.f); c.i = 0; c.store = 0; }
     for (auto* a : { &apL, &apR }) for (auto& c : *a) { std::fill (c.b.begin(), c.b.end(), 0.f); c.i = 0; }
@@ -98,10 +114,10 @@ void WindupEngine::noteOn (int note, float vel)
     const float m = prm.meca * vel, pan = std::clamp ((note - 60) / 40.f, -0.6f, 0.6f);
     switch (prm.inst)
     {
-        case Inst::MusicBox: addClick (3600 + 900 * noise(), 6300, m * 0.45f, 3.f, pan); break;
+        case Inst::MusicBox: addClick (3600 + 900 * noise(), 6300, m * 0.45f, 3.f, pan); addClick (230, 520, m * 0.25f, 14.f, pan); break;   // picot + caisse en bois
         case Inst::ToyPiano: addClick (190, 560, m * 0.9f, 22.f, pan); addClick (2400, 4100, m * 0.22f, 3.f, pan); break;
-        case Inst::Bells:    addClick (5200, 7600, m * 0.3f, 2.5f, pan); break;
-        case Inst::Fanfare:  addClick (1300, 2500, m * 0.35f, 5.f, pan); break;
+        case Inst::Bells:    addClick (5200, 7600, m * 0.3f, 2.5f, pan); addClick (1500, 2900, m * 0.12f, 6.f, pan, (int) (0.006 * sr)); break;   // battant + petit rebond
+        case Inst::Fanfare:  addClick (1300, 2500, m * 0.35f, 5.f, pan); addClick (420, 900, m * 0.2f, 18.f, pan); break;   // piston + soufflet
         case Inst::Drum: case Inst::Count: default: addClick (4600, 6900, m * 0.22f, 3.f, pan); break;
     }
 }
@@ -124,15 +140,23 @@ void WindupEngine::startVoice (int note, int key, float vel)
     for (auto& x : voices) if (! x.active) { v = &x; break; }
     if (! v) { float best = 2; for (auto& x : voices) if (x.released && x.aenv < best) { best = x.aenv; v = &x; } }
     if (! v) { v = &voices[0]; for (auto& x : voices) if (x.age < v->age) v = &x; }
+    if (v->active)
+    {   // la voix volée continue 4 ms en fondu au lieu d'être coupée net
+        int fi = 0; for (int k = 1; k < 4; ++k) if (fadeG[(size_t) k] < fadeG[(size_t) fi]) fi = k;
+        fades[(size_t) fi] = *v; fadeG[(size_t) fi] = 1.f;
+    }
     *v = Voice {};
     v->active = true; v->note = note; v->key = key; v->vel = vel; v->age = ++ageCounter; v->inst = prm.inst;
     v->hz = 440.0 * std::pow (2.0, (note + prm.tune - 69.0) / 12.0);
     v->pan = std::clamp ((note - 60) / 40.f, -0.6f, 0.6f) + (noise() * 0.12f);
+    // jeu mécanique : chaque frappe est un peu différente (hauteur ±2 cents, niveau ±0,7 dB, durée ±5 %)
+    v->hz *= std::pow (2.0, noise() * 2.0 / 1200.0);
+    v->vel = std::clamp (vel * (1.f + 0.08f * noise()), 0.f, 1.f);
     const double br = std::clamp ((double) prm.bright, 0.0, 1.0), vb = 0.4 + 0.6 * vel;
-    const double base = std::clamp (prm.decayMs * 0.001 * std::pow (440.0 / v->hz, 0.35), 0.05, 14.0);
+    const double base = std::clamp (prm.decayMs * 0.001 * std::pow (440.0 / v->hz, 0.35) * (1.0 + 0.05 * noise()), 0.05, 14.0);
     auto part = [&] (double ratio, double amp, double dec) {
         if (v->np >= 6 || v->hz * ratio >= sr * 0.45 || amp <= 0) return;
-        const int k = v->np++; v->ratio[k] = ratio; v->amp[k] = (float) amp; v->env[k] = 1; v->coef[k] = t60 (base * dec, sr); v->ph[k] = wrap (0.13 * k); };
+        const int k = v->np++; v->ratio[k] = ratio; v->amp[k] = (float) amp; v->env[k] = 1; v->coef[k] = t60 (base * dec * (1.0 + 0.04 * noise()), sr); v->ph[k] = wrap (0.13 * k + 0.02 * noise()); };
     switch (prm.inst)
     {
         case Inst::MusicBox:     // lame d'acier pincée par un picot : deux lames presque à l'unisson qui battent
@@ -171,6 +195,9 @@ void WindupEngine::startVoice (int note, int key, float vel)
                 case 11: default: tone (1150, 2150, 0.07, 0.2, 0.55f); break;                                       // couinement
             }
             for (int k = 0; k < v->np; ++k) v->env[k] = 1;
+            v->f0 *= 1.0 + 0.012 * noise(); v->f1hz *= 1.0 + 0.012 * noise();
+            v->noiseCoef = std::pow (v->noiseCoef, 1.f + 0.08f * noise());
+            v->pan = std::clamp ((d - 5.5f) / 11.f * 0.7f + noise() * 0.05f, -0.6f, 0.6f);   // chaque jouet à sa place
             break;
         }
     }
@@ -261,6 +288,7 @@ void WindupEngine::render (float* outL, float* outR, int n)
     const double dlTarget = std::clamp (0.75 * spb, 0.05, 1.4) * sr;       // croche pointée
     float peak = 0;
     const bool playing = activeVoices() > 0 || heldCount > 0;
+    if (bodyInst != (int) prm.inst) setBody (prm.inst);
 
     // ressort : se détend pendant le jeu, se remonte avec la clé (cliquet)
     if (windTarget > 0)
@@ -296,6 +324,8 @@ void WindupEngine::render (float* outL, float* outR, int n)
                     lastStep = e;
                     const bool tic = (e & 1) == 0; const float lv = prm.tickLevel * 0.55f;
                     if (tic) addClick (3150, 4800, lv, 5.f, -0.15f); else addClick (2050, 3350, lv * 0.85f, 6.f, 0.15f);
+                    // jeu de l'échappement : petit rebond 9 à 16 ms après
+                    addClick (2600 + 500 * noise(), 4300, lv * 0.22f * (0.4f + prm.meca), 3.f, tic ? -0.1f : 0.1f, (int) ((0.0125 + 0.0035 * noise()) * sr));
                     fb.ticks.fetch_add (1, std::memory_order_relaxed);
                 }
                 fb.beat.store ((float) (pos - std::floor (pos)), std::memory_order_relaxed);
@@ -315,7 +345,33 @@ void WindupEngine::render (float* outL, float* outR, int n)
         const double wob = (prm.wobble + slack * 0.35) * (11.0 * fastSin (wobPh1) + 3.5 * fastSin (wobPh2));
         const double pitchMul = tuneMul * std::pow (2.0, (wob + droopCents) / 1200.0);
         for (auto& v : voices) if (v.active) renderVoice (v, l, r, pitchMul);
+        for (int k = 0; k < 4; ++k)
+            if (fadeG[(size_t) k] > 0)
+            {
+                float fl = 0, fr = 0; renderVoice (fades[(size_t) k], fl, fr, pitchMul);
+                l += fl * fadeG[(size_t) k]; r += fr * fadeG[(size_t) k];
+                fadeG[(size_t) k] = std::max (0.f, fadeG[(size_t) k] - fadeStep);
+                if (! fades[(size_t) k].active) fadeG[(size_t) k] = 0;
+            }
         l *= 0.5f; r *= 0.5f;
+        // frottement des engrenages + moteur : suit le jeu, plus fort quand le ressort est tendu
+        fricEnv += (playing ? 0.00012f : 0.00004f) * ((playing ? 1.f : 0.f) - fricEnv);
+        if (fricEnv > 1e-5f && prm.meca > 0.01f)
+        {
+            const float nz = noise(), speed = 0.55f + 0.45f * tens;
+            const float fr = (fricF.bp (nz) * (0.7f + 0.3f * fastSin (wobPh2)) + fricF2.bp (nz) * 0.4f) * 0.010f + motorF.bp (nz) * 0.05f * speed;
+            const float g = fricEnv * prm.meca * prm.meca;
+            l += fr * g; r += fr * g * 0.92f;
+        }
+        // résonance du corps : la caisse répond à tout ce qui sonne
+        bodySm += smA * (prm.meca - bodySm);
+        if (bodySm > 0.005f)
+        {
+            const float in = (l + r) * 0.5f; float b = 0;
+            for (int m = 0; m < 3; ++m) b += bodyF[(size_t) m].bp (in) * bodyAmp[(size_t) m];
+            b *= 0.22f * bodySm;
+            l += b; r += b * 0.85f;
+        }
         for (auto& c : clicks)
         {
             if (! c.on) continue;

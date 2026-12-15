@@ -11,7 +11,7 @@ VST3 (Windows, macOS), AU (macOS) et application autonome. JUCE 8.0.15, interfac
 | Trompettiste | Fanfare | impulsion + formants nasillards, vibrato |
 | Batteur | Tambour | 12 percussions jouets, une par touche |
 
-Mécanisme : clé de remontage (cliquet), ressort qui se détend pendant le jeu (hauteur qui baisse jusqu'à -70 cents, tic-tac libre qui ralentit), tic-tac calé sur l'hôte (1/4, 1/8, 1/16, 1/8T, swing). Effets : Tone, Méca, Wobble, Écho au tempo, Espace. 16 voix, 40 presets calibrés vers -6 dBFS.
+Mécanisme : clé de remontage (cliquet), ressort qui se détend pendant le jeu (hauteur qui baisse jusqu'à -70 cents, tic-tac libre qui ralentit), tic-tac calé sur l'hôte (1/4, 1/8, 1/16, 1/8T, swing). Effets : Tone, Méca, Wobble, Écho au tempo, Espace. 16 voix, 80 presets calibrés en loudness (tools/LoudnessCalib.cpp). 0.2.0 : variation par frappe, voix volées en fondu, résonance du corps du jouet, frottement des engrenages, rebond de l'échappement.
 
 ## Images
 

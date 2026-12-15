@@ -104,5 +104,12 @@ private:
     float toneL1 = 0, toneL2 = 0, toneR1 = 0, toneR2 = 0, toneSm = 0.75f, toneA = 0.5f;
     float follower = 0, levelSm = 0.5f, echoSm = 0, spaceSm = 0, dlTimeSm = 0;
     float aInc = 0, dCoef = 0, rCoef = 0;
+    // 0.2.0 : voix volées en fondu (pas de clic de polyphonie)
+    std::array<Voice, 4> fades {}; std::array<float, 4> fadeG {}; float fadeStep = 0;
+    // 0.2.0 : résonance du corps du jouet (caisse en bois, tôle…) excitée par tout le mix
+    std::array<Svf, 3> bodyF {}; std::array<float, 3> bodyAmp {}; int bodyInst = -1; float bodySm = 0;
+    // 0.2.0 : frottement des engrenages et ronronnement du moteur pendant le jeu
+    Svf fricF, fricF2, motorF; float fricEnv = 0;
+    void setBody (Inst i);
 };
 } // namespace wd
