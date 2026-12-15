@@ -50,7 +50,8 @@ public:
     const std::vector<FactoryPreset>& factory() const { return presets; }
     const juce::var& factoryInfo() const { return info; }   // banques et presets
     void loadPreset (int index);                 // thread message
-    void wind() { windRequests.fetch_add (1); }  // clé de remontage (depuis l'interface)
+    void wind() { windRequests.fetch_add (1); }
+    void poke (int part) { pokeMask.fetch_or (1 << juce::jlimit (0, 7, part)); }   // pièce du jouet touchée dans l'interface  // clé de remontage (depuis l'interface)
     std::atomic<double> hostBpm { 120.0 };
     std::atomic<float> savedTension { 1.f };      // tension du ressort (gardée dans le projet)
     wd::Feedback& feedback() { return engine.fb; }
@@ -64,11 +65,12 @@ private:
     std::vector<FactoryPreset> presets;
     juce::var info;
     wd::WindupEngine engine;
-    static constexpr std::array<const char*, 19> kIds { "inst", "tone", "meca", "wobble", "echo", "space", "level", "attack", "decay",
-        "sustain", "release", "bright", "tune", "tickOn", "tickDiv", "tickLevel", "swing", "springOn", "springTime" };
-    std::array<std::atomic<float>*, 19> rp {};
+    static constexpr std::array<const char*, 20> kIds { "inst", "tone", "meca", "wobble", "echo", "space", "level", "attack", "decay",
+        "sustain", "release", "bright", "tune", "tickOn", "tickDiv", "tickLevel", "swing", "springOn", "springTime", "mecaSync" };
+    std::array<std::atomic<float>*, 20> rp {};
 
     std::atomic<int> windRequests { 0 }; int windsDone = 0;
+    std::atomic<int> pokeMask { 0 };
     juce::CriticalSection uiLock;
     juce::NamedValueSet projectUi;
 

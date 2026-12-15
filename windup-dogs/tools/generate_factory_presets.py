@@ -7,7 +7,7 @@ DOGS = ["coureur", "chef", "cloches", "trompette", "tambour"]
 NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 presets = []
 DEF = {"inst": 0, "tone": .75, "meca": .35, "wobble": .15, "echo": .15, "space": .3, "level": -6.0, "attack": 1.0, "decay": 2500.0, "sustain": 0.0,
-       "release": 600.0, "bright": .5, "tune": 0.0, "tickOn": 0, "tickDiv": 1, "tickLevel": .4, "swing": 0.0, "springOn": 1, "springTime": 40.0}
+       "release": 600.0, "bright": .5, "tune": 0.0, "tickOn": 0, "tickDiv": 1, "tickLevel": .4, "swing": 0.0, "springOn": 1, "springTime": 40.0, "mecaSync": 0}
 def add(bank, name, root, **kw):
     q = dict(DEF); q["inst"] = bank; q.update({k: (float(v) if isinstance(v, float) else v) for k, v in kw.items()})
     presets.append({"name": name, "bank": bank, "section": BANKS[bank], "root": root, "rootName": f"{NOTE[root % 12]}{root // 12 - 1}", "params": q})
@@ -88,6 +88,11 @@ EXTRA = {
 }
 for b, lst in EXTRA.items():
     for n, r, kw in lst: add(b, n, r, **kw)
+# 0.2.1 : clochettes moins réverbérées ; bruits mécaniques calés sur le tempo dans les presets « mécanique »
+for p in presets:
+    q = p["params"]
+    if p["bank"] == 2: q["space"] = round(q["space"] * .7, 3); q["echo"] = round(q["echo"] * .8, 3)
+    if p["name"] in ("Mécanisme à Nu", "Petit Orgue de Barbarie", "Horloge du Salon", "Défilé Mécanique", "Batterie Mécanique", "Tic-Tac Mélodie", "Rythme Remonté", "Marche au Tic-Tac"): q["mecaSync"] = 1
 # ordre : 16 presets par instrument
 presets.sort(key=lambda p: p["bank"])
 
@@ -100,7 +105,7 @@ if lv.exists():
         if p["name"] in levels: p["params"]["level"] = levels[p["name"]]
 (root / "presets").mkdir(exist_ok=True)
 (root / "presets" / "factory.json").write_text(json.dumps({"version": 1, "banks": BANKS, "dogs": DOGS, "presets": presets}, ensure_ascii=False, indent=1), encoding="utf-8")
-ORDER = ["inst", "tone", "meca", "wobble", "echo", "space", "level", "attack", "decay", "sustain", "release", "bright", "tune", "tickOn", "tickDiv", "tickLevel", "swing", "springOn", "springTime"]
+ORDER = ["inst", "tone", "meca", "wobble", "echo", "space", "level", "attack", "decay", "sustain", "release", "bright", "tune", "tickOn", "tickDiv", "tickLevel", "swing", "springOn", "springTime", "mecaSync"]
 lines = ["// Généré par tools/generate_factory_presets.py", "// nom, note, " + ", ".join(ORDER)]
 for p in presets:
     lines.append('{ "%s", %d, { %s } },' % (p["name"], p["root"], ", ".join("%.4ff" % float(p["params"][k]) for k in ORDER)))

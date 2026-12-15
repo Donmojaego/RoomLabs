@@ -51,9 +51,9 @@ void WindupEngine::prepare (double sampleRate, int)
 void WindupEngine::setBody (Inst i)
 {
     // fréquences, Q et niveau des 3 modes du corps de chaque jouet
-    static const double F[5][3] = { { 212, 486, 1160 }, { 158, 392, 905 }, { 1420, 2930, 4710 }, { 305, 760, 1820 }, { 140, 332, 810 } };
+    static const double F[5][3] = { { 212, 486, 1160 }, { 158, 392, 905 }, { 980, 2100, 3400 }, { 305, 760, 1820 }, { 140, 332, 810 } };
     static const double Q[5] = { 7, 6, 11, 5, 6 };
-    static const float A[5][3] = { { 1, .7f, .4f }, { 1, .8f, .45f }, { .5f, .4f, .3f }, { .8f, .6f, .4f }, { 1, .7f, .35f } };
+    static const float A[5][3] = { { 1, .7f, .4f }, { 1, .8f, .45f }, { .3f, .2f, .12f }, { .8f, .6f, .4f }, { 1, .7f, .35f } };
     const int k = std::clamp ((int) i, 0, 4);
     for (int m = 0; m < 3; ++m) { bodyF[(size_t) m].set (F[k][m], Q[k], sr); bodyAmp[(size_t) m] = A[k][m]; }
     bodyInst = k;
@@ -65,6 +65,7 @@ void WindupEngine::reset()
     for (auto& c : clicks) c = Click {};
     for (auto& f : fades) f = Voice {}; fadeG.fill (0.f);
     for (auto& b : bodyF) b.ic1 = b.ic2 = 0; fricF.ic1 = fricF.ic2 = fricF2.ic1 = fricF2.ic2 = motorF.ic1 = motorF.ic2 = 0; fricEnv = 0; bodySm = 0;
+    hpL = hpR = revHp = lmL = lmR = lpL2 = lpR2 = 0; lastMecaStep = -1; mecaPpq = 0;
     std::fill (dlL.begin(), dlL.end(), 0.f); std::fill (dlR.begin(), dlR.end(), 0.f); dlW = 0;
     for (auto* a : { &combL, &combR }) for (auto& c : *a) { std::fill (c.b.begin(), c.b.end(), 0.f); c.i = 0; c.store = 0; }
     for (auto* a : { &apL, &apR }) for (auto& c : *a) { std::fill (c.b.begin(), c.b.end(), 0.f); c.i = 0; }
@@ -96,6 +97,28 @@ void WindupEngine::wind()
 {
     windTarget = 1.f; windClicks = 12; windNext = 0;
     fb.winds.fetch_add (1, std::memory_order_relaxed);
+}
+
+void WindupEngine::poke (int part)
+{
+    const float r = noise();
+    switch (part)
+    {
+        case 0: { const Inst keep = prm.inst; prm.inst = Inst::Bells; const float d = prm.decayMs; prm.decayMs = 1800;
+                  startVoice (88 + (int) (3 * std::abs (r)), 200, 0.45f); prm.inst = keep; prm.decayMs = d;
+                  addClick (5200, 7600, 0.12f, 2.5f, 0.3f); break; }                                         // la cloche tinte
+        case 1: for (int k = 0; k < 7; ++k) addClick (2600 + 700 * noise(), 4600, 0.16f, 3.f, -0.4f, (int) ((0.03 * k + 0.004 * noise()) * sr)); break;   // engrenages : cliquet
+        case 2: { const Inst keep = prm.inst; prm.inst = Inst::Bells; const float d = prm.decayMs; prm.decayMs = 2200;
+                  startVoice (84 + (int) (2 * std::abs (r)), 201, 0.55f); prm.inst = keep; prm.decayMs = d;
+                  addClick (3300, 5200, 0.16f, 3.f, 0.5f); break; }                                         // le marteau frappe la clochette : elle sonne
+        case 3: { const Inst keep = prm.inst; prm.inst = Inst::Drum;                                       // le batteur tape sur son tambour
+                  startVoice (60, 202, 0.75f); prm.inst = keep;
+                  addClick (240, 620, 0.32f, 24.f, -0.2f, (int) (0.13 * sr)); addClick (3100, 5200, 0.08f, 3.f, -0.2f, (int) (0.13 * sr)); break; }
+        case 4: addClick (900, 1800, 0.18f, 40.f, 0.f); break;                                             // tuyaux : souffle
+        case 5: for (int k = 0; k < 5; ++k) addClick (3900 + 900 * noise(), 6800, 0.12f, 2.5f, 0.35f, (int) ((0.045 * k) * sr)); break;   // cylindre : picots
+        default: break;
+    }
+    fb.noteHits.fetch_add (0, std::memory_order_relaxed);
 }
 
 void WindupEngine::noteOn (int note, float vel)
@@ -166,8 +189,9 @@ void WindupEngine::startVoice (int note, int key, float vel)
             part (1.0, 1.0, 0.8); part (3.01, (0.12 + 0.35 * br) * vb, 0.28); part (5.41, 0.22 * br * vb, 0.12);
             part (8.93, 0.1 * br * vb, 0.05); part (0.5, 0.06, 0.35); break;
         case Inst::Bells:        // clochettes : partiels de cloche, longues queues, battements
-            part (1.0, 1.0, 1.7); part (1.0035, 0.4, 1.5); part (2.0, 0.5, 1.1); part (2.76, 0.42 * vb, 0.8);
-            part (4.07, 0.3 * (0.4 + 0.6 * br) * vb, 0.45); part (5.4, 0.22 * br * vb, 0.25); break;
+            // 0.2.1 : moins agressives — partiels aigus plus doux et plus courts, second partiel allégé
+            part (1.0, 1.0, 1.6); part (1.0035, 0.3, 1.4); part (2.0, 0.34, 0.9); part (2.76, 0.3 * vb, 0.6);
+            part (4.07, 0.18 * (0.4 + 0.6 * br) * vb, 0.32); part (5.4, 0.11 * br * vb, 0.18); break;
         case Inst::Fanfare:
         {
             v->f1.set (1150 + 500 * br, 4.5, sr); v->f2.set (2600 + 900 * br, 5.5, sr); v->lp.set (std::min (sr * 0.45, v->hz * (4 + 10 * br)), 0.7, sr);
@@ -281,6 +305,7 @@ void WindupEngine::render (float* outL, float* outR, int n)
     aInc = (float) (1.0 / (std::max (0.3f, prm.attackMs) * 0.001 * sr));
     dCoef = t60 (prm.decayMs * 0.001, sr); rCoef = t60 (prm.releaseMs * 0.001, sr);
     const float smA = onePole (15, sr), upA = onePole (40, sr), downA = onePole (2.5, sr);
+    const float hpRev = onePole (180, sr), hpOut = onePole (28, sr), lmA = onePole (520, sr), lmB = onePole (190, sr);
     const float levelT = std::pow (10.f, prm.levelDb / 20.f);
     const double tuneMul = 1.0;
     const int dlSz = (int) dlL.size();
@@ -334,8 +359,30 @@ void WindupEngine::render (float* outL, float* outR, int n)
         // petits cliquetis aléatoires du mécanisme pendant le jeu
         if (playing && prm.meca > 0.01f)
         {
-            rattleAcc += invSr * prm.meca * 4.0;
-            if (rattleAcc >= 1) { rattleAcc -= 1 + 0.8 * std::abs (noise()); addClick (2200 + 3800 * std::abs (noise()), 6500, 0.05f * prm.meca, 2.f, noise() * 0.6f); }
+            if (prm.mecaSync)
+            {   // calé sur le tempo : grille de doubles-croches, plus souvent sur les contretemps, avec un peu de hasard (timing et niveau)
+                const double pos = ppq >= 0 ? ppq + i * invSr / spb : (mecaPpq += invSr / spb);
+                const long long st = (long long) std::floor (pos * 4.0);
+                if (st != lastMecaStep)
+                {
+                    lastMecaStep = st;
+                    const int inBeat = (int) (((st % 4) + 4) % 4);
+                    const float prob = (inBeat == 2 ? 0.75f : inBeat == 0 ? 0.35f : 0.28f) * (0.4f + 0.6f * prm.meca);
+                    if (0.5f + 0.5f * noise() < prob)
+                    {
+                        const int late = (int) ((0.004 + 0.007 * std::abs (noise())) * sr);   // jamais pile : 4 à 11 ms après
+                        const float a = (inBeat == 2 ? 0.07f : 0.045f) * prm.meca * (0.7f + 0.3f * noise());
+                        addClick (2200 + 3800 * std::abs (noise()), 6500, a, 2.f, noise() * 0.6f, late);
+                        fb.mecaHits.fetch_add (1, std::memory_order_relaxed);
+                        if (noise() > 0.55f) addClick (2600 + 2000 * std::abs (noise()), 5200, a * 0.4f, 2.f, noise() * 0.6f, late + (int) (0.012 * sr));
+                    }
+                }
+            }
+            else
+            {
+                rattleAcc += invSr * prm.meca * 4.0;
+                if (rattleAcc >= 1) { rattleAcc -= 1 + 0.8 * std::abs (noise()); addClick (2200 + 3800 * std::abs (noise()), 6500, 0.05f * prm.meca, 2.f, noise() * 0.6f); }
+            }
         }
         // pleurage : lent + scintillement ; le ressort détendu fait baisser et trembler la hauteur
         if ((i & 15) == 0)
@@ -412,7 +459,9 @@ void WindupEngine::render (float* outL, float* outR, int n)
         spaceSm += smA * (prm.space - spaceSm);
         if (spaceSm > 0.001f)
         {
-            const float in = (l + r) * 0.5f * 0.03f, fbk = 0.76f + 0.17f * spaceSm, damp = 0.32f;
+            // 0.2.1 : la réverbération ne reçoit plus les graves (passe-haut 180 Hz) et amortit plus les aigus
+            const float mono = (l + r) * 0.5f; revHp += hpRev * (mono - revHp);
+            const float in = (mono - revHp) * 0.03f, fbk = 0.76f + 0.15f * spaceSm, damp = 0.38f;
             float rl = 0, rr = 0;
             for (int c = 0; c < 8; ++c)
             {
@@ -430,6 +479,10 @@ void WindupEngine::render (float* outL, float* outR, int n)
             l = l * (1 - 0.25f * spaceSm) + rl * wet; r = r * (1 - 0.25f * spaceSm) + rr * wet;
         }
 
+        // 0.2.1 : sortie — passe-haut 28 Hz (pas de bosse ni de clic dans le grave) et léger creux 250–400 Hz pour les clochettes
+        hpL += hpOut * (l - hpL); hpR += hpOut * (r - hpR); l -= hpL; r -= hpR;
+        lmAmt += smA * ((bodyInst == 2 ? 0.32f : 0.f) - lmAmt);
+        { lmL += lmA * (l - lmL); lmR += lmA * (r - lmR); const float bl = lmL - lpL2, br2 = lmR - lpR2; lpL2 += lmB * (lmL - lpL2); lpR2 += lmB * (lmR - lpR2); l -= lmAmt * bl; r -= lmAmt * br2; }
         levelSm += smA * (levelT - levelSm);
         l *= levelSm * kMasterTrim; r *= levelSm * kMasterTrim;   // master interne -2 dB (règle du 01/12/2026)
         auto safe = [] (float o) { const float a = std::abs (o);

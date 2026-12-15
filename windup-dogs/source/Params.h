@@ -39,6 +39,7 @@ inline const std::vector<ChoiceDef>& choices()
         { "tickOn",   "Tick-Tock",  { "Off", "On" }, 0 },
         { "tickDiv",  "Tick Division", { "1/4", "1/8", "1/16", "1/8T" }, 1 },
         { "springOn", "Spring",     { "Off", "On" }, 1 },
+        { "mecaSync", "Meca Sync",  { "Free", "Tempo" }, 0 },   // 0.2.0 : bruits mécaniques calés sur le tempo
     };
     return c;
 }

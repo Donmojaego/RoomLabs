@@ -31,6 +31,7 @@ struct Params
     bool tickOn = false; int tickDiv = 1;   // 0 = 1/4, 1 = 1/8, 2 = 1/16, 3 = 1/8 triolet
     float tickLevel = 0.4f, swing = 0.f;
     bool springOn = true; float springTime = 40.f;   // secondes de jeu pour détendre tout le ressort
+    bool mecaSync = false;     // cliquetis calés sur la grille du tempo (avec un peu de hasard)
 };
 
 struct Feedback
@@ -46,6 +47,7 @@ struct Feedback
     std::atomic<int> winds { 0 };           // nombre de remontages
     std::atomic<float> beat { 0.f };        // position dans le temps (0..1)
     std::atomic<float> level { 0.f };
+    std::atomic<int> mecaHits { 0 };          // cliquetis calés sur le tempo
 };
 
 class WindupEngine
@@ -59,6 +61,7 @@ public:
     void noteOff (int note);
     void allNotesOff();
     void wind();                                     // remonter le ressort (clé)
+    void poke (int part);                            // pièce touchée : 0 cloches, 1 engrenages, 2 marteau, 3 chien, 4 tuyaux, 5 cylindre
     void render (float* outL, float* outR, int n);
     int activeVoices() const;
     float tension() const { return tens; }
@@ -111,5 +114,7 @@ private:
     // 0.2.0 : frottement des engrenages et ronronnement du moteur pendant le jeu
     Svf fricF, fricF2, motorF; float fricEnv = 0;
     void setBody (Inst i);
+    long long lastMecaStep = -1; double mecaPpq = 0;
+    float hpL = 0, hpR = 0, hpxL = 0, hpxR = 0, revHp = 0, revHpx = 0, lmL = 0, lmR = 0, lpL2 = 0, lpR2 = 0, lmAmt = 0;
 };
 } // namespace wd

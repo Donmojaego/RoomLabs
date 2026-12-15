@@ -45,7 +45,7 @@ void WindupProcessor::readParams (wd::Params& p) const
     p.inst = (wd::Inst) juce::jlimit (0, (int) wd::Inst::Count - 1, (int) v());
     p.tone = v(); p.meca = v(); p.wobble = v(); p.echo = v(); p.space = v(); p.levelDb = v();
     p.attackMs = v(); p.decayMs = v(); p.sustain = v(); p.releaseMs = v(); p.bright = v(); p.tune = v();
-    p.tickOn = v() > 0.5f; p.tickDiv = (int) v(); p.tickLevel = v(); p.swing = v(); p.springOn = v() > 0.5f; p.springTime = v();
+    p.tickOn = v() > 0.5f; p.tickDiv = (int) v(); p.tickLevel = v(); p.swing = v(); p.springOn = v() > 0.5f; p.springTime = v(); p.mecaSync = v() > 0.5f;
 }
 
 void WindupProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -69,6 +69,7 @@ void WindupProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     engine.setParams (p);
     const int w = windRequests.load();
     if (w != windsDone) { windsDone = w; engine.wind(); }
+    if (const int pm = pokeMask.exchange (0)) for (int b = 0; b < 8; ++b) if (pm & (1 << b)) engine.poke (b);
 
     float* l = buffer.getWritePointer (0);
     float* r = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;

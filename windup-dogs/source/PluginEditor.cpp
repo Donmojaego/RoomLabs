@@ -110,6 +110,11 @@ WindupEditor::WindupEditor (WindupProcessor& p)
             proc.wind();
             done ({});
         })
+        .withNativeFunction ("poke", [this] (const juce::Array<juce::var>& a, WBC::NativeFunctionCompletion done)
+        {
+            if (a.size() > 0) proc.poke ((int) a[0]);
+            done ({});
+        })
         .withNativeFunction ("setPref", [this] (const juce::Array<juce::var>& a, WBC::NativeFunctionCompletion done)
         {
             const auto key = a[0].toString();

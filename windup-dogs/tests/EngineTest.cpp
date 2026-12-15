@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-struct P { const char* name; int root; float v[19]; };
+struct P { const char* name; int root; float v[20]; };
 static const P presets[] = {
 #include "factory_presets.inc"
 };
@@ -163,6 +163,32 @@ int main (int argc, char** argv)
         double hx = 0, hy = 0; for (int i = 1; i < 2400; ++i) { hx += std::pow (x[(size_t) i] - x[(size_t) i - 1], 2); hy += std::pow (y[(size_t) i] - y[(size_t) i - 1], 2); }
         std::snprintf (buf, sizeof buf, "Méca : l'attaque gagne un clic mécanique (énergie aiguë × %.1f)", hy / (hx + 1e-12));
         line (hy > hx * 1.5, buf);
+    }
+
+    {
+        // 0.2.1 : Méca calé sur le tempo — sur 32 doubles-croches, une partie seulement reçoit un cliquetis (hasard), jamais toutes
+        auto q = dry (wd::Inst::MusicBox); q.meca = 1; q.mecaSync = true;
+        wd::WindupEngine e; e.prepare (SR, 256); e.setParams (q);
+        std::vector<float> A (256), B (256);
+        e.noteOn (72, 0.5f);
+        for (int p = 0; p < (int) (4 * SR); p += 256) { e.setTransport (120, p / SR * 2.0); e.render (A.data(), B.data(), 256); }
+        const int h = e.fb.mecaHits.load();
+        auto q2 = q; q2.mecaSync = false; wd::WindupEngine f; f.prepare (SR, 256); f.setParams (q2); f.noteOn (72, 0.5f);
+        for (int p = 0; p < (int) (4 * SR); p += 256) { f.setTransport (120, p / SR * 2.0); f.render (A.data(), B.data(), 256); }
+        std::snprintf (buf, sizeof buf, "Méca sur le tempo : %d cliquetis sur 32 doubles-croches (mode libre : %d)", h, f.fb.mecaHits.load());
+        line (h >= 8 && h <= 28 && f.fb.mecaHits.load() == 0, buf);
+    }
+    {
+        // 0.2.1 : clochettes — pas de bosse dans le grave ni de saturation avec 8 notes tenues et l'espace au maximum
+        auto q = dry (wd::Inst::Bells); q.space = 1; q.echo = 0.6f; q.levelDb = 0;
+        wd::WindupEngine e; e.prepare (SR, 256); e.setParams (q); e.setTransport (120, -1);
+        std::vector<float> L ((size_t) (4 * SR)), R (L.size());
+        for (int k = 0; k < 8; ++k) e.noteOn (60 + k * 3, 1.f);
+        for (int p = 0; p < (int) L.size(); p += 256) e.render (L.data() + p, R.data() + p, 256);
+        double pk = 0, dc = 0; for (float x : L) { pk = std::max (pk, (double) std::abs (x)); dc += x; }
+        dc /= (double) L.size();
+        std::snprintf (buf, sizeof buf, "clochettes, 8 notes, espace max : crête %.1f dBFS, continu %.1f dB", 20 * std::log10 (pk + 1e-12), 20 * std::log10 (std::abs (dc) + 1e-12));
+        line (pk < 0.99 && std::abs (dc) < 0.001, buf);
     }
 
     rep += "\n## CPU (48 kHz, blocs de 512)\n\n";
