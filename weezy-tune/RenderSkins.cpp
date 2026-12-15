@@ -7,8 +7,13 @@ int main(int argc,char** argv){
     if(folder.createDirectory().failed())return 1;
     for(int i=0;i<2;++i){
         std::unique_ptr<juce::AudioProcessor> p(createPluginFilter());
-        juce::XmlElement state("WeezyTune");state.setAttribute("skin",i);
-        juce::MemoryBlock data;juce::AudioProcessor::copyXmlToBinary(state,data);p->setStateInformation(data.getData(),int(data.getSize()));
+        juce::MemoryBlock data;
+        p->getStateInformation(data);
+        auto state=juce::AudioProcessor::getXmlFromBinary(data.getData(),int(data.getSize()));
+        if(!state)return 2;
+        state->setAttribute("skin",i);
+        juce::AudioProcessor::copyXmlToBinary(*state,data);
+        p->setStateInformation(data.getData(),int(data.getSize()));
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorAndMakeActive());
         const auto frame=editor->createComponentSnapshot(editor->getLocalBounds(),true,1.0f);
         auto path=folder.getChildFile("skin-"+juce::String(i+1)+".png");if(!path.deleteFile())return 2;
