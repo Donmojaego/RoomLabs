@@ -1,0 +1,9 @@
+﻿Weezy Tune — Room Labs Audio
+Licence de la préversion 0.1.0
+
+© 2026 Room Labs Audio. Tous droits réservés.
+
+Cette préversion est concédée sous licence pour des essais internes. Les droits sur le logiciel et les ressources Room Labs Audio sont réservés selon la licence du dépôt. Sa redistribution requiert l’accord de Room Labs Audio.
+
+Le logiciel utilise JUCE 8.0.15, dont les droits appartiennent à ses titulaires.
+Conditions JUCE : https://juce.com/legal/juce-8-licence/
