@@ -24,3 +24,4 @@ body:has(.surgical){background-image:none!important;background-color:#131820}
 .scan-grid span,.scan-grid b{display:block}
 .scan-grid span{color:#bee0ef;font-size:12px}
 .scan-grid b{padding-top:2px;color:#8ceaf1}
+.surgical .guitar-label span{text-transform:none}

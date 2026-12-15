@@ -143,7 +143,10 @@ const layout={
     R.button({label:"ANALYSE",x:825,y:29,w:101,h:29,onClick:()=>scan(R,!diagnostic)}).classList.add("scan-trigger");
     R.text({x:31,y:75,w:898,h:164,cls:"analyzer-frame",html:""});
     R.screen({x:48,y:85,w:863,h:140,inset:.02,draw:spectrum});
-    toggles.forEach(([id,label],i)=>btn(id,label,44+Math.floor(i/3)*169,247+(i%3)*31,154));
+    toggles.forEach(([id,label],i)=>{
+      const button=btn(id,label,44+Math.floor(i/3)*169,247+(i%3)*31,154);
+      if(id==="guitar") button.classList.add("guitar-label");
+    });
     R.vu({x:880,y:245,w:42,h:88,get:f=>[f.left??-60,f.right??-60]});
     R.knob({id:"mix",label:"Mix",cx:747,cy:278,d:38});
     R.knob({id:"balance",label:"Balance",cx:834,cy:278,d:38});
