@@ -103,7 +103,8 @@ public:
         o->setProperty ("left", eng.leftDb.load()); o->setProperty ("right", eng.rightDb.load());
         juce::Array<juce::var> in, out;
         for (size_t i = 0; i < eng.spectrumIn.size(); ++i) {
-            in.add (eng.spectrumIn[i].load()); out.add (eng.spectrumOut[i].load());
+            in.add (toon::toDb (std::sqrt (eng.spectrumIn[i].load())));
+            out.add (toon::toDb (std::sqrt (eng.spectrumOut[i].load())));
         }
         o->setProperty ("si", in); o->setProperty ("so", out);
         if (scanActive.load()) {

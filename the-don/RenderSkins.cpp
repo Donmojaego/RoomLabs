@@ -26,11 +26,12 @@ int main(int argc, char** argv) {
 
     don::MojoOrbit orbit;
     juce::Image comparison(juce::Image::RGB, 720, 270, true);
+    const auto start = juce::Time::getMillisecondCounterHiRes();
+    {
     juce::Graphics g(comparison);
     g.fillAll(juce::Colour(0xff171822));
     constexpr std::array drives{0.f, .55f, 1.f};
     constexpr std::array levels{0.f, .3f, .8f};
-    const auto start = juce::Time::getMillisecondCounterHiRes();
     for (int i = 0; i < 3; ++i) {
         for (int frame = 0; frame < 24; ++frame)
             orbit.advance(drives[i], levels[i], 1.f / 30.f);
@@ -38,6 +39,7 @@ int main(int argc, char** argv) {
         g.setColour(juce::Colours::white);
         g.drawText("Mojo " + juce::String(int(drives[i] * 100.f)) + " %",
                    i * 240, 230, 240, 29, juce::Justification::centred);
+    }
     }
     const double renderMs = juce::Time::getMillisecondCounterHiRes() - start;
     if (!write(comparison, folder.getChildFile("mojo-orbits.png")))

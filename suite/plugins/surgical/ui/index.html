@@ -114,6 +114,16 @@ function spectrum(c,w,h,f){
   const stage=document.querySelector("#stage");
   trace(c,w,h,f.si,getComputedStyle(stage).getPropertyValue("--scanA").trim());
   trace(c,w,h,f.so,getComputedStyle(stage).getPropertyValue("--scanB").trim());
+  c.fillStyle="#c1d9e7";
+  c.font="11px Segoe UI";
+  for(const [hz,label] of [[40,"40 Hz"],[100,"100"],[1000,"1 kHz"],[10000,"10 kHz"],[20000,"20 kHz"]]){
+    const x=Math.min(w-46,4+w*Math.log(hz/40)/Math.log(500));
+    c.fillText(label,x,h-5);
+  }
+  if(f.tpIn>=-.25){
+    c.fillStyle="#ffc48e";
+    c.fillText("CRÊTE PROCHE DE 0 dBFS",8,15);
+  }
   updateDiagnostic(f);
 }
 
@@ -137,7 +147,7 @@ const layout={
     R.vu({x:880,y:245,w:42,h:88,get:f=>[f.left??-60,f.right??-60]});
     R.knob({id:"mix",label:"Mix",cx:747,cy:278,d:38});
     R.knob({id:"balance",label:"Balance",cx:834,cy:278,d:38});
-    R.button({id:"hum",choice:true,names:()=>["HUM OFF","HUM 50 Hz","HUM 60 Hz"],label:"",x:552,y:248,w:129,h:28});
+    R.button({id:"hum",choice:true,litWhen:v=>v>.5,names:()=>["HUM OFF","HUM 50 Hz","HUM 60 Hz"],label:"",x:552,y:248,w:129,h:28});
     R.knob({id:"dnSens",label:"Sens. bruit",cx:616,cy:297,d:35});
     R.button({id:"order",choice:true,label:"",x:40,y:347,w:325,h:24,menuTitle:"ORDRE DE LA CHAÎNE"});
     btn("eqOn","EQ",388,347,158);
