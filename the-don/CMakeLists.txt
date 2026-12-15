@@ -17,7 +17,7 @@ juce_add_plugin(TheDon
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE ThDn BUNDLE_ID com.roomlabsaudio.the-don
   PRODUCT_NAME TheDon PLUGIN_NAME "The Don" IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})
-juce_add_binary_data(TheDonArt SOURCES art/panel.jpg art/orbit.png art/dial.png ../common/brand/rl_eprouvette_mask.png)
+juce_add_binary_data(TheDonArt SOURCES art/panel.jpg art/dial.png ../common/brand/rl_eprouvette_mask.png)
 target_sources(TheDon PRIVATE Plugin.cpp)
 target_compile_definitions(TheDon PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_compile_options(TheDon PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)

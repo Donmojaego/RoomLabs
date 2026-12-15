@@ -85,7 +85,7 @@ function(rl_add_plugin target)
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/_commandes/*.webp
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/meta.json
         ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
-    if(A_DIR MATCHES "^noise(_tools)?$")
+    if(A_DIR MATCHES "^(noise(_tools)?|surgical)$")
         list(APPEND ui ${CMAKE_CURRENT_SOURCE_DIR}/../common/brand/rl_eprouvette_mask.png)
     endif()
     # kit édition 2 (façades Signature / Studio noir / Pocket blanc) : seulement les finitions demandées par le plugin

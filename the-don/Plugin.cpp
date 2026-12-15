@@ -1,6 +1,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "BinaryData.h"
 #include "Engine.h"
+#include "MojoOrbit.h"
 #include <tuple>
 #include "../common/brand/RoomLabsBadge.h"
 
@@ -244,7 +245,7 @@ public:
 
         title(g,"SATURATION",box(489,370,132,13),10);
         title(g,"OVERSAMPLING",box(151,358,84,23),10);
-        g.drawImage(orbit,box(467,165,178,178),RectanglePlacement::centred);
+        orbit.paint(g, box(465,153,182,182), p.read(2) * .01f);
         title(g,"MOJO DRIVE",box(468,346,175,24),17,violet);
         display(g);meters(g,47,181,p.inputMeter,1);meters(g,694,181,p.outputMeter,-1);
         eqGraph(g);
@@ -280,7 +281,17 @@ private:
         g.drawFittedText(text,area.toNearestInt(),Justification::centred,1);
     }
     void panelTitle(Graphics& g,const String& text,int x,int y){title(g,text,box(float(x),float(y),368,22),17,gold);}
-    void timerCallback()override{if(isShowing())repaint();}
+    void timerCallback() override {
+        const auto now = Time::getMillisecondCounterHiRes();
+        const float elapsed = std::clamp(float((now - previousFrame) * .001), 0.f, .05f);
+        previousFrame = now;
+        if (!isShowing())
+            return;
+        const float peak = std::max(p.outputMeter[0].load(std::memory_order_relaxed),
+                                    p.outputMeter[1].load(std::memory_order_relaxed));
+        orbit.advance(p.read(2) * .01f, peak, elapsed);
+        repaint();
+    }
     void bar(Graphics& g,float x,float y,float h,float w,float value,float lo,float hi,bool multicolour,bool reductionMeter=false){
         constexpr int count=27;
         for(int i=0;i<count;++i){
@@ -415,7 +426,8 @@ private:
     Processor& p;
     const Colour gold{0xffeec37e},violet{0xffca7cf6};
     Image panel=ImageCache::getFromMemory(BinaryData::panel_jpg,BinaryData::panel_jpgSize);
-    Image orbit=ImageCache::getFromMemory(BinaryData::orbit_png,BinaryData::orbit_pngSize);
+    don::MojoOrbit orbit;
+    double previousFrame = Time::getMillisecondCounterHiRes();
     Knobs look;
     std::array<Slider,params.size()> dials;
     std::array<std::unique_ptr<State::SliderAttachment>,params.size()> sliders;

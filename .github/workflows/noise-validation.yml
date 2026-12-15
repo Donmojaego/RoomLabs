@@ -1,8 +1,8 @@
-name: Noise and Noise Tools validation
+name: Restoration suite validation
 on:
   push:
     branches: [main]
-    paths: ['suite/plugins/noise/**', 'suite/plugins/noise_tools/**', 'suite/common/**', 'suite/CMakeLists.txt', '.github/workflows/noise-validation.yml']
+    paths: ['suite/plugins/noise/**', 'suite/plugins/noise_tools/**', 'suite/plugins/surgical/**', 'the-don/Engine.h', 'suite/common/**', 'suite/CMakeLists.txt', '.github/workflows/noise-validation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,11 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {target: Noise, name: Noise}
-          - {target: NoiseTools, name: 'Noise Tools'}
+          - {target: Noise, name: Noise, test: NoiseTest}
+          - {target: NoiseTools, name: 'Noise Tools', test: NoiseToolsTest}
+          - {target: SurgicalLabs, name: '7th Surgical Labs', test: SurgicalTest}
     env:
       TARGET: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
+      TEST: ${{ matrix.test }}
     steps:
       - uses: actions/checkout@v4
       - run: nuget install Microsoft.Web.WebView2 -Version 1.0.3485.44 -OutputDirectory nuget -NonInteractive
@@ -26,9 +28,9 @@ jobs:
         run: |
           cmake -S suite -B suite/build -A x64 "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$PWD/nuget"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build suite/build --config Release --target "${env:TARGET}Test" "${env:TARGET}_VST3" --parallel 3
+          cmake --build suite/build --config Release --target "${env:TEST}" "${env:TARGET}_VST3" --parallel 3
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "./suite/build/Release/${env:TARGET}Test.exe" 2>&1 | Tee-Object suite/build/dsp.txt
+          & "./suite/build/Release/${env:TEST}.exe" 2>&1 | Tee-Object suite/build/dsp.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Pluginval niveau 7
         shell: pwsh

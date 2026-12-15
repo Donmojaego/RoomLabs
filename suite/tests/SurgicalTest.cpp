@@ -19,5 +19,15 @@ int main(int argc,char**argv){
   { Engine e; e.prepare(sr,1024); Params p; p.on={false,false,false,false}; e.setParams(p); e.reset(); std::vector<float> L,R; sig(L,R,.3f);
     for(int i=0;i<N/2;i+=480){ float* io[2]={L.data()+i,R.data()+i}; e.process(io,2,480);} p.order=13; e.setParams(p); for(int i=N/2;i<N;i+=480){ float* io[2]={L.data()+i,R.data()+i}; e.process(io,2,480);}
     double mx=0; int at=0; for(int i=N/2;i<N-1;++i){ double v=std::fabs(L[i+1]-L[i]); if(v>mx){mx=v;at=i;} } std::printf("   at %d (N/2=%d) %f %f\n",at,N/2,L[at],L[at+1]); std::printf("   saut max %.4f\n",mx); ok(mx<0.05,"permutation sans clic"); }
+  for (const int rate : {44100, 48000, 96000}) {
+    Engine e; e.prepare(rate, 512); Params p; p.on={false,false,false,false}; p.invert=true; p.balance=.5f;
+    e.setParams(p); e.reset();
+    std::vector<float> l(rate/2,.27f),r(rate/2,.27f);
+    l[64]=1.f;l[65]=1.f;l[180]=1.f;
+    run(e,l,r,127);
+    ok(std::abs(l.back()+.135f)<.004f && std::abs(r.back()+.27f)<.004f,"polarité et balance L/R");
+    ok(e.clipRuns.load()==2 && e.inputPeak.load()>.98f,"deux plateaux d’entrée mesurés");
+    ok(std::isfinite(e.integrated.load())&&e.outputPeak.load()>0.f,"LUFS et true peak mesurés");
+  }
   if(argc>1){ if(FILE*f=std::fopen(argv[1],"a")){ std::fprintf(f,"\n## 7th Surgical Labs\n%s\n",fails?"ÉCHEC":"Tous les tests passent"); std::fclose(f);} }
   return fails?1:0; }

@@ -29,6 +29,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
     l.add (std::make_unique<APF> (PID { "ceiling", 1 }, "Ceiling", NR (-6.f, 0.f, 0.1f), -1.f, db));
     l.add (std::make_unique<AB> (PID { "compare", 1 }, "A/B (original)", false));
     l.add (std::make_unique<APF> (PID { "out", 1 }, "Output", NR (-24.f, 6.f, 0.1f), 0.f, db));
+    for (auto [id, label] : { std::pair{"declip","De-clip"}, {"guitar","Guitar Denoise"}, {"dereverb","De-reverb"}, {"deesser","De-esser"},
+                              {"voice","Voice Isolate"}, {"normalize","Normalizer"}, {"invert","Invert polarity"} })
+        l.add (std::make_unique<AB> (PID{id,1}, label, false));
+    l.add (std::make_unique<APF> (PID{"balance",1}, "Balance L/R", NR(-1.f,1.f,.001f),0.f));
+    l.add (std::make_unique<APF> (PID{"mix",1}, "Mix", NR(0.f,1.f,.001f),1.f));
     return l;
 }
 }
@@ -37,7 +42,17 @@ class SurgicalProcessor : public rl::Processor
 public:
     SurgicalProcessor() : rl::Processor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true), makeLayout(), "vst/7th_surgical_labs") {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::mono() || o == juce::AudioChannelSet::stereo()) && l.getMainInputChannelSet() == o; }
-    void prepareToPlay (double sr, int bs) override { maxBlock = juce::jmax (64, bs); eng.prepare (sr, maxBlock); setLatencySamples (rl::sx::Engine::latency()); }
+    void prepareToPlay (double sr, int bs) override { sampleRate = sr; maxBlock = juce::jmax (64, bs); eng.prepare (sr, maxBlock); setLatencySamples (rl::sx::Engine::latency()); }
+    juce::var call (const juce::String& name, const juce::Array<juce::var>&) override
+    {
+        if (name == "startScan") {
+            eng.restartScan.store (true);
+            scanActive.store (true);
+            return true;
+        }
+        if (name == "stopScan") scanActive.store (false);
+        return {};
+    }
     double getTailLengthSeconds() const override { return 0.2; }
     void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&) override
     {
@@ -47,8 +62,26 @@ public:
         q.dcSens = p ("dcSens"); q.dnAmount = p ("dnAmount"); q.dnSens = p ("dnSens"); q.hum = (int) p ("hum");
         q.hpHz = p ("hp"); q.lowDb = p ("low"); q.lowMidDb = p ("lowmid"); q.highMidDb = p ("highmid"); q.highDb = p ("high");
         q.targetLufs = p ("target"); q.ceilingDb = p ("ceiling"); q.compare = p ("compare") > .5f; q.outDb = p ("out");
+        q.declip = p ("declip") > .5f; q.guitar = p ("guitar") > .5f; q.dereverb = p ("dereverb") > .5f;
+        q.deesser = p ("deesser") > .5f; q.voice = p ("voice") > .5f; q.normalize = p ("normalize") > .5f;
+        q.invert = p ("invert") > .5f; q.balance = p ("balance"); q.mix = p ("mix");
         eng.setParams (q);
         const int total = b.getNumSamples(), ch = b.getNumChannels();
+        if (ch == 0) return;
+        if (scanActive.load (std::memory_order_relaxed)) {
+            const int stride = std::max (1, int (sampleRate.load() / 8000.));
+            const auto* l = b.getReadPointer (0);
+            const auto* r = b.getReadPointer (ch > 1 ? 1 : 0);
+            for (int i = 0; i < total; ++i) {
+                scanSum += std::isfinite (l[i] + r[i]) ? .5f * (l[i] + r[i]) : 0.f;
+                if (++scanCount == stride) {
+                    scanAudio[scanWrite].store (scanSum / float(stride), std::memory_order_relaxed);
+                    scanSum = 0.f; scanCount = 0;
+                    scanWrite = (scanWrite + 1) & 1023;
+                    scanCursor.store (scanWrite, std::memory_order_release);
+                }
+            }
+        }
         for (int o = 0; o < total; o += maxBlock)
         {
             const int n = juce::jmin (maxBlock, total - o);
@@ -62,9 +95,34 @@ public:
         auto* o = new juce::DynamicObject(); auto& m = eng.meter;
         o->setProperty ("in", m.inDb.load()); o->setProperty ("out", m.outDb.load()); o->setProperty ("dn", m.dnRedDb.load()); o->setProperty ("cps", m.clicksPerSec.load());
         o->setProperty ("lufs", m.lufs.load()); o->setProperty ("lg", m.loudGainDb.load()); o->setProperty ("gr", m.limGrDb.load());
+        o->setProperty ("lufsI", eng.integrated.load());
+        o->setProperty ("tpIn", toon::toDb(eng.inputPeak.load()));
+        o->setProperty ("tpOut", toon::toDb(eng.outputPeak.load()));
+        o->setProperty ("clips", int(eng.clipRuns.load()));
+        o->setProperty ("clicks", int(eng.clickEvents.load()));
+        o->setProperty ("left", eng.leftDb.load()); o->setProperty ("right", eng.rightDb.load());
+        juce::Array<juce::var> in, out;
+        for (size_t i = 0; i < eng.spectrumIn.size(); ++i) {
+            in.add (eng.spectrumIn[i].load()); out.add (eng.spectrumOut[i].load());
+        }
+        o->setProperty ("si", in); o->setProperty ("so", out);
+        if (scanActive.load()) {
+            juce::Array<juce::var> samples;
+            const auto start = scanCursor.load (std::memory_order_acquire);
+            for (int i = 0; i < 1024; ++i)
+                samples.add (scanAudio[(start + i) & 1023].load (std::memory_order_relaxed));
+            o->setProperty ("audio", samples);
+            o->setProperty ("sampleRate", sampleRate.load() / std::max(1,int(sampleRate.load() / 8000.)));
+        }
         return juce::var (o);
     }
 private:
     rl::sx::Engine eng; int maxBlock = 512;
+    std::array<std::atomic<float>,1024> scanAudio{};
+    std::atomic<bool> scanActive{};
+    std::atomic<int> scanCursor{};
+    int scanWrite = 0, scanCount = 0;
+    float scanSum = 0.f;
+    std::atomic<double> sampleRate{48000.};
 };
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new SurgicalProcessor(); }

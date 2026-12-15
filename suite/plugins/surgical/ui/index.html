@@ -1,78 +1,167 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>7th Surgical Labs — Room Labs Audio</title></head>
-<body>
-<script src="rl_license_ui.js"></script>
-<script src="rl2.js"></script>
-<script>
+<html lang="fr"><head><meta charset="utf-8"><title>7th Surgical Labs</title>
+<link rel="stylesheet" href="surgical.css"></head><body>
+<script src="rl_license_ui.js"></script><script src="rl2.js"></script><script>
 "use strict";
-// 7th Surgical Labs — édition 2 : Signature graphite facetté (4 modules séparés) / Studio noir / Pocket blanc.
-// Mêmes paramètres et identifiants : order, dcOn, dcSens, dnOn, dnAmount, dnSens, hum, eqOn, hp, low, lowmid, highmid, high, ldOn, target, ceiling, compare, out.
-const pct = v => Math.round(v * 100) + " %";
-const dB = v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB";
-const HUM = ["HUM OFF", "HUM 50 Hz", "HUM 60 Hz"];
-const ORDER_FALLBACK = ["Clic > Bruit > EQ > Loud"];
-const BLOCK = { Clic: ["dcOn", "DE-CLICK"], Bruit: ["dnOn", "DENOISE"], EQ: ["eqOn", "EQ"], Loud: ["ldOn", "LOUDNESS"] };
-function chain(c, w, h, f) {
-  const R = RL2, s = document.querySelector("#stage"), cs = n => getComputedStyle(s).getPropertyValue(n).trim();
-  const ink = cs("--scrInk"), grid = cs("--grid");
-  c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, w, h);
-  const names = R.range("order")[4] || ORDER_FALLBACK, ord = (names[Math.round(R.P("order"))] || names[0]).split(" > ");
-  const top = 20, bh = h - top - 4, gap = w < 420 ? 12 : 18, bw = (w - 16 - gap * 3) / 4;
-  c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top";
-  const sm = w < 420; c.fillStyle = ink; if (!sm) c.fillText(R.P("compare") > .5 ? "A/B : ORIGINAL ALIGNÉ" : "CHAÎNE (de gauche à droite)", 8, 5);
-  c.textAlign = "right"; c.fillText("ENTRÉE " + (f.in != null ? f.in.toFixed(1) : "-") + " dB  →  SORTIE " + (f.out != null ? f.out.toFixed(1) : "-") + " dB", w - 8, 5); c.textAlign = "left";
-  const info = { Clic: () => (f.cps != null ? f.cps.toFixed(1) : "0") + " clics/s", Bruit: () => "−" + (f.dn != null ? Math.max(0, f.dn).toFixed(1) : "0.0") + " dB",
-    EQ: () => R.P("hp") < 20.5 ? "passe-haut arrêt" : "passe-haut " + Math.round(R.P("hp")) + " Hz",
-    Loud: () => (f.lufs != null && f.lufs > -70 ? f.lufs.toFixed(1) : "—") + " LUFS · GR " + (f.gr != null ? Math.abs(f.gr).toFixed(1) : "0.0") };
-  ord.forEach((k, i) => {
-    const x = 8 + i * (bw + gap), on = R.P(BLOCK[k][0]) > .5;
-    c.globalAlpha = on ? 1 : .35; c.strokeStyle = ink; c.lineWidth = on ? 1.6 : 1; c.strokeRect(x + .5, top + .5, bw - 1, bh - 1);
-    c.fillStyle = grid; c.fillRect(x + 1, top + 1, bw - 2, bh - 2);
-    c.fillStyle = ink; c.font = (sm ? "800 11px" : "800 13px") + " Segoe UI, system-ui, sans-serif"; c.fillText(BLOCK[k][1], x + 8, top + 4);
-    c.font = (sm ? "500 10px" : "500 12px") + " Cascadia Mono, Consolas, monospace"; c.fillText(on ? (sm ? info[k]().replace("passe-haut ", "HP ").replace(" clics/s", "/s") : info[k]()) : "coupé", x + 8, top + 21);
-    if (i < 3) { c.globalAlpha = 1; c.beginPath(); const ax = x + bw + 4, ay = top + bh / 2; c.moveTo(ax, ay - 5); c.lineTo(ax + 9, ay); c.lineTo(ax, ay + 5); c.fill(); }
-  });
-  c.globalAlpha = 1;
+const pct = v => Math.round(v*100)+" %";
+const db = v => Number(v).toFixed(1)+" dB";
+const history = [];
+let lastSpectrum, diagnostic = false, firstClicks = null, lastAnalysis, lastAudio;
+let onset = [], chroma = Array(12).fill(0), scanStart = 0;
+const noteNames = ["Do","Do♯","Ré","Mi♭","Mi","Fa","Fa♯","Sol","La♭","La","Si♭","Si"];
+
+function scan(R, enabled) {
+  diagnostic = enabled; firstClicks = null; onset = []; chroma.fill(0); lastAudio = null;
+  scanStart = performance.now(); lastAnalysis = null;
+  const dialog = document.querySelector(".diagnostic");
+  dialog.hidden = !enabled;
+  if (enabled) dialog.querySelector(".scan-close").focus();
+  RL2.api("call",enabled ? "startScan" : "stopScan");
 }
-const before = f => [f.in ?? -60, f.in ?? -60], after = f => [f.out ?? -60, f.out ?? -60];
-const T = { dcSens: "Sensibilité aux clics", dnAmount: "Quantité de bruit retirée", dnSens: "Sensibilité de la détection", hp: "Passe-haut (tout à gauche = arrêt)",
-  low: "Graves", lowmid: "Bas-médiums", highmid: "Hauts-médiums", high: "Aigus", target: "Loudness visée (LUFS intégrés)", ceiling: "Plafond true peak", out: "Gain de sortie (double-clic = 0 dB)" };
-const layout = {
-  title: "7th Surgical Labs", signature: "rack_graphite",
-  help: "Chaîne de restauration à 4 modules : DE-CLICK (clics, craquements), DENOISE (souffle + ronflement 50/60 Hz), EQ (passe-haut + 4 bandes), LOUDNESS (cible LUFS + plafond true peak). ORDRE choisit l'ordre de traitement : la sortie se coupe ≈ 0,1 s le temps de vider la chaîne, sans clic. A/B fait entendre l'original aligné. Latence fixe compensée par le DAW. Vue : Signature → Studio noir → Pocket blanc, sans toucher au son. En Pocket, les réglages masqués gardent leur valeur.",
-  formats: { dcSens: pct, dnAmount: v => v.toFixed(1) + " dB", dnSens: pct, hp: v => v < 20.5 ? "ARRÊT" : Math.round(v) + " Hz", low: dB, lowmid: dB, highmid: dB, high: dB,
-    target: v => v.toFixed(1) + " LUFS", ceiling: v => v.toFixed(1) + " dBTP", out: dB },
-  full: { brand: [92, 46], title: [90, 60], tools: [640, 28],
-    build(R) {
-      R.button({ id: "compare", label: "A/B", x: 410, y: 74, w: 76, h: 34, tip: "Écoute l'original aligné, au même niveau" });
-      R.button({ id: "order", choice: true, prefix: "", label: "", x: 490, y: 74, w: 300, h: 34, menuTitle: "ORDRE DE LA CHAÎNE", tip: "Ordre de traitement des 4 modules" });
-      R.screen({ x: 110, y: 118, w: 660, h: 100, compact: true, draw: chain });
-      R.vu({ x: 780, y: 118, w: 38, h: 100, compact: true, get: before, tip: "Niveau AVANT la chaîne" });
-      R.vu({ x: 822, y: 118, w: 38, h: 100, compact: true, get: after, tip: "Niveau APRÈS la chaîne" });
-      // quatre modules séparés : bouton du module, molettes principales au-dessus du filet, secondaires en dessous
-      const col = [[110, 240, "dcOn", "DE-CLICK"], [240, 420, "dnOn", "DENOISE"], [420, 670, "eqOn", "EQ"], [670, 860, "ldOn", "LOUDNESS"]];
-      col.forEach(([a, b, id, label]) => R.button({ id, label, x: a + 8, y: 224, w: b - a - 16, h: 28, tip: label + " — clic pour activer / couper le module" }));
-      const k = (id, label, cx, cy) => R.knob({ id, label, cx, cy, d: 54, tip: T[id] });
-      k("dcSens", "Sensib.", 175, 288);
-      k("dnAmount", "Réduction", 288, 288); k("dnSens", "Sensib.", 372, 288);
-      R.button({ id: "hum", choice: true, names: () => HUM, litWhen: v => v > .5, label: "", x: 270, y: 392, w: 120, h: 30, menuTitle: "RONFLEMENT SECTEUR", tip: "Filtre le ronflement électrique 50 ou 60 Hz" });
-      k("hp", "Passe-haut", 458, 288); k("low", "Grave", 547, 288); k("lowmid", "Bas-méd", 632, 288); k("highmid", "Haut-méd", 505, 418); k("high", "Aigu", 585, 418);
-      k("target", "Cible", 723, 288); k("ceiling", "Plafond", 807, 288); k("out", "Sortie", 765, 418);
-    } },
-  pocket: { title: [46, 26], titleSize: 20, tools: [430, 24],
-    build(R) {
-      R.button({ id: "compare", label: "A/B", x: 300, y: 26, w: 62, h: 28, tip: "Écoute l'original aligné" });
-      R.screen({ x: 110, y: 90, w: 400, h: 112, compact: true, draw: chain });
-      R.vu({ x: 518, y: 90, w: 26, h: 112, compact: true, get: before, tip: "Niveau AVANT la chaîne" });
-      R.vu({ x: 550, y: 90, w: 26, h: 112, compact: true, get: after, tip: "Niveau APRÈS la chaîne" });
-      [["dcSens", "De-click"], ["dnAmount", "Denoise"], ["target", "Loudness"], ["out", "Sortie"]].forEach(([id, label], i) => R.knob({ id, label, tip: T[id], cx: 160 + i * 120, cy: 268, d: 80 }));
-    } },
-  async mockState() { const ord = ["Clic > Bruit > EQ > Loud", "Bruit > Clic > EQ > Loud"];
-    const r = { order: [0,23,0,1,ord], dcOn: [0,1,1,1], dcSens: [0,1,.5,1], dnOn: [0,1,1,1], dnAmount: [0,30,8,1], dnSens: [0,1,.5,1], hum: [0,2,0,1,["Arrêt","50 Hz","60 Hz"]], eqOn: [0,1,1,1],
-      hp: [20,300,20,.4], low: [-12,12,0,1], lowmid: [-12,12,0,1], highmid: [-12,12,0,1], high: [-12,12,0,1], ldOn: [0,1,0,1], target: [-24,-6,-14,1], ceiling: [-6,0,-1,1], compare: [0,1,0,1], out: [-24,6,0,1] };
-    const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },
-  mock: () => Promise.resolve(null),
-  mockFb() { return { in: -13 + Math.random() * 2, out: -14 + Math.random() * 2, dn: 4.2, cps: .8, lufs: -15.2, lg: 1.2, gr: -.6 }; }
+function musical(f) {
+  if (!f.audio || !f.sampleRate || f.audio === lastAudio) return;
+  lastAudio = f.audio;
+  let latest = 0;
+  for (let i=896;i<1024;i++) latest += f.audio[i]*f.audio[i];
+  const time=(performance.now()-scanStart)/1000;
+  onset.push([time,Math.sqrt(latest/128)]);
+  if (onset.length>475) onset.shift();
+  if (latest<.00003 || (onset.length%3)!==0) return;
+  for (let midi=45;midi<=83;midi++) {
+    const omega=2*Math.PI*440*2**((midi-69)/12)/f.sampleRate;
+    const k=2*Math.cos(omega);
+    let s1=0,s2=0;
+    for(let i=0;i<1024;i++){
+      const s=f.audio[i]*(.5-.5*Math.cos(Math.PI*2*i/1023))+k*s1-s2;
+      s2=s1;s1=s;
+    }
+    const magnitude=Math.sqrt(Math.max(0,s1*s1+s2*s2-k*s1*s2));
+    chroma[midi%12]+=magnitude;
+  }
+}
+function estimateTempo() {
+  if(onset.length<110) return "Signal insuffisant";
+  const values=onset.slice(1).map((p,i)=>Math.max(0,p[1]-onset[i][1]));
+  const dt=(onset.at(-1)[0]-onset[0][0])/(onset.length-1);
+  let best=0,bpm=0;
+  for(let lag=Math.ceil(.30/dt);lag<=Math.floor(.95/dt);lag++){
+    let cross=0,a=0,b=0;
+    for(let i=lag;i<values.length;i++){
+      cross+=values[i]*values[i-lag];a+=values[i]**2;b+=values[i-lag]**2;
+    }
+    const score=cross/Math.sqrt(a*b+1.e-12);
+    if(score>best){best=score;bpm=60/(lag*dt);}
+  }
+  return best>.46 ? Math.round(bpm)+" BPM (est.)" : "Indéterminé";
+}
+function estimateKey() {
+  if(onset.length<90) return "Signal insuffisant";
+  const mean=chroma.reduce((a,b)=>a+b)/12;
+  const patterns=[[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],
+                  [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17]];
+  const scores=patterns.flatMap((p,mode)=>noteNames.map((name,root)=>{
+    const average=p.reduce((a,b)=>a+b)/12;
+    let dot=0,base=0,energy=0;
+    for(let n=0;n<12;n++){
+      const a=chroma[(n+root)%12]-mean,b=p[n]-average;
+      dot+=a*b;base+=b*b;energy+=a*a;
+    }
+    return {name:name+(mode?" mineur":" majeur"),score:dot/Math.sqrt(base*energy+1.e-9)};
+  })).sort((a,b)=>b.score-a.score);
+  return scores[0].score>.48 && scores[0].score-scores[1].score>.035 ? scores[0].name+" (est.)":"Indéterminée";
+}
+function updateDiagnostic(f) {
+  if(!diagnostic || !Object.hasOwn(f,"tpIn")) return;
+  firstClicks ??= f.clicks ?? 0;
+  musical(f);
+  const el=document.querySelector(".diagnostic");
+  if(!el)return;
+  const metric=(key,v)=>{el.querySelector(`[data-d="${key}"]`).textContent=v;};
+  metric("tp",db(f.tpOut)+"TP"); metric("head",db(-f.tpIn)); metric("rms",db(f.out));
+  metric("lufs",f.lufsI>-95 ? f.lufsI.toFixed(1)+" LUFS":"—");
+  metric("clicks",Math.max(0,(f.clicks??0)-firstClicks)); metric("clips",f.clips??0);
+  el.querySelector(".scan-status").textContent=f.out>-90?"Analyse en cours":"En attente du signal du DAW";
+  if(!lastAnalysis || performance.now()-lastAnalysis>800){
+    lastAnalysis=performance.now();metric("key",estimateKey());metric("tempo",estimateTempo());
+  }
+  const advice=[];
+  if(f.tpIn>=-.25 || f.clips>0)advice.push("Baisser le niveau d’entrée. Essayer De-clip si la saturation est imprimée.");
+  if((f.clicks??0)>firstClicks)advice.push("Écouter le résultat du De-click en A/B.");
+  if(f.lufsI>-95 && f.lufsI<-20)advice.push("Comparer le niveau au réglage de cible avant d’activer Normalizer.");
+  if(Math.abs((f.left??0)-(f.right??0))>3 && f.out>-60)advice.push("Vérifier la balance stéréo L/R.");
+  el.querySelector(".recommend").textContent=advice.join(" ") || "Aucune alerte sur les mesures actuelles.";
+}
+function trace(c,w,h,data,ink){
+  if(!data || !data.length)return;
+  c.strokeStyle=ink;c.lineWidth=2;c.beginPath();
+  data.forEach((v,i)=>{
+    const x=i*w/(data.length-1),y=h*(1-Math.max(0,Math.min(1,(v+92)/92)));
+    i?c.lineTo(x,y):c.moveTo(x,y);
+  });
+  c.stroke();
+}
+function spectrum(c,w,h,f){
+  c.fillStyle="#09121d";c.fillRect(0,0,w,h);
+  if(f.so && f.so!==lastSpectrum){lastSpectrum=f.so;history.push(f.so);if(history.length>90)history.shift();}
+  history.forEach((row,x)=>row.forEach((v,i)=>{
+    const k=Math.max(0,Math.min(1,(v+93)/78));
+    c.fillStyle=`hsla(${270-i*2.7},85%,${30+k*34}%,${k*.58})`;
+    c.fillRect(w-(history.length-x)*w/90,h-(i+1)*h/row.length,w/90+1,h/row.length+1);
+  }));
+  c.strokeStyle="#8aabc73a";c.lineWidth=1;
+  for(let i=1;i<8;i++){c.beginPath();c.moveTo(i*w/8,0);c.lineTo(i*w/8,h);c.stroke();}
+  for(let i=1;i<5;i++){c.beginPath();c.moveTo(0,i*h/5);c.lineTo(w,i*h/5);c.stroke();}
+  const stage=document.querySelector("#stage");
+  trace(c,w,h,f.si,getComputedStyle(stage).getPropertyValue("--scanA").trim());
+  trace(c,w,h,f.so,getComputedStyle(stage).getPropertyValue("--scanB").trim());
+  updateDiagnostic(f);
+}
+
+const toggles=[["dcOn","De-click"],["declip","De-clip"],["dnOn","Denoise"],["guitar","Guitare"],["dereverb","De-reverb"],["deesser","De-esser"],["normalize","Normalizer"],["invert","Polarité"],["voice","Isolation voix"]];
+const controls=[["dcSens","Sensib."],["dnAmount","Réduction"],["hp","Passe-haut"],["target","Cible"],["ceiling","Plafond"],
+                ["low","Grave"],["lowmid","Bas-méd"],["highmid","Haut-méd"],["high","Aigu"],["out","Sortie"]];
+const layout={
+  title:"7th Surgical Labs", signature:"vert",plateClass:"surgical",
+  views:[["signature","vert","full","Obsidian"],["studio","pocket_blanc","full","Studio White"],["pocket","rack_graphite","full","Carbon Pro"]],
+  help:"Analyse le signal diffusé dans le DAW en ouvrant le panneau Analyse. Les estimations de tonalité et de tempo demandent du signal et peuvent rester indéterminées. De-reverb atténue les queues et Isolation voix combine un filtrage vocal et une réduction de bruit.",
+  formats:{dcSens:pct,dnSens:pct,dnAmount:db,hp:v=>v<20.5?"ARRÊT":Math.round(v)+" Hz",target:v=>v.toFixed(1)+" LUFS",ceiling:v=>v.toFixed(1)+" dBTP",out:db,low:db,lowmid:db,highmid:db,high:db,balance:v=>v===0?"CENTRE":Math.round(Math.abs(v)*100)+" % "+(v<0?"L":"R"),mix:pct},
+  full:{brand:[38,18],title:[36,35],tools:[634,31],build(R){
+    if(diagnostic) RL2.api("call","stopScan");
+    diagnostic=false;
+    const btn=(id,label,x,y,w)=>R.button({id,label,x,y,w,h:28});
+    btn("compare","A/B",552,29,69);
+    R.button({label:"ANALYSE",x:825,y:29,w:101,h:29,onClick:()=>scan(R,!diagnostic)}).classList.add("scan-trigger");
+    R.text({x:31,y:75,w:898,h:164,cls:"analyzer-frame",html:""});
+    R.screen({x:48,y:85,w:863,h:140,inset:.02,draw:spectrum});
+    toggles.forEach(([id,label],i)=>btn(id,label,44+Math.floor(i/3)*169,247+(i%3)*31,154));
+    R.vu({x:880,y:245,w:42,h:88,get:f=>[f.left??-60,f.right??-60]});
+    R.knob({id:"mix",label:"Mix",cx:747,cy:278,d:38});
+    R.knob({id:"balance",label:"Balance",cx:834,cy:278,d:38});
+    R.button({id:"hum",choice:true,names:()=>["HUM OFF","HUM 50 Hz","HUM 60 Hz"],label:"",x:552,y:248,w:129,h:28});
+    R.knob({id:"dnSens",label:"Sens. bruit",cx:616,cy:297,d:35});
+    R.button({id:"order",choice:true,label:"",x:40,y:347,w:325,h:24,menuTitle:"ORDRE DE LA CHAÎNE"});
+    btn("eqOn","EQ",388,347,158);
+    btn("ldOn","LOUDNESS",663,347,141);
+    controls.forEach(([id,label],i)=>R.knob({id,label,cx:109+(i%5)*184,cy:402+Math.floor(i/5)*69,d:48}));
+    R.text({x:749,y:520,w:173,cls:"official-brand",html:"ROOM LABS AUDIO"});
+    const dialog=R.text({x:552,y:70,w:376,h:444,cls:"diagnostic",html:`
+      <div class="scan-head">DIAGNOSTIC AUDIO <button class="scan-close" aria-label="Fermer">×</button></div>
+      <p class="scan-status">En attente du signal du DAW</p>
+      <div class="scan-grid">${[["tp","True peak"],["head","Marge entrée"],["rms","Sortie RMS"],["lufs","LUFS intégrés"],["clicks","Clics traités"],["clips","Plateaux détectés"],["key","Tonalité"],["tempo","Tempo"]].map(([key,label])=>`<div><span>${label}</span><b data-d="${key}">—</b></div>`).join("")}</div>
+      <p class="recommend">Analyse le signal pour obtenir des recommandations.</p>
+      <small>Le spectre reste visible à gauche. Les zones proches de 0 dBFS méritent une écoute.</small>`});
+    dialog.setAttribute("role","dialog");dialog.setAttribute("aria-label","Diagnostic audio");dialog.hidden=true;
+    dialog.querySelector(".scan-close").onclick=()=>scan(R,false);
+    dialog.onkeydown=e=>{if(e.key==="Escape")scan(R,false);};
+  }},
+  async mockState(){
+    const ranges={order:[0,1,0,1,["Clic > Bruit > EQ > Loud","Bruit > Clic > EQ > Loud"]],dcSens:[0,1,.5,1],dnSens:[0,1,.5,1],dnAmount:[0,30,8,1],hp:[20,300,20,1],hum:[0,2,0,1],
+      target:[-24,-6,-14,1],ceiling:[-6,0,-1,1],out:[-24,6,0,1],mix:[0,1,1,1],balance:[-1,1,0,1]};
+    for(const id of ["low","lowmid","highmid","high"])ranges[id]=[-12,12,0,1];
+    for(const id of [...toggles.map(t=>t[0]),"eqOn","ldOn","compare"])ranges[id]=[0,1,["dcOn","dnOn","eqOn"].includes(id)?1:0,1];
+    return {ranges,params:Object.fromEntries(Object.entries(ranges).map(([k,v])=>[k,v[2]]))};
+  },
+  mockFb(){const clock=performance.now()*.002;const si=Array.from({length:32},(_,i)=>-20-i*1.25+8*Math.sin(i*.62+clock)+3*Math.cos(i*1.6));return {si,so:si.map((v,i)=>v-3-3*Math.sin(i*.8)),tpIn:-1.6,tpOut:-2.3,out:-16.1,lufsI:-15.8,clicks:0,clips:0,left:-16,right:-17};}
 };
 RL2.start(layout);
 </script></body></html>
