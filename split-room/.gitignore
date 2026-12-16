@@ -1,0 +1,5 @@
+/build*/
+/delivery/
+/Models/*.onnx
+/Models/*.onnx.data
+/Models/*.ort
