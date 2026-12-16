@@ -8,8 +8,7 @@ html,body{margin:0;height:100%;background:#101214;overflow:hidden;font-family:"S
 .abs{position:absolute}
 .lbl{position:absolute;transform:translateX(-50%);font-size:30px;font-weight:600;letter-spacing:1px;color:var(--txt);white-space:nowrap;text-shadow:var(--tsh)}
 /* en-tête */
-#mark{position:absolute;display:flex;gap:7px;transform:skewX(-22deg)}
-#mark i{display:block;width:13px;height:46px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--accg)}
+#mark{position:absolute;width:46px;height:46px;background:var(--acc);-webkit-mask:url(assets/lim_tube.webp) center/contain no-repeat;mask:url(assets/lim_tube.webp) center/contain no-repeat;filter:drop-shadow(0 0 6px var(--accg))}
 #brand{position:absolute;font-size:36px;color:var(--txt);text-shadow:var(--tsh)}
 #sep{position:absolute;width:2px;background:var(--line)}
 #title{position:absolute;transform:translateX(-50%);text-align:center;color:var(--txt);text-shadow:var(--tsh)}
@@ -103,7 +102,7 @@ function build(id){
  if(SK.glow)[[W*.2],[W*.62]].forEach(([x])=>el("div","glowbar",{left:px(x),width:px(W*.18),top:px(H-24)}));
  // en-tête
  const hy=IS701?62:54;
- const mk=el("div",null,{left:px(IS701?150:100),top:px(hy)});mk.id="mark";mk.innerHTML="<i></i><i></i><i></i>";
+ const mk=el("div",null,{left:px(IS701?150:100),top:px(hy)});mk.id="mark";mk.title="Room Labs Audio";
  const br=el("div",null,{left:px(IS701?225:175),top:px(hy+2)},"Room Labs Audio");br.id="brand";
  const sp=el("div",null,{left:px(IS701?530:490),top:px(hy-10),height:px(72)});sp.id="sep";
  const tt=el("div",null,{left:px(IS701?650:610),top:px(hy-14)},"<b>"+PRODUCT+"</b><span>LIMITER</span>");tt.id="title";
