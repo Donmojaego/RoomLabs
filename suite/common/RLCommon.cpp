@@ -132,7 +132,20 @@ Editor::~Editor()
     for (auto& id : inGesture) if (auto* prm = proc.state.getParameter (id)) prm->endChangeGesture();
 }
 
-void Editor::applyZoom (int pct) { pct = juce::jlimit (60, 200, pct); setSize (faceW * pct / 100, faceH * pct / 100); }
+void Editor::applyZoom (int pct)
+{
+    pct = juce::jlimit (60, 200, pct);
+   #if RL_OPTIM
+    // optimisation 16/12 : à l'ouverture, jamais plus de 45 % de la surface de l'écran (le zoom est réduit si besoin)
+    if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto a = d->userArea; const double maxArea = 0.45 * a.getWidth() * a.getHeight();
+        const double s = std::sqrt (maxArea / ((double) faceW * faceH)) * 100.0;
+        pct = juce::jlimit (60, pct, (int) s);
+    }
+   #endif
+    setSize (faceW * pct / 100, faceH * pct / 100);
+}
 void Editor::applyFace()
 {
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) faceW / faceH);
@@ -161,6 +174,9 @@ juce::var Editor::stateForUi() const
 
 void Editor::timerCallback()
 {
+   #if RL_OPTIM
+    if (! isShowing()) return;   // optimisation 16/12 : fenêtre cachée ou minimisée → aucune télémétrie, aucun travail
+   #endif
     ++tick;
     auto* changed = new juce::DynamicObject();
     for (auto* p : proc.getParameters())

@@ -113,7 +113,7 @@ function build(id){
  const mt=el("div",SK.ang?"ang":"",{left:px(m.x),top:px(m.y),width:px(m.w),height:px(m.h)});mt.id="meter";
  if(SK.vu){mt.style.background="radial-gradient(ellipse at 50% 90%,#ffe9b0,#f4cf7d 45%,#d9a54d 100%)";mt.style.boxShadow="inset 0 0 0 10px #c9b48a,inset 0 0 0 14px #8f7c56,inset 0 10px 30px #7a5a2088,0 6px 14px #0006";}
  else mt.style.boxShadow=SK.ang?"inset 0 0 0 6px #3a3e42,inset 0 0 0 9px "+SK.acc+"55":"inset 0 0 0 4px #2a3236,inset 0 0 0 7px "+SK.acc+"66,0 0 24px "+SK.acc+"33";
- const c=document.createElement("canvas");c.id="mcv";c.width=m.w;c.height=m.h;mt.appendChild(c);ui.mcx=c.getContext("2d");ui.m=m;
+ draw.force=true;const c=document.createElement("canvas");c.id="mcv";c.width=m.w;c.height=m.h;mt.appendChild(c);ui.mcx=c.getContext("2d");ui.m=m;
  // contrôles
  const cy0=IS701?500:430,fh=IS701?290:330;
  const col=IS701?{in:180,link:410,out:640,rel:885}:{in:240,link:420,out:600,rel:880};
@@ -192,9 +192,17 @@ function dragKnob(o){const el=o.k,id=o.id;
 // ---- vumètre : 0 à gauche, 20 dB à droite
 const SCALE=[0,1,2,3,6,10,20];
 function grFrac(g){g=clamp(g,0,20);for(let i=1;i<SCALE.length;i++)if(g<=SCALE[i])return (i-1+(g-SCALE[i-1])/(SCALE[i]-SCALE[i-1]))/(SCALE.length-1);return 1;}
-function draw(){
+// optimisation 16/12 : 30 images/s maximum, arrêt quand la fenêtre est cachée, pas de redessin quand l'aiguille ne bouge pas
+let lastDraw=0,lastShown=-1,running=true;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running){running=true;lastShown=-1;requestAnimationFrame(draw);}});
+function draw(now){
+ if(document.hidden){running=false;return;}
  if(!ui.mcx)return requestAnimationFrame(draw);
+ if(now-lastDraw<32)return requestAnimationFrame(draw);
+ lastDraw=now;
  const g=fb.gr;grShow=g>grShow?g:grShow+(g-grShow)*.15;
+ if(Math.abs(grShow-lastShown)<.005&&!draw.force)return requestAnimationFrame(draw);
+ lastShown=grShow;draw.force=false;
  const cx=ui.mcx,{w,h}=ui.m,acc=SK.acc;cx.clearRect(0,0,w,h);cx.textAlign="center";cx.textBaseline="middle";
  if(SK.vu){
   const C=[w/2,h*1.32],R=h*.98,A0=-Math.PI/2-.62,A1=-Math.PI/2+.62,ink="#2a2016";

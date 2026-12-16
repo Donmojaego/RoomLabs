@@ -131,6 +131,7 @@ juce::var LimiterEditor::stateForUi()
 
 void LimiterEditor::timerCallback()
 {
+    if (! isShowing()) return;   // optimisation 16/12 : fenêtre cachée ou minimisée → aucun envoi vers l'interface
     auto* changed = new juce::DynamicObject();
     for (auto* p : proc.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (p))

@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.7.0 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.7.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -99,6 +99,9 @@ function(rl_add_plugin target)
     target_include_directories(${target} PRIVATE common plugins/${A_DIR})
     list(GET A_FACE 0 fw)
     list(GET A_FACE 1 fh)
+    if(A_DIR STREQUAL "reverb")
+        target_compile_definitions(${target} PUBLIC RL_OPTIM=1)   # optimisation CPU (16/12/2026), plugin par plugin
+    endif()
     target_compile_definitions(${target} PUBLIC
         JUCE_USE_CURL=${RL_USE_CURL} JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1 JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_REPORT_APP_USAGE=0 RL_FACE_W=${fw} RL_FACE_H=${fh})

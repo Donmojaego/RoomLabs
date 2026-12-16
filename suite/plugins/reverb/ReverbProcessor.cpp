@@ -26,13 +26,21 @@ class ReverbProcessor : public rl::Processor
 public:
     ReverbProcessor() : rl::Processor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true), makeLayout(), "vst/reverb") {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::mono() || o == juce::AudioChannelSet::stereo()) && l.getMainInputChannelSet() == o; }
-    void prepareToPlay (double sr, int) override { eng.prepare (sr); }
+    void prepareToPlay (double sr, int) override
+    {
+        eng.prepare (sr);
+        // optimisation 16/12 : pointeurs des paramètres mis en cache une fois (avant : recherche par nom = chaîne allouée à chaque bloc audio)
+        const char* ids[] = { "type", "size", "decay", "predelay", "damp", "lowcut", "mix", "width", "freeze", "input", "output" };
+        for (int i = 0; i < 11; ++i) prm[(size_t) i] = state.getRawParameterValue (ids[i]);
+    }
     double getTailLengthSeconds() const override { return 30.0; }
     void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&) override
     {
         juce::ScopedNoDenormals nd;
-        rl::rv::Params q; q.type = (int) p ("type"); q.size = p ("size"); q.decay = p ("decay"); q.predelayMs = p ("predelay");
-        q.dampHz = p ("damp"); q.lowCutHz = p ("lowcut"); q.mix = p ("mix"); q.width = p ("width"); q.bypass = p ("freeze") > .5f; q.inputDb = p ("input"); q.outputDb = p ("output");
+        if (prm[0] == nullptr) { b.clear(); return; }
+        auto v = [this] (int i) { return prm[(size_t) i]->load (std::memory_order_relaxed); };
+        rl::rv::Params q; q.type = (int) v (0); q.size = v (1); q.decay = v (2); q.predelayMs = v (3);
+        q.dampHz = v (4); q.lowCutHz = v (5); q.mix = v (6); q.width = v (7); q.bypass = v (8) > .5f; q.inputDb = v (9); q.outputDb = v (10);
         eng.setParams (q);
         eng.process (b.getArrayOfWritePointers(), b.getNumChannels(), b.getNumSamples());
         licenseGate (b);
@@ -50,5 +58,6 @@ public:
     }
 private:
     rl::rv::Engine eng;
+    std::array<std::atomic<float>*, 11> prm {};
 };
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ReverbProcessor(); }

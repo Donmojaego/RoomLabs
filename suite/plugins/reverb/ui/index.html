@@ -91,7 +91,7 @@ const P = {}; for (const k in RANGES) P[k] = RANGES[k][2];
 const toN = (id, v) => { const [a, b, , s] = RANGES[id]; return Math.pow(clamp((v - a) / (b - a), 0, 1), s); };
 const fromN = (id, t) => { const [a, b, , s] = RANGES[id]; return a + (b - a) * Math.pow(clamp(t, 0, 1), 1 / s); };
 const gesture = (id, on) => NATIVE && call("gesture", id, on);
-function setP(id, v, fromHost) { P[id] = v; if (!fromHost && NATIVE) call("setParam", id, v); refreshCtl(id); if (!fromHost) markPreset(); }
+function setP(id, v, fromHost) { P[id] = v; frame.force = true; if (!fromHost && NATIVE) call("setParam", id, v); refreshCtl(id); if (!fromHost) markPreset(); }
 const ALGOS = ["HALL", "ROOM", "PLATE", "CHAMBER"], ALGO_IDX = {HALL:1, ROOM:0, PLATE:2, CHAMBER:3};
 const fmt = {
   input: v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB", output: v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB",
@@ -126,7 +126,7 @@ $("#pName").onclick = () => { const L = $("#plist"); if (L.style.display === "bl
 // ------------------------------------------------------------------ algorithme / layout
 ALGOS.forEach(a => { const b = document.createElement("button"); b.textContent = a; b.setAttribute("role", "radio"); b.onclick = () => setP("type", ALGO_IDX[a]); $("#algo").appendChild(b); });
 let LAYOUT = "spatial";
-function setLayout(l, save) { LAYOUT = l; document.body.classList.toggle("creative", l === "creative");
+function setLayout(l, save) { LAYOUT = l; frame.force = true; document.body.classList.toggle("creative", l === "creative");
   document.querySelectorAll("#lay button").forEach(b => b.classList.toggle("on", b.dataset.l === l)); if (save) call("setPref", "layout", l); drawAllKnobs(); }
 document.querySelectorAll("#lay button").forEach(b => b.onclick = () => setLayout(b.dataset.l, true));
 
@@ -203,7 +203,7 @@ document.addEventListener("pointerdown", e => { if (!$("#menu").contains(e.targe
   if (!$("#plist").contains(e.target) && e.target !== $("#pName")) $("#plist").style.display = "none"; });
 function stageScale() { return $("#stage").getBoundingClientRect().width / 840; }
 function tipAt(m, t) { const r = $("#stage").getBoundingClientRect(), s = stageScale(), e = $("#tip"); e.textContent = t; e.style.display = "block"; e.style.left = ((m.clientX - r.left) / s + 18) + "px"; e.style.top = ((m.clientY - r.top) / s - 30) + "px"; }
-function fit() { const s = Math.min(innerWidth / 840, innerHeight / 680); $("#stage").style.transform = `scale(${s})`; }
+function fit() { frame.force = true; const s = Math.min(innerWidth / 840, innerHeight / 680); $("#stage").style.transform = `scale(${s})`; }
 addEventListener("resize", fit); fit();
 
 // ------------------------------------------------------------------ télémétrie → enveloppes visuelles (pilotées par le temps)
@@ -222,7 +222,13 @@ const cv = $("#cv"), ctx = cv.getContext("2d"), CW = 792, CH = 276;
 ctx.scale(2, 2);
 const parts = Array.from({length: 150}, (_, i) => ({u: Math.random(), v: Math.random(), w: Math.random(), s: .4 + Math.random(), ph: Math.random() * 6.28}));
 let last = performance.now(), clock = 0;
+// optimisation 16/12 : 30 images/s maximum, arrêt quand la fenêtre est cachée, et aucun dessin quand tout est immobile
+let lastDraw = 0, idleDrawn = false, running = true;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } });
 function frame(now) {
+  if (document.hidden) { running = false; return; }
+  if (now - lastDraw < 32) { requestAnimationFrame(frame); return; }
+  lastDraw = now;
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   // enveloppes : attaque ~20 ms, retombée ~250 ms ; le wet suit la traîne MESURÉE
   ENV.in = follow(ENV.in, lin(Math.max(T.in, T.inPk - 6)), dt, .02, .25);
@@ -236,8 +242,8 @@ function frame(now) {
   const wetActive = ENV.wet > .004 || events.length;
   if (wetActive || ENV.act) clock += dt * (reduced ? .35 : 1);
   vu(VU.in, ENV.in, Math.max(T.in, T.inPk - 3)); vu(VU.out, ENV.out, Math.max(T.out, T.outPk - 3));
-  ctx.clearRect(0, 0, CW, CH);
-  (LAYOUT === "spatial" ? drawSpatial : drawCreative)(dt, now);
+  const moving = wetActive || ENV.act || ENV.in > .002 || ENV.out > .002;
+  if (moving || !idleDrawn || frame.force) { ctx.clearRect(0, 0, CW, CH); (LAYOUT === "spatial" ? drawSpatial : drawCreative)(dt, now); idleDrawn = !moving; frame.force = false; }
   requestAnimationFrame(frame);
 }
 function spawn(amp) {
