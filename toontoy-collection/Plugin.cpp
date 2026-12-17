@@ -30,9 +30,12 @@ int indexOf(std::string_view id) {
 }
 struct Position {const char* id;float x,y,radius;};
 constexpr auto positions(){
-    if constexpr(product==Type::preamp)return std::array<Position,5>{
-        Position{"input",.25f,.30f,.106f},{"band_gain_3",.76f,.24f,.067f},{"f1",.76f,.445f,.068f},
-        {"band_gain_0",.76f,.65f,.068f},{"highpass",.76f,.866f,.068f}};
+    if constexpr(product==Type::preamp)return std::array<Position,8>{
+        Position{"input",207.f/817,237.f/833,78.f/817},
+        {"band_gain_3",584.f/817,208.f/833,39.f/817},
+        {"band_gain_1",488.f/817,365.f/833,43.f/817},{"f1",672.f/817,365.f/833,43.f/817},
+        {"band_gain_0",584.f/817,531.f/833,43.f/817},{"highpass",584.f/817,697.f/833,43.f/817},
+        {"drive",207.f/817,568.f/833,35.f/817},{"output",207.f/817,701.f/833,35.f/817}};
     else if constexpr(product==Type::strip)return std::array<Position,10>{
         Position{"highpass",.13f,.285f,.044f},{"lowpass",.13f,.474f,.044f},
         {"threshold",.126f,.722f,.043f},{"ratio",.259f,.743f,.04f},{"attack",.125f,.891f,.045f},
@@ -203,6 +206,7 @@ class Knobs final : public juce::LookAndFeel_V4 {
 public:
     Colour ink{0xffe6b369};
     std::array<juce::Image,4> caps;
+    std::array<juce::Image,parameters.size()> preampCaps;
     void drawRotarySlider(Graphics& g,int x,int y,int w,int h,float pos,float lo,float hi,juce::Slider& slider) override {
         const auto box=Rectangle<float>(float(x),float(y),float(w),float(h)).withSizeKeepingCentre(
             float(std::min(w,h)),float(std::min(w,h))).reduced(3);
@@ -210,6 +214,19 @@ public:
         const float radius=box.getWidth()*.48f;
         const auto cap=box.reduced(radius*.22f);
         const float angle=juce::jmap(pos,lo,hi);
+        if constexpr(product==Type::preamp){
+            const auto id=static_cast<size_t>(slider.getComponentID().getIntValue());
+            const auto& image=preampCaps[id];
+            if(image.isValid()){
+                const std::string_view parameter=parameters[id].id;
+                const float neutral=(parameter=="highpass"||parameter=="drive"||parameter=="output")?.48f:0.f;
+                g.setImageResamplingQuality(Graphics::highResamplingQuality);
+                g.drawImageTransformed(image,juce::AffineTransform::translation(-image.getWidth()*.5f,-image.getHeight()*.5f)
+                    .scaled(box.getWidth()/image.getWidth(),box.getHeight()/image.getHeight())
+                    .rotated(angle-2*pi-neutral).translated(center.x,center.y));
+                return;
+            }
+        }
         if constexpr(heads) {
             const int id=slider.getComponentID().getIntValue();
             if(id>=0&&id<4&&caps[static_cast<size_t>(id)].isValid()){
@@ -239,6 +256,22 @@ public:
     }
 };
 
+class FaceKey final : public juce::TextButton {
+public:
+    using juce::TextButton::TextButton;
+    juce::Image released, engaged;
+    void paintButton(Graphics& g,bool hovered,bool pressed) override {
+        const auto& image=getToggleState()||pressed?engaged:released;
+        if(!image.isValid()){juce::TextButton::paintButton(g,hovered,pressed);return;}
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
+        g.drawImage(image,getLocalBounds().toFloat(),juce::RectanglePlacement::stretchToFit);
+        if(hasKeyboardFocus(true)){
+            g.setColour(Colour(0xffffdf93));
+            g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1),4,1);
+        }
+    }
+};
+
 class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
 public:
     using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -247,6 +280,21 @@ public:
         plate[1]=load("panel_b.png");
         plate[2]=load("panel_c.png");
         plate[3]=load("panel_d.png");
+        if constexpr(product==Type::preamp){
+            constexpr const char* names[]{"gain_red.png","hpf_gray.png",nullptr,"lf_blue.png",
+                "mf_green.png","hf_red.png","mf_green.png","hpf_gray.png","hpf_gray.png"};
+            for(size_t i=0;i<parameters.size();++i)
+                if(names[i]!=nullptr)knobs.preampCaps[i]=load(names[i]);
+            auto loadKey=[](FaceKey& key,const char* off,const char* on){key.released=load(off);key.engaged=load(on);};
+            loadKey(switches[0],"key_mic_off.png","key_mic_on.png");
+            loadKey(switches[1],"key_line_off.png","key_line_on.png");
+            loadKey(faceBypass,"key_bypass_off.png","key_bypass_on.png");
+            loadKey(reset,"key_reset_off.png","key_reset_on.png");
+            faceBypass.setButtonText("Bypass");
+            faceBypass.setClickingTogglesState(true);
+            reset.setButtonText("Reset");
+            setOpaque(true);
+        }
 
         if constexpr(heads){
             constexpr const char* headFiles[]{"tube_head.png","british_head.png","tape_head.png","extreme_head.png"};
@@ -280,8 +328,9 @@ public:
             control.setDoubleClickReturnValue(true,parameter.initial);
             control.onValueChange=[this]{repaint();};
         }
-        addAndMakeVisible(bypass);
-        bypassLink=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
+        auto& bypassControl=product==Type::preamp?static_cast<juce::Button&>(faceBypass):static_cast<juce::Button&>(bypass);
+        addAndMakeVisible(bypassControl);
+        bypassLink=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypassControl);
         addAndMakeVisible(reset);
         reset.onClick=[this]{p.setDefault();};
         addChildComponent(license);
@@ -321,14 +370,32 @@ public:
         setResizable(true,true);setResizeLimits(540,heads?390:480,1120,900);
         const int height=heads?480:product==Type::mastering?790:product==Type::spectrum?720:
                          product==Type::strip||product==Type::bus?655:595;
-        setSize(730,height);
-        timerCallback();startTimerHz(30);
+        if constexpr(product==Type::preamp){
+            const auto area=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+            const int heightLimit=area?juce::jlimit(450,900,area->userArea.getHeight()-100):900;
+            const int widthLimit=area?juce::jlimit(440,900,area->userArea.getWidth()-32):900;
+            getConstrainer()->setFixedAspectRatio(817.0/833.0);
+            setResizeLimits(440,448,widthLimit,heightLimit);
+            const int initial=std::min({760,heightLimit,int(widthLimit*833.0/817)});
+            setSize(juce::roundToInt(initial*817.0/833),initial);
+            updatePreampTimer();
+        }else{
+            setSize(730,height);
+            timerCallback();startTimerHz(30);
+        }
     }
     ~Editor() override {
         stopTimer();p.displayOpen.store(false);p.license.closePanel();
         for(auto& c:controls)c.setLookAndFeel(nullptr);
     }
     void resized() override {
+        if constexpr(product==Type::preamp){
+            art=getLocalBounds().toFloat();
+            for(size_t i=0;i<parameters.size();++i)
+                controls[i].setVisible(std::string_view(parameters[i].id)!="mode");
+            placeMounted();
+            return;
+        }
         const int width=getWidth();
         int x=13;
         for(auto* c:std::array<juce::Button*,6>{&bypass,&reset,&license,&analyzer,&compare,&copy}){
@@ -373,6 +440,19 @@ public:
         if(const auto& image=plate[static_cast<size_t>(scene)];image.isValid()){
             g.setImageResamplingQuality(Graphics::highResamplingQuality);
             g.drawImage(image,display,juce::RectanglePlacement::stretchToFit);
+        }
+        if constexpr(product==Type::preamp){
+            for(const auto& pos:mounted){
+                const int index=indexOf(pos.id);
+                const auto bounds=controls[static_cast<size_t>(index)].getBounds().toFloat();
+                const auto value=p.read(index);
+                const auto readout=std::string_view(pos.id)=="highpass"&&value<=10
+                    ?juce::String("OFF"):shownValue(parameters[static_cast<size_t>(index)],value);
+                label(g,readout,
+                      bounds.withSizeKeepingCentre(display.getWidth()*.15f,display.getHeight()*.024f).withY(bounds.getBottom()),
+                      display.getHeight()*.018f,Colour(0xffefdcc0));
+            }
+            return;
         }
         const auto header=Rectangle<float>(16,7,float(getWidth()-32),34);
         label(g,JucePlugin_Name,header,27,Colour(0xfff5e5d4),juce::Justification::centredLeft);
@@ -431,6 +511,12 @@ public:
     void mouseUp(const juce::MouseEvent&) override {dragBand=-1;}
 
 private:
+    void visibilityChanged() override {if constexpr(product==Type::preamp)updatePreampTimer();}
+    void parentHierarchyChanged() override {if constexpr(product==Type::preamp)updatePreampTimer();}
+    void updatePreampTimer(){
+        if(isShowing())startTimerHz(24);
+        else stopTimer();
+    }
     static juce::Image load(const char* filename) {
         for(int i=0;i<BinaryData::namedResourceListSize;++i)
             if(std::string_view(BinaryData::originalFilenames[i])==filename){
@@ -480,11 +566,16 @@ private:
                 button.setToggleState(static_cast<int>(i)==scene,juce::dontSendNotification);
             }
         }
+        if constexpr(product==Type::preamp){
+            reset.setBounds(relative(panel,220.f/817,423.f/833,112.f/817,66.f/833).toNearestInt());
+            faceBypass.setBounds(relative(panel,82.f/817,423.f/833,112.f/817,66.f/833).toNearestInt());
+            license.setBounds(relative(panel,422.f/817,757.f/833,80.f/817,38.f/833).toNearestInt());
+        }
         if constexpr(panelSwitch){
             const int mode=static_cast<int>(p.read(indexOf("mode")));
             for(size_t i=0;i<switches.size();++i){
                 const float f=static_cast<float>(i);
-                const auto box=product==Type::preamp?relative(panel,.185f,.478f+f*.102f,.14f,.105f):
+                const auto box=product==Type::preamp?relative(panel,(82.f+138.f*f)/817,343.f/833,112.f/817,66.f/833):
                    product==Type::optical?relative(panel,.341f+f*.151f,.790f,.15f,.082f):
                                          relative(panel,.522f+f*.100f,.746f,.095f,.135f);
                 switches[i].setBounds(box.toNearestInt());
@@ -681,6 +772,12 @@ private:
             scene=p.skin.load();
             bank.setSelectedId(scene+1,juce::dontSendNotification);
         }
+        if constexpr(product==Type::preamp){
+            const int mode=static_cast<int>(p.read(indexOf("mode")));
+            for(size_t i=0;i<switches.size();++i)
+                switches[i].setToggleState(static_cast<int>(i)==mode,juce::dontSendNotification);
+            return;
+        }
         if constexpr(heads||panelSwitch)placeMounted();
         knobs.ink=currentAccent();
         if constexpr(paged)for(size_t i=0;i<tabs.size();++i)tabs[i].setToggleState(static_cast<int>(i)==selected,juce::dontSendNotification);
@@ -712,8 +809,9 @@ private:
     std::vector<int> activeControls;
     std::array<juce::TextButton,7> tabs;
     std::array<juce::TextButton,4> headModes;
-    std::array<juce::TextButton,2> switches;
-    juce::TextButton reset{juce::String::fromUTF8("Défaut")},license{"Licence"},compare{"A/B"},copy{"Copier"};
+    std::array<FaceKey,2> switches;
+    FaceKey reset{juce::String::fromUTF8("Défaut")},faceBypass;
+    juce::TextButton license{"Licence"},compare{"A/B"},copy{"Copier"};
     juce::ToggleButton bypass{"Bypass"},analyzer{"FFT"};
     juce::ComboBox bank;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassLink;

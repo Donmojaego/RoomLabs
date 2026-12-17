@@ -90,6 +90,7 @@ public:
     void prepare(float newRate) {
         rate=std::max(8000.0f,newRate);
         channels={};linkedEnvelope={};delay={};dryDelay={};delayIndex=0;
+        preampPad=1.0f; preampPadReady=false;
     }
     Readings process(Type type,float* const* audio,int count,int samples,const Controls& p,bool bypass=false) {
         if(count<1||samples<1)return {};
@@ -98,6 +99,10 @@ public:
         const bool withEq=type==Type::preamp||type==Type::strip||type==Type::console||parametric;
         const bool compressor=type==Type::strip||type==Type::bus||type==Type::tube||type==Type::optical;
         const float input=toGain(p.input), output=toGain(p.output);
+        const bool preamp=type==Type::preamp;
+        const float targetPad=p.mode==1?.25118864f:1.0f; // LINE pad, -12 dB before saturation.
+        const float padSlew=preamp?1.0f-std::exp(-1.0f/(rate*.008f)):0.0f;
+        if(preamp&&!preampPadReady){preampPad=targetPad;preampPadReady=true;}
         const auto hp=p.highpass>10?makeFilter(Filter::highpass,rate,p.highpass,.707f):Coeff{};
         const auto lp=p.lowpass<21000?makeFilter(Filter::lowpass,rate,p.lowpass,.707f):Coeff{};
         const auto sc=p.sidechain>10?makeFilter(Filter::highpass,rate,p.sidechain,.707f):Coeff{};
@@ -123,10 +128,12 @@ public:
         const int bands=parametric?6:4;
         Readings meter;
         for(int i=0;i<samples;++i) {
+            if(preamp)preampPad+=(targetPad-preampPad)*padSlew;
+            const float inputGain=preamp?input*preampPad:input;
             std::array<float,2> dry{},wet{},detected{};
             for(int ch=0;ch<count;++ch){
                 dry[ch]=audio[ch][i];
-                wet[ch]=dry[ch]*input;
+                wet[ch]=dry[ch]*inputGain;
             }
             if(count==2&&p.midSide){
                 const float m=(wet[0]+wet[1])*.5f,s=(wet[0]-wet[1])*.5f;
@@ -249,6 +256,8 @@ private:
     std::array<float,6> linkedEnvelope{};
     size_t delayIndex=0;
     float rate=48000;
+    float preampPad=1.0f;
+    bool preampPadReady=false;
     float coefficient(float ms) const {return std::exp(-1000/(rate*std::max(ms,.05f)));}
     static void follow(float& value,float target,float attack,float release) {
         value=target+(target>value?attack:release)*(value-target);
