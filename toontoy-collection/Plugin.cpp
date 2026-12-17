@@ -379,6 +379,15 @@ public:
             const int initial=std::min({760,heightLimit,int(widthLimit*833.0/817)});
             setSize(juce::roundToInt(initial*817.0/833),initial);
             updatePreampTimer();
+        }else if constexpr(heads){
+            // design 17/12 : la façade occupe toute la fenêtre, comme la maquette (ratio de la planche ~1,93)
+            getConstrainer()->setFixedAspectRatio(602.0/312.0);
+            setResizeLimits(560,290,1500,777);
+            int w=780;
+            if(auto* d=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+                w=juce::jlimit(560,1500,int(std::sqrt(.45*d->userArea.getWidth()*d->userArea.getHeight()*602.0/312.0)));
+            setSize(std::min(w,900),juce::roundToInt(std::min(w,900)*312.0/602));
+            timerCallback();startTimerHz(30);
         }else{
             setSize(730,height);
             timerCallback();startTimerHz(30);
@@ -394,6 +403,19 @@ public:
             for(size_t i=0;i<parameters.size();++i)
                 controls[i].setVisible(std::string_view(parameters[i].id)!="mode");
             placeMounted();
+            return;
+        }
+        if constexpr(heads){
+            art=getLocalBounds().toFloat();
+            for(size_t i=0;i<parameters.size();++i)controls[i].setVisible(std::string_view(parameters[i].id)!="mode");
+            activeControls.clear();
+            for(auto* c:std::array<juce::Button*,4>{&analyzer,&compare,&copy,&license})if(c!=&license)c->setVisible(false);
+            placeMounted();
+            const auto panel=physicalPanel();
+            // petits boutons discrets en bas à gauche, dans le cadre (texte 12 px)
+            // sous la marque, en haut à gauche (libre sur les 4 décors ; le titre est à droite sur la guillotine)
+            int bx=int(panel.getX()+panel.getWidth()*(scene==1?.09f:.075f));const int by=int(panel.getY()+panel.getHeight()*.175f);
+            for(auto* c:std::array<juce::Button*,3>{&bypass,&reset,&license})if(c->isVisible()){c->setBounds(bx,by,72,20);bx+=76;}
             return;
         }
         const int width=getWidth();
@@ -452,6 +474,11 @@ public:
                       bounds.withSizeKeepingCentre(display.getWidth()*.15f,display.getHeight()*.024f).withY(bounds.getBottom()),
                       display.getHeight()*.018f,Colour(0xffefdcc0));
             }
+            return;
+        }
+        if constexpr(heads){
+            paintNeedle(g,meterArea(),accent);
+            paintHeadshot(g,display,accent);
             return;
         }
         const auto header=Rectangle<float>(16,7,float(getWidth()-32),34);
@@ -560,8 +587,11 @@ private:
             constexpr float origins[]{.784f,.770f,.777f,.777f};
             for(size_t i=0;i<headModes.size();++i){
                 auto& button=headModes[i];
-                button.setColour(juce::TextButton::buttonColourId,Colour(0xff2b2627));
-                button.setColour(juce::TextButton::buttonOnColourId,currentAccent().darker(.50f));
+                button.setColour(juce::TextButton::buttonColourId,Colour(0xff26292c));
+                button.setColour(juce::TextButton::buttonOnColourId,Colour(0xffc4161c));   // actif rouge, comme la maquette
+                button.setColour(juce::TextButton::textColourOffId,Colour(0xffe9e4de));
+                button.setColour(juce::TextButton::textColourOnId,Colour(0xffffffff));
+                button.setButtonText(juce::String(modeNames[i]).toUpperCase());
                 button.setBounds(relative(panel,origins[scene],starts[scene]+static_cast<float>(i)*.079f,.115f,.069f).toNearestInt());
                 button.setToggleState(static_cast<int>(i)==scene,juce::dontSendNotification);
             }
@@ -682,19 +712,50 @@ private:
         const auto pivot=juce::Point<float>(r.getCentreX(),r.getBottom()-4);
         const float radius=std::min(r.getWidth()*.63f,r.getHeight()*.82f);
         const auto point=[&](float t,float rad){const float a=(t-.5f)*1.84f;return pivot+juce::Point<float>(std::sin(a),-std::cos(a))*rad;};
+        if constexpr(heads){
+            // échelle VU comme la maquette : -20 … 0 en noir, zone rouge de 0 à +6
+            const float red=.72f;
+            juce::Path arc;arc.addCentredArc(pivot.x,pivot.y,radius*.96f,radius*.96f,0,(red-.5f)*1.84f,.5f*1.84f,true);
+            g.setColour(Colour(0xffc8261c));g.strokePath(arc,juce::PathStrokeType(3.0f));
+            for(int i=0;i<=16;++i){const float t=i/16.0f;g.setColour(t>red?Colour(0xffc8261c):Colour(0xff2a160c));
+                g.drawLine({point(t,radius*(i%4==0?.86f:.91f)),point(t,radius)},i%4==0?1.6f:.9f);}
+            const char* marks[]{"-20","-10","-5","0","+6"};const float at[]{0.0f,.3f,.52f,.72f,1.0f};
+            const float fs=std::max(12.0f,radius*.16f);
+            for(int i=0;i<5;++i)label(g,marks[i],Rectangle<float>(fs*2.2f,fs).withCentre(point(at[i],radius*1.13f)),fs,i>=3?Colour(0xffb3241a):Colour(0xff2a160c));
+        }else
         for(int i=0;i<=10;++i){
             const auto t=i*.1f;
             g.setColour(Colour(0xff471d0b));g.drawLine({point(t,radius*.92f),point(t,radius)},i%2==0?1.5f:.8f);
-            if constexpr(heads)if(i%2==0){
-                const auto p0=point(t,radius*1.10f);
-                label(g,juce::String(i*2),Rectangle<float>(18,8).withCentre(p0),7,Colour(0xff471d0b));
-            }
         }
         const float meter=std::clamp(p.reduction.load()/(heads?14:22),0.0f,1.0f);
         g.setColour(Colour(0xff29150e));g.drawLine({pivot,point(meter,radius*.91f)},1.4f);
-        label(g,heads?"SATURATION":"GR",r.withTrimmedTop(r.getHeight()*.58f),8,accent.darker(.85f));
+        if constexpr(heads)label(g,"SATURATION",r.withTrimmedTop(r.getHeight()*.56f).withTrimmedBottom(r.getHeight()*.08f),std::max(12.0f,r.getHeight()*.13f),Colour(0xff2a160c));
+        else label(g,"GR",r.withTrimmedTop(r.getHeight()*.58f),8,accent.darker(.85f));
     }
     void paintHeadshot(Graphics& g,Rectangle<float> r,Colour accent){
+        // titre façon maquette : lettrage chromé, gras, contour sombre, cible rouge, « SATURATOR » rouge espacé
+        const auto title=relative(r,scene==1?.555f:.27f,.045f,.33f,.115f);
+        const float font=title.getHeight()*1.05f;
+        juce::GlyphArrangement ga;ga.addFittedText(juce::Font(juce::FontOptions(font,juce::Font::bold|juce::Font::italic)).withExtraKerningFactor(-.02f),
+                                                   "HEADSHOT",title.getX(),title.getY(),title.getWidth(),title.getHeight(),juce::Justification::centred,1);
+        juce::Path tp;ga.createPath(tp);
+        g.setColour(Colour(0xff160809));g.strokePath(tp,juce::PathStrokeType(font*.16f,juce::PathStrokeType::curved,juce::PathStrokeType::rounded),juce::AffineTransform::translation(2,3));
+        g.setColour(Colour(0xff2a1010));g.strokePath(tp,juce::PathStrokeType(font*.12f,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));
+        juce::ColourGradient chrome(Colour(0xffffffff),0,title.getY(),Colour(0xff8d8d92),0,title.getBottom(),false);
+        chrome.addColour(.48,Colour(0xffd9d9de));chrome.addColour(.52,Colour(0xffa4a4aa));
+        g.setGradientFill(chrome);g.fillPath(tp);
+        {   // cible rouge sur la lettre O (comme le « O » de la maquette)
+            const int o=5;  // H E A D S H O T → index 6 ; on cherche le glyphe O
+            for(int k=0;k<ga.getNumGlyphs();++k)if(ga.getGlyph(k).getCharacter()=='O'){
+                const auto gb=ga.getGlyph(k).getBounds();const float rr=gb.getHeight()*.36f;const auto c=gb.getCentre().translated(gb.getWidth()*.04f,gb.getHeight()*.02f);
+                g.setColour(Colour(0xffd21f1a));g.drawEllipse(Rectangle<float>(rr*2,rr*2).withCentre(c),rr*.28f);
+                g.fillEllipse(Rectangle<float>(rr*.7f,rr*.7f).withCentre(c));
+                g.drawLine(c.x-rr*1.35f,c.y,c.x+rr*1.35f,c.y,rr*.16f);g.drawLine(c.x,c.y-rr*1.35f,c.x,c.y+rr*1.35f,rr*.16f);
+                juce::ignoreUnused(o);break;}
+        }
+        g.setColour(Colour(0xffe02a1f));
+        g.setFont(juce::Font(juce::FontOptions(std::max(12.0f,title.getHeight()*.36f),juce::Font::bold|juce::Font::italic)).withExtraKerningFactor(.32f));
+        g.drawFittedText("SATURATOR",title.withY(title.getBottom()-title.getHeight()*.06f).withHeight(title.getHeight()*.42f).toNearestInt(),juce::Justification::centred,1);
         constexpr float centers[]{.515f,.450f,.441f,.49f};
         const auto window=relative(r,centers[scene]-.13f,.176f,.26f,.49f);
         const auto level=std::clamp(p.reduction.load()*.07f,0.0f,1.0f);
@@ -723,26 +784,44 @@ private:
         }
         paintLevel(g,relative(r,.062f,.289f,.047f,.367f),p.inputPeaks,"IN");
         paintLevel(g,relative(r,.902f,.289f,.047f,.367f),p.outputPeaks,"OUT");
-        const auto title=relative(r,scene==1?.56f:.20f,.067f,.44f,.104f);
-        const float font=std::min(title.getHeight()*.88f,35.0f);
-        g.setFont(juce::Font(juce::FontOptions(font,juce::Font::bold|juce::Font::italic)));
-        g.setColour(Colour(0xff220e11));
-        g.drawFittedText("HEADSHOT",title.translated(2,2).toNearestInt(),juce::Justification::centred,1);
-        g.setGradientFill(juce::ColourGradient(Colour(0xfffffff1),title.getTopLeft(),accent,title.getBottomLeft(),false));
-        g.drawFittedText("HEADSHOT",title.toNearestInt(),juce::Justification::centred,1);
-        label(g,"SATURATOR",title.withY(title.getBottom()).withHeight(14),10,accent);
+        // marque en haut à gauche : éprouvette teintée + ROOM LABS AUDIO / TOONTOY
+        {
+            const auto brand=relative(r,scene==1?.085f:.07f,.075f,.2f,.09f);
+            const float fs=std::max(12.0f,brand.getHeight()*.42f);
+            const auto logo=juce::ImageCache::getFromMemory(BinaryData::prestige_eprouvette_png,BinaryData::prestige_eprouvette_pngSize);
+            g.setColour(Colour(0xffe02a1f));g.setImageResamplingQuality(Graphics::highResamplingQuality);
+            g.drawImage(logo,brand.withWidth(brand.getHeight()).reduced(1),juce::RectanglePlacement::centred,true);
+            const auto t=brand.withTrimmedLeft(brand.getHeight()+4);
+            label(g,"ROOM LABS AUDIO /",t.withHeight(t.getHeight()*.5f),fs,Colour(0xfff4ece2),juce::Justification::centredLeft);
+            label(g,"/ TOONTOY",t.withTrimmedTop(t.getHeight()*.5f),fs,Colour(0xfff4ece2),juce::Justification::centredLeft);
+        }
+        static const char* knobNames[]{"DRIVE","TONE","MIX","OUTPUT"};
         for(const auto& pos:mounted){
             const int index=indexOf(pos.id);
             const auto& def=parameters[static_cast<size_t>(index)];
             const auto b=controls[static_cast<size_t>(index)].getBounds().toFloat();
-            label(g,juce::String(def.name).toUpperCase(),b.withY(b.getBottom()-2).withHeight(15),13,Colour(0xfff9e6d3));
-            label(g,shownValue(def,p.read(index)),b.withY(b.getBottom()+13).withHeight(11),10,accent);
+            const auto id=std::string_view(pos.id);
+            const char* nm=id=="drive"?knobNames[0]:id=="tone"?knobNames[1]:id=="mix"?knobNames[2]:id=="output"?knobNames[3]:def.name;
+            const float fs=std::max(14.0f,r.getHeight()*.052f);
+            const auto lb=b.withSizeKeepingCentre(b.getWidth()*1.8f,fs*1.2f).withY(b.getBottom()-fs*.55f);
+            label(g,nm,lb.translated(1,1),fs,Colour(0xcc000000));
+            label(g,nm,lb,fs,Colour(0xfff6efe6));
+            juce::ignoreUnused(def);   // la valeur s'affiche en bulle pendant le réglage (comme la maquette, sans texte sous les boutons)
         }
+        // MODE au-dessus des boutons
+        { const auto& m0=headModes[0].getBounds().toFloat();
+          label(g,"MODE",m0.withY(m0.getY()-m0.getHeight()*1.02f).withHeight(m0.getHeight()),std::max(12.0f,m0.getHeight()*.55f),Colour(0xfff6efe6)); }
     }
     static void paintLevel(Graphics& g,Rectangle<float> box,const std::array<std::atomic<float>,2>& meter,const char* name){
-        label(g,name,box.withY(box.getY()-13).withHeight(11),9,Colour(0xfff4e3d3));
-        const auto face=box.reduced(3,3);
+        label(g,name,box.withSizeKeepingCentre(box.getWidth()*1.6f,14).withY(box.getY()-16),12,Colour(0xfff4e3d3));
         g.setColour(Colour(0xff110e0d));g.fillRoundedRectangle(box,2);
+        auto face=box.reduced(3,3);
+        // graduation 0 … -36 à droite des barres, comme la maquette
+        const auto scale=face.removeFromRight(face.getWidth()*.46f);
+        for(int db:{0,-6,-12,-18,-24,-36}){
+            const float y=face.getBottom()-face.getHeight()*(db+48)/48.0f;
+            label(g,juce::String(db),Rectangle<float>(scale.getWidth()+6,12).withCentre({scale.getCentreX()+1,y}),12,Colour(0xffd9d2c8));
+        }
         const float led=face.getHeight()/20,w=face.getWidth()*.5f;
         for(int ch=0;ch<2;++ch){
             const int active=static_cast<int>(std::clamp((toDb(meter[ch].load())+48)/48,0.0f,1.0f)*20);
