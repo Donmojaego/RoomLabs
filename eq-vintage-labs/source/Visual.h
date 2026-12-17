@@ -48,9 +48,38 @@ inline float tgFaderDb(float y){
  return -24;
 }
 
+inline Rectangle<float> chartPlot(Rectangle<float> r){
+ return r.reduced(r.getWidth()*.02f,r.getHeight()*.05f).withTrimmedLeft(r.getWidth()*.07f).withTrimmedBottom(r.getHeight()*.09f);
+}
+inline Rectangle<float> plot(Rectangle<float> art,int skin) {
+ return chartPlot(area(art,charts[skin]));
+}
+inline juce::Point<float> bandPoint(Rectangle<float> display,float hz,float db) {
+ return {display.getX()+display.getWidth()*std::log(hz/20)/std::log(1000.f),
+         display.getCentreY()-db*display.getHeight()/36};
+}
+template<class P> int hitBand(Rectangle<float> art,juce::Point<float> pt,const P& p) {
+ const auto display=plot(art,0);
+ int selected=-1;
+ float distance=13.f;
+ for(int b=0;b<4;++b){
+  const int i=3+3*b;
+  const float d=pt.getDistanceFrom(bandPoint(display,p[i+1],p[i]));
+  if(d<distance){selected=b;distance=d;}
+ }
+ return selected;
+}
+inline juce::Point<float> bandValue(Rectangle<float> art,juce::Point<float> pt,int band) {
+ const auto display=plot(art,0);
+ const auto& gainParam=device::parameters[3+3*band];
+ const auto& hzParam=device::parameters[4+3*band];
+ const float x=std::clamp((pt.x-display.getX())/display.getWidth(),0.f,1.f);
+ return {std::clamp(20*std::pow(1000.f,x),hzParam.low,hzParam.high),
+         std::clamp((display.getCentreY()-pt.y)*36/display.getHeight(),gainParam.low,gainParam.high)};
+}
 template<class P> void curvePaint(Graphics& g,Rectangle<float> rect,const P& p,Colour ink){
  g.setColour(Colour(0xff0c1013));g.fillRoundedRectangle(rect,4);
- const auto display=rect.reduced(rect.getWidth()*.02f,rect.getHeight()*.05f).withTrimmedLeft(rect.getWidth()*.07f).withTrimmedBottom(rect.getHeight()*.09f);
+ const auto display=chartPlot(rect);
  const auto map=[&](float f){return display.getX()+display.getWidth()*std::log(f/20)/std::log(1000.0f);};
  g.setColour(Colour(0xff263236));
  for(float f:{20,50,100,200,500,1000,2000,5000,10000,20000})
@@ -84,11 +113,11 @@ template<class P> void curvePaint(Graphics& g,Rectangle<float> rect,const P& p,C
  // Points des quatre bandes, aux couleurs de la maquette.
  const std::array<Colour,4> dots{Colour(0xff3b8fe0),Colour(0xff43b54a),Colour(0xffe0393b),Colour(0xffe8c43a)};
  for(int b=0;b<4;++b){
-  if(!(static_cast<int>(p[17])&(1<<b)))continue;
+  const bool active=static_cast<int>(p[17])&(1<<b);
   const float f=std::clamp(p[4+3*b],20.0f,20000.0f);
-  const juce::Point<float> c(map(f),display.getCentreY()-dbAt(f)*display.getHeight()/36);
+  const auto c=bandPoint(display,f,p[3+3*b]);
   const float r=std::max(4.0f,rect.getHeight()*.022f);
-  g.setColour(dots[b]);g.fillEllipse(c.x-r,c.y-r,2*r,2*r);g.setColour(Colour(0xffffffff).withAlpha(.8f));g.drawEllipse(c.x-r,c.y-r,2*r,2*r,1.2f);
+  g.setColour(dots[b].withAlpha(active?1.f:.45f));g.fillEllipse(c.x-r,c.y-r,2*r,2*r);g.setColour(Colour(0xffffffff).withAlpha(.8f));g.drawEllipse(c.x-r,c.y-r,2*r,2*r,1.2f);
  }
 }
 

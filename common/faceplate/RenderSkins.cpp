@@ -8,8 +8,12 @@ int main(int argc, char** argv) {
     const auto directory = juce::File::getCurrentWorkingDirectory().getChildFile(argc > 1 ? argv[1] : "skin-renders");
     if (directory.createDirectory().failed())
         return 1;
+#if RL_VINTAGE_EQ_FACE
+    const char* labels[] {"a", "b", "c", "d", "e", "f", "g", "h", "i"};
+#else
     const char* labels[] {"a", "b", "c"};
-    for (int skin = 0; skin < 3; ++skin) {
+#endif
+    for (int skin = 0; skin < static_cast<int>(std::size(labels)); ++skin) {
         std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
         juce::ValueTree state("RoomLabsEffect");
         state.setProperty("skin", skin, nullptr);
