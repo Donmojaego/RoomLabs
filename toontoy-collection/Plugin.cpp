@@ -462,7 +462,8 @@ public:
                     ?juce::String("OFF"):shownValue(parameters[static_cast<size_t>(index)],value);
                 label(g,readout,
                       bounds.withSizeKeepingCentre(display.getWidth()*.15f,display.getHeight()*.024f).withY(bounds.getBottom()),
-                      display.getHeight()*.018f,Colour(0xffefdcc0));
+                      display.getHeight()*.018f,
+                      product==Type::optical?Colour(0xff49311e):Colour(0xffefdcc0));
             }
             return;
         }
@@ -704,7 +705,7 @@ private:
             g.drawLine({point(static_cast<float>(db),105),point(static_cast<float>(db),116)},1.4f*k);
             if(db%4==0)label(g,juce::String(db),Rectangle<float>(30*k,16*k).withCentre(point(static_cast<float>(db),129)),14*k,ink);
         }
-        label(g,"GAIN REDUCTION  /  dB",glass.withTrimmedTop(glass.getHeight()*.6f),16*k,ink);
+        label(g,"GAIN REDUCTION  /  dB",glass.withTrimmedTop(4*k).withHeight(20*k),14*k,ink);
         const Graphics::ScopedSaveState save(g);
         g.reduceClipRegion(glass.toNearestInt());
         const float reduction=std::clamp(p.reduction.load(std::memory_order_relaxed),0.f,20.f);
