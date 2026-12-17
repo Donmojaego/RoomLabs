@@ -1,9 +1,6 @@
 name: ToonToy Collection
 
 on:
-  push:
-    branches: [main]
-    paths: ['toontoy-collection/**', 'common/licensing/**', 'common/brand/**']
   workflow_dispatch:
 
 permissions:
@@ -24,16 +21,7 @@ jobs:
       matrix:
         os: [windows-2022, macos-15]
         product:
-          - {slug: '1073', binary: 'Preamp1073', label: '1073'}
-          - {slug: 'srl-7000', binary: 'Srl7000', label: 'SRL 7000'}
-          - {slug: 'srl-7q', binary: 'Srl7Q', label: 'SRL 7Q'}
-          - {slug: 'srl-g7', binary: 'SrlG7', label: 'SRL G7'}
           - {slug: 'c7', binary: 'C7Optical', label: 'C7'}
-          - {slug: 'tube7', binary: 'Tube7', label: 'Tube7'}
-          - {slug: '7q-pro', binary: 'SevenQPro', label: '7Q Pro'}
-          - {slug: 'spectrum-7', binary: 'Spectrum7', label: 'Spectrum 7'}
-          - {slug: 'spectrum-max', binary: 'SpectrumMax', label: 'Spectrum Max'}
-          - {slug: 'headshot', binary: 'Headshot', label: 'Headshot'}
     runs-on: ${{ matrix.os }}
     env:
       PLUGIN: ${{ matrix.product.slug }}
@@ -123,41 +111,3 @@ jobs:
             toontoy-collection/build/pluginval-*.txt*
             toontoy-collection/build/auval.txt
             toontoy-collection/build/previews/*.png
-
-  release:
-    if: github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: toontoy-collection/delivery
-      - name: Publier les compilations validées
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: |
-          version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
-          test -n "$version"
-          for slug in 1073 srl-7000 srl-7q srl-g7 c7 tube7 7q-pro spectrum-7 spectrum-max headshot; do
-            mapfile -t assets < <(find "delivery/$slug-Windows" "delivery/$slug-macOS" -type f \( -name '*.exe' -o -name '*.dmg' \))
-            test "${#assets[@]}" -eq 2
-            for platform in Windows macOS; do
-              report=$(find "delivery/$slug-$platform" -type f -name RAPPORT-TESTS.md -print -quit)
-              cp "$report" "delivery/RAPPORT-TESTS-$platform.md"
-              assets+=("delivery/RAPPORT-TESTS-$platform.md")
-            done
-            label=$(awk -F '|' -v slug="$slug" '{key=$1; gsub(/[ "]/,"",key); if (key==slug) print $3}' CMakeLists.txt)
-            test -n "$label"
-            tag="$slug-v$version-build-$RUN_NUMBER"
-            notes="Préversion Room Labs Audio. Windows x64 (VST3 et autonome). macOS universel (AU, VST3 et autonome). Tests DSP, pluginval et auval réussis. Sources au commit $GITHUB_SHA. [Exécution et validations](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-            if gh release view "$tag" > /dev/null 2>&1; then
-              gh release upload "$tag" --clobber "${assets[@]}"
-            else
-              gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "$label $version · compilation $RUN_NUMBER" --notes "$notes" "${assets[@]}"
-            fi
-          done

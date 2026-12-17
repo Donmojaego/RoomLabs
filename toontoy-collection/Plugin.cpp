@@ -16,6 +16,7 @@ constexpr bool multi=product==Type::spectrum||product==Type::mastering;
 constexpr bool analog=product==Type::bus||product==Type::tube||product==Type::optical;
 constexpr bool heads=product==Type::headshot;
 constexpr bool panelSwitch=product==Type::optical||product==Type::preamp||product==Type::tube;
+constexpr bool fullFace=product==Type::preamp||product==Type::optical;
 constexpr bool paged=product==Type::parametric||product==Type::mastering;
 constexpr std::array modeNames{"Tube","British","Tape","Extreme"};
 constexpr std::array multiModes{"Comp","Exp","EQ","Sat"};
@@ -49,8 +50,9 @@ constexpr auto positions(){
         Position{"threshold",.185f,.478f,.055f},{"output",.816f,.478f,.055f},
         {"attack",.185f,.683f,.055f},{"release",.816f,.683f,.055f},
         {"ratio",.185f,.885f,.051f},{"mix",.566f,.885f,.051f},{"sidechain",.816f,.885f,.051f}};
-    else if constexpr(product==Type::optical)return std::array<Position,2>{
-        Position{"threshold",.20f,.704f,.108f},{"output",.804f,.704f,.108f}};
+    else if constexpr(product==Type::optical)return std::array<Position,3>{
+        Position{"threshold",188.f/884,461.f/674,84.f/884},
+        {"output",717.f/884,461.f/674,84.f/884},{"mix",441.f/884,425.f/674,42.f/884}};
     else if constexpr(product==Type::tube)return std::array<Position,5>{
         Position{"output",.192f,.397f,.053f},{"ratio",.378f,.397f,.053f},{"threshold",.564f,.397f,.053f},
         {"attack",.192f,.756f,.053f},{"release",.378f,.756f,.053f}};
@@ -214,7 +216,7 @@ public:
         const float radius=box.getWidth()*.48f;
         const auto cap=box.reduced(radius*.22f);
         const float angle=juce::jmap(pos,lo,hi);
-        if constexpr(product==Type::preamp){
+        if constexpr(fullFace){
             const auto id=static_cast<size_t>(slider.getComponentID().getIntValue());
             const auto& image=preampCaps[id];
             if(image.isValid()){
@@ -280,16 +282,24 @@ public:
         plate[1]=load("panel_b.png");
         plate[2]=load("panel_c.png");
         plate[3]=load("panel_d.png");
-        if constexpr(product==Type::preamp){
+        if constexpr(fullFace){
+            auto loadKey=[](FaceKey& key,const char* off,const char* on){key.released=load(off);key.engaged=load(on);};
+            if constexpr(product==Type::preamp){
             constexpr const char* names[]{"gain_red.png","hpf_gray.png",nullptr,"lf_blue.png",
                 "mf_green.png","hf_red.png","mf_green.png","hpf_gray.png","hpf_gray.png"};
             for(size_t i=0;i<parameters.size();++i)
                 if(names[i]!=nullptr)knobs.preampCaps[i]=load(names[i]);
-            auto loadKey=[](FaceKey& key,const char* off,const char* on){key.released=load(off);key.engaged=load(on);};
             loadKey(switches[0],"key_mic_off.png","key_mic_on.png");
             loadKey(switches[1],"key_line_off.png","key_line_on.png");
             loadKey(faceBypass,"key_bypass_off.png","key_bypass_on.png");
             loadKey(reset,"key_reset_off.png","key_reset_on.png");
+            }else{
+                knobs.preampCaps.fill(load("c7_cap.png"));
+                loadKey(switches[0],"c7_compress_off.png","c7_compress_on.png");
+                loadKey(switches[1],"c7_limit_off.png","c7_limit_on.png");
+                loadKey(faceBypass,"c7_bypass_off.png","c7_bypass_on.png");
+                loadKey(reset,"c7_reset_off.png","c7_reset_on.png");
+            }
             faceBypass.setButtonText("Bypass");
             faceBypass.setClickingTogglesState(true);
             reset.setButtonText("Reset");
@@ -328,7 +338,7 @@ public:
             control.setDoubleClickReturnValue(true,parameter.initial);
             control.onValueChange=[this]{repaint();};
         }
-        auto& bypassControl=product==Type::preamp?static_cast<juce::Button&>(faceBypass):static_cast<juce::Button&>(bypass);
+        auto& bypassControl=fullFace?static_cast<juce::Button&>(faceBypass):static_cast<juce::Button&>(bypass);
         addAndMakeVisible(bypassControl);
         bypassLink=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypassControl);
         addAndMakeVisible(reset);
@@ -370,15 +380,16 @@ public:
         setResizable(true,true);setResizeLimits(540,heads?390:480,1120,900);
         const int height=heads?480:product==Type::mastering?790:product==Type::spectrum?720:
                          product==Type::strip||product==Type::bus?655:595;
-        if constexpr(product==Type::preamp){
+        if constexpr(fullFace){
             const auto area=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
             const int heightLimit=area?juce::jlimit(450,900,area->userArea.getHeight()-100):900;
             const int widthLimit=area?juce::jlimit(440,900,area->userArea.getWidth()-32):900;
-            getConstrainer()->setFixedAspectRatio(817.0/833.0);
-            setResizeLimits(440,448,widthLimit,heightLimit);
-            const int initial=std::min({760,heightLimit,int(widthLimit*833.0/817)});
-            setSize(juce::roundToInt(initial*817.0/833),initial);
-            updatePreampTimer();
+            constexpr double ratio=product==Type::preamp?817.0/833.0:884.0/674.0;
+            getConstrainer()->setFixedAspectRatio(ratio);
+            setResizeLimits(440,juce::roundToInt(440/ratio),widthLimit,heightLimit);
+            const int initial=std::min({760,heightLimit,int(widthLimit/ratio)});
+            setSize(juce::roundToInt(initial*ratio),initial);
+            updateFaceTimer();
         }else{
             setSize(730,height);
             timerCallback();startTimerHz(30);
@@ -389,7 +400,7 @@ public:
         for(auto& c:controls)c.setLookAndFeel(nullptr);
     }
     void resized() override {
-        if constexpr(product==Type::preamp){
+        if constexpr(fullFace){
             art=getLocalBounds().toFloat();
             for(size_t i=0;i<parameters.size();++i)
                 controls[i].setVisible(std::string_view(parameters[i].id)!="mode");
@@ -441,7 +452,8 @@ public:
             g.setImageResamplingQuality(Graphics::highResamplingQuality);
             g.drawImage(image,display,juce::RectanglePlacement::stretchToFit);
         }
-        if constexpr(product==Type::preamp){
+        if constexpr(fullFace){
+            if constexpr(product==Type::optical)paintC7Meter(g,display);
             for(const auto& pos:mounted){
                 const int index=indexOf(pos.id);
                 const auto bounds=controls[static_cast<size_t>(index)].getBounds().toFloat();
@@ -511,9 +523,9 @@ public:
     void mouseUp(const juce::MouseEvent&) override {dragBand=-1;}
 
 private:
-    void visibilityChanged() override {if constexpr(product==Type::preamp)updatePreampTimer();}
-    void parentHierarchyChanged() override {if constexpr(product==Type::preamp)updatePreampTimer();}
-    void updatePreampTimer(){
+    void visibilityChanged() override {if constexpr(fullFace)updateFaceTimer();}
+    void parentHierarchyChanged() override {if constexpr(fullFace)updateFaceTimer();}
+    void updateFaceTimer(){
         if(isShowing())startTimerHz(24);
         else stopTimer();
     }
@@ -571,12 +583,17 @@ private:
             faceBypass.setBounds(relative(panel,82.f/817,423.f/833,112.f/817,66.f/833).toNearestInt());
             license.setBounds(relative(panel,422.f/817,757.f/833,80.f/817,38.f/833).toNearestInt());
         }
+        if constexpr(product==Type::optical){
+            faceBypass.setBounds(relative(panel,296.f/884,563.f/674,125.f/884,53.f/674).toNearestInt());
+            reset.setBounds(relative(panel,451.f/884,563.f/674,125.f/884,53.f/674).toNearestInt());
+            license.setBounds(relative(panel,95.f/884,601.f/674,76.f/884,35.f/674).toNearestInt());
+        }
         if constexpr(panelSwitch){
             const int mode=static_cast<int>(p.read(indexOf("mode")));
             for(size_t i=0;i<switches.size();++i){
                 const float f=static_cast<float>(i);
                 const auto box=product==Type::preamp?relative(panel,(82.f+138.f*f)/817,343.f/833,112.f/817,66.f/833):
-                   product==Type::optical?relative(panel,.341f+f*.151f,.790f,.15f,.082f):
+                   product==Type::optical?relative(panel,(296.f+155.f*f)/884,497.f/674,125.f/884,53.f/674):
                                          relative(panel,.522f+f*.100f,.746f,.095f,.135f);
                 switches[i].setBounds(box.toNearestInt());
                 switches[i].setToggleState(static_cast<int>(i)==mode,juce::dontSendNotification);
@@ -672,6 +689,27 @@ private:
                 g.setColour(Colour(colors[i]));g.fillEllipse(Rectangle<float>(radius*2,radius*2).withCentre(dot));
             }
         }
+    }
+    void paintC7Meter(Graphics& g,Rectangle<float> panel){
+        const auto glass=relative(panel,241.f/884,133.f/674,415.f/884,155.f/674);
+        const float k=glass.getHeight()/155.f;
+        const auto pivot=juce::Point<float>(glass.getCentreX(),glass.getBottom()+8*k);
+        auto point=[&](float db,float radius){
+            const float a=.95f-1.90f*db/20.f;
+            return pivot+juce::Point<float>(std::sin(a),-std::cos(a))*(radius*k);
+        };
+        const auto ink=Colour(0xff402514);
+        g.setColour(ink);
+        for(int db=0;db<=20;db+=2){
+            g.drawLine({point(static_cast<float>(db),105),point(static_cast<float>(db),116)},1.4f*k);
+            if(db%4==0)label(g,juce::String(db),Rectangle<float>(30*k,16*k).withCentre(point(static_cast<float>(db),129)),14*k,ink);
+        }
+        label(g,"GAIN REDUCTION  /  dB",glass.withTrimmedTop(glass.getHeight()*.6f),16*k,ink);
+        const Graphics::ScopedSaveState save(g);
+        g.reduceClipRegion(glass.toNearestInt());
+        const float reduction=std::clamp(p.reduction.load(std::memory_order_relaxed),0.f,20.f);
+        g.setColour(Colour(0xff591e0d));
+        g.drawLine({pivot,point(reduction,112)},2.2f*k);
     }
     void paintNeedle(Graphics& g,Rectangle<float> r,Colour accent){
         if(r.isEmpty())return;
@@ -772,10 +810,11 @@ private:
             scene=p.skin.load();
             bank.setSelectedId(scene+1,juce::dontSendNotification);
         }
-        if constexpr(product==Type::preamp){
+        if constexpr(fullFace){
             const int mode=static_cast<int>(p.read(indexOf("mode")));
             for(size_t i=0;i<switches.size();++i)
                 switches[i].setToggleState(static_cast<int>(i)==mode,juce::dontSendNotification);
+            if constexpr(product==Type::optical)repaint(meterArea().getUnion(relative(physicalPanel(),.27f,.19f,.48f,.25f)).toNearestInt());
             return;
         }
         if constexpr(heads||panelSwitch)placeMounted();
