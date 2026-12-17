@@ -230,7 +230,27 @@ public:
         if constexpr(heads) {
             const int id=slider.getComponentID().getIntValue();
             if(id>=0&&id<4&&caps[static_cast<size_t>(id)].isValid()){
-                const auto& image=caps[static_cast<size_t>(id)];
+                // DRIVE et OUTPUT : même capot neutre que TONE et MIX ; le rouge n'apparaît que quand on monte
+                const auto& image=(id==0||id==3)&&caps[1].isValid()?caps[1]:caps[static_cast<size_t>(id)];
+                if(id==0||id==3){
+                    const float from=id==0?0.f:std::clamp((float)slider.valueToProportionOfLength(0.0),0.f,1.f);
+                    const float amt=std::clamp((pos-from)/std::max(.05f,1.f-from),0.f,1.f);
+                    if(amt>.001f){
+                        const Graphics::ScopedSaveState s0(g);
+                        const float a0=juce::jmap(from,lo,hi),rr=box.getWidth()*.405f;
+                        juce::Path glow;glow.addCentredArc(center.x,center.y,rr,rr,0,a0,angle,true);
+                        g.drawImage(image,box,juce::RectanglePlacement::stretchToFit);
+                        g.setColour(Colour(0xffff2a1a).withAlpha(.18f+.22f*amt));g.strokePath(glow,juce::PathStrokeType(box.getWidth()*.11f,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));
+                        g.setColour(Colour(0xffff3b22).withAlpha(.55f+.4f*amt));g.strokePath(glow,juce::PathStrokeType(box.getWidth()*.045f,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));
+                        g.setColour(Colour(0xffffd2c4).withAlpha(.5f*amt));g.strokePath(glow,juce::PathStrokeType(box.getWidth()*.012f));
+                        juce::Path disk;disk.addEllipse(box.reduced(box.getWidth()*.22f));
+                        g.reduceClipRegion(disk);
+                        g.drawImageTransformed(image,juce::AffineTransform::translation(-image.getWidth()*.5f,-image.getHeight()*.5f)
+                            .scaled(box.getWidth()/image.getWidth(),box.getHeight()/image.getHeight())
+                            .rotated(angle-2*pi).translated(center.x,center.y));
+                        return;
+                    }
+                }
                 g.drawImage(image,box,juce::RectanglePlacement::stretchToFit);
                 juce::Path disk;
                 disk.addEllipse(box.reduced(box.getWidth()*.22f));
@@ -253,6 +273,37 @@ public:
         g.setColour(Colour(0xff272425));
         const juce::Point<float> axis(std::sin(angle),-std::cos(angle));
         g.drawLine({center+axis*radius*.38f,center+axis*radius*.75f},2.4f);
+    }
+};
+
+// boutons de Headshot : métal sombre en relief, texte gras ; actif = rouge éclairé ; bypass = voyant rouge
+class HeadLook final : public juce::LookAndFeel_V4 {
+public:
+    static void metal(Graphics& g,Rectangle<float> b,bool on,bool hover,bool down){
+        const float r=b.getHeight()*.22f;
+        g.setColour(Colour(0xaa000000));g.fillRoundedRectangle(b.translated(0,2),r);                       // ombre portée
+        juce::ColourGradient body=on?juce::ColourGradient(Colour(0xffe8392e),0,b.getY(),Colour(0xff8e0f0c),0,b.getBottom(),false)
+                                    :juce::ColourGradient(Colour(0xff4a4d52),0,b.getY(),Colour(0xff1b1c1f),0,b.getBottom(),false);
+        if(down)body.multiplyOpacity(.85f);
+        g.setGradientFill(body);g.fillRoundedRectangle(b,r);
+        if(on){g.setColour(Colour(0x55ff3b2a));g.drawRoundedRectangle(b.expanded(1.5f),r+1.5f,3);}           // lueur
+        g.setColour(Colour(on?0x66ffd7cf:0x40ffffff));g.drawLine(b.getX()+r,b.getY()+1.2f,b.getRight()-r,b.getY()+1.2f,1.2f);   // reflet haut
+        g.setColour(Colour(0xff0a0a0b));g.drawRoundedRectangle(b,r,1.2f);                                    // bord
+        if(hover&&!on){g.setColour(Colour(0x14ffffff));g.fillRoundedRectangle(b.reduced(1),r);}
+    }
+    void drawButtonBackground(Graphics& g,juce::Button& b,const Colour&,bool hover,bool down) override {
+        metal(g,b.getLocalBounds().toFloat().reduced(1.5f,2.5f),b.getToggleState(),hover,down);
+    }
+    juce::Font getTextButtonFont(juce::TextButton&,int h) override { return juce::Font(juce::FontOptions(std::max(12.0f,h*.46f),juce::Font::bold)); }
+    void drawToggleButton(Graphics& g,juce::ToggleButton& b,bool hover,bool down) override {
+        const auto r=b.getLocalBounds().toFloat().reduced(1.5f,2.5f);
+        metal(g,r,false,hover,down);
+        const float d=r.getHeight()*.42f;const auto led=Rectangle<float>(d,d).withCentre({r.getX()+r.getHeight()*.55f,r.getCentreY()});
+        g.setColour(b.getToggleState()?Colour(0xffff3020):Colour(0xff3a0d0b));g.fillEllipse(led);
+        if(b.getToggleState()){g.setColour(Colour(0x66ff3020));g.fillEllipse(led.expanded(d*.45f));}
+        g.setColour(Colour(0xff050505));g.drawEllipse(led,1);
+        g.setColour(Colour(0xffeee8e0));g.setFont(juce::Font(juce::FontOptions(12.0f,juce::Font::bold)));
+        g.drawFittedText(b.getButtonText().toUpperCase(),r.withTrimmedLeft(r.getHeight()*.95f).toNearestInt(),juce::Justification::centred,1);
     }
 };
 
@@ -342,7 +393,10 @@ public:
             addAndMakeVisible(bank);
         }
         if constexpr(heads){
+            for(auto* c:std::array<juce::Button*,3>{&bypass,&reset,&license})c->setLookAndFeel(&headLook);
+            reset.setButtonText(juce::String::fromUTF8("DÉFAUT"));license.setButtonText("LICENCE");
             for(size_t i=0;i<modeNames.size();++i){
+                headModes[i].setLookAndFeel(&headLook);
                 headModes[i].setButtonText(modeNames[i]);
                 headModes[i].onClick=[this,i]{p.set(indexOf("mode"),static_cast<float>(i));timerCallback();};
                 addAndMakeVisible(headModes[i]);
@@ -396,6 +450,8 @@ public:
     ~Editor() override {
         stopTimer();p.displayOpen.store(false);p.license.closePanel();
         for(auto& c:controls)c.setLookAndFeel(nullptr);
+        for(auto* c:std::array<juce::Button*,3>{&bypass,&reset,&license})c->setLookAndFeel(nullptr);
+        for(auto& m:headModes)m.setLookAndFeel(nullptr);
     }
     void resized() override {
         if constexpr(product==Type::preamp){
@@ -808,7 +864,17 @@ private:
             label(g,nm,lb,fs,Colour(0xfff6efe6));
             juce::ignoreUnused(def);   // la valeur s'affiche en bulle pendant le réglage (comme la maquette, sans texte sous les boutons)
         }
-        // MODE au-dessus des boutons
+        // MODE : plaque en relief derrière les 4 boutons (masque les boutons imprimés dans le décor)
+        { auto plateBox=headModes[0].getBounds().getUnion(headModes[3].getBounds()).toFloat();
+          plateBox=plateBox.withTop(plateBox.getY()-plateBox.getHeight()*.25f).expanded(plateBox.getWidth()*.09f,plateBox.getHeight()*.045f);
+          g.setColour(Colour(0xcc000000));g.fillRoundedRectangle(plateBox.translated(0,3),7);
+          g.setGradientFill(juce::ColourGradient(Colour(0xff2c2e31),0,plateBox.getY(),Colour(0xff111214),0,plateBox.getBottom(),false));
+          g.fillRoundedRectangle(plateBox,7);
+          g.setColour(Colour(0x30ffffff));g.drawRoundedRectangle(plateBox.reduced(1.5f),6,1);
+          g.setColour(Colour(0xff050506));g.drawRoundedRectangle(plateBox,7,1.6f);
+          for(auto c:{plateBox.getTopLeft().translated(6,6),plateBox.getTopRight().translated(-6,6),plateBox.getBottomLeft().translated(6,-6),plateBox.getBottomRight().translated(-6,-6)}){
+              g.setColour(Colour(0xff6c6f74));g.fillEllipse(Rectangle<float>(5,5).withCentre(c));g.setColour(Colour(0xff1a1a1c));g.drawEllipse(Rectangle<float>(5,5).withCentre(c),.8f);}
+        }
         { const auto& m0=headModes[0].getBounds().toFloat();
           label(g,"MODE",m0.withY(m0.getY()-m0.getHeight()*1.02f).withHeight(m0.getHeight()),std::max(12.0f,m0.getHeight()*.55f),Colour(0xfff6efe6)); }
     }
@@ -881,6 +947,7 @@ private:
     }
     Processor& p;
     Knobs knobs;
+    HeadLook headLook;
     std::array<juce::Image,4> plate{};
     std::array<juce::Image,4> headFrames,bodyFrames,scenery;
     std::array<juce::Slider,parameters.size()> controls{};
