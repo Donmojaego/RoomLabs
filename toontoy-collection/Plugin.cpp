@@ -640,7 +640,7 @@ private:
         }
         if constexpr(heads){
             constexpr float starts[]{.602f,.619f,.603f,.601f};
-            constexpr float origins[]{.784f,.770f,.777f,.777f};
+            constexpr float origins[]{.784f,.770f,.766f,.777f};
             for(size_t i=0;i<headModes.size();++i){
                 auto& button=headModes[i];
                 button.setColour(juce::TextButton::buttonColourId,Colour(0xff26292c));
@@ -648,7 +648,7 @@ private:
                 button.setColour(juce::TextButton::textColourOffId,Colour(0xffe9e4de));
                 button.setColour(juce::TextButton::textColourOnId,Colour(0xffffffff));
                 button.setButtonText(juce::String(modeNames[i]).toUpperCase());
-                button.setBounds(relative(panel,origins[scene],starts[scene]+static_cast<float>(i)*.079f,.115f,.069f).toNearestInt());
+                button.setBounds(relative(panel,origins[scene],starts[scene]+static_cast<float>(i)*.079f,scene==2?.124f:.115f,.069f).toNearestInt());
                 button.setToggleState(static_cast<int>(i)==scene,juce::dontSendNotification);
             }
         }
@@ -864,22 +864,11 @@ private:
             label(g,nm,lb,fs,Colour(0xfff6efe6));
             juce::ignoreUnused(def);   // la valeur s'affiche en bulle pendant le réglage (comme la maquette, sans texte sous les boutons)
         }
-        // MODE : plaque en relief derrière les 4 boutons (masque les boutons imprimés dans le décor)
-        { auto plateBox=headModes[0].getBounds().getUnion(headModes[3].getBounds()).toFloat();
-          plateBox=plateBox.withTop(plateBox.getY()-plateBox.getHeight()*.25f).expanded(plateBox.getWidth()*.09f,plateBox.getHeight()*.045f);
-          g.setColour(Colour(0xcc000000));g.fillRoundedRectangle(plateBox.translated(0,3),7);
-          g.setGradientFill(juce::ColourGradient(Colour(0xff2c2e31),0,plateBox.getY(),Colour(0xff111214),0,plateBox.getBottom(),false));
-          g.fillRoundedRectangle(plateBox,7);
-          g.setColour(Colour(0x30ffffff));g.drawRoundedRectangle(plateBox.reduced(1.5f),6,1);
-          g.setColour(Colour(0xff050506));g.drawRoundedRectangle(plateBox,7,1.6f);
-          for(auto c:{plateBox.getTopLeft().translated(6,6),plateBox.getTopRight().translated(-6,6),plateBox.getBottomLeft().translated(6,-6),plateBox.getBottomRight().translated(-6,-6)}){
-              g.setColour(Colour(0xff6c6f74));g.fillEllipse(Rectangle<float>(5,5).withCentre(c));g.setColour(Colour(0xff1a1a1c));g.drawEllipse(Rectangle<float>(5,5).withCentre(c),.8f);}
-        }
         { const auto& m0=headModes[0].getBounds().toFloat();
           label(g,"MODE",m0.withY(m0.getY()-m0.getHeight()*1.02f).withHeight(m0.getHeight()),std::max(12.0f,m0.getHeight()*.55f),Colour(0xfff6efe6)); }
     }
     static void paintLevel(Graphics& g,Rectangle<float> box,const std::array<std::atomic<float>,2>& meter,const char* name){
-        label(g,name,box.withSizeKeepingCentre(box.getWidth()*1.6f,14).withY(box.getY()-16),12,Colour(0xfff4e3d3));
+        label(g,name,box.withSizeKeepingCentre(box.getWidth()*1.6f,14).withY(box.getY()-19),12,Colour(0xfff4e3d3));
         g.setColour(Colour(0xff110e0d));g.fillRoundedRectangle(box,2);
         auto face=box.reduced(3,3);
         // graduation 0 … -36 à droite des barres, comme la maquette
