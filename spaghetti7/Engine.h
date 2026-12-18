@@ -39,6 +39,10 @@ public:
         for(auto& v:voices)if(v.channel==ch){v.held=false;if(hard)v.active=false;}
         pedals[ch]=false;
     }
+    void resetControllers(int ch){pedals[ch]=false;bends[ch]=0.f;}
+    void releaseAll(bool immediate){
+        for(int channel=1;channel<=16;++channel){allOff(channel,immediate);resetControllers(channel);}
+    }
     void bend(int ch,float v){bends[ch]=v;}
     void sustain(int ch,bool on){pedals[ch]=on;}
     void pressure(int,float) {}

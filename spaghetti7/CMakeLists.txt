@@ -17,7 +17,9 @@ juce_add_plugin(Spaghetti7
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE SpgS BUNDLE_ID com.roomlabsaudio.spaghetti7
   PRODUCT_NAME Spaghetti7 PLUGIN_NAME "Spaghetti7" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE
   AU_MAIN_TYPE kAudioUnitType_MusicDevice FORMATS ${formats})
-juce_add_binary_data(Spaghetti7Art SOURCES art/recipe0.jpg art/recipe1.jpg art/recipe2.jpg art/recipe3.jpg art/recipe4.jpg art/recipe5.jpg art/recipe6.jpg art/recipe7.jpg art/Presets.json ../common/brand/rl_eprouvette_mask.png)
+juce_add_binary_data(Spaghetti7Art SOURCES art/recipe0.jpg art/recipe1.jpg art/recipe2.jpg art/recipe3.jpg art/recipe4.jpg art/recipe5.jpg art/recipe6.jpg art/recipe7.jpg art/Presets.json ../common/brand/rl_eprouvette_mask.png
+  art/Cadre.png art/Cadre_Chrome.png art/Bandeau.png art/Ecran.png art/Fourchette.png art/Cuillere.png art/Potard.png
+  art/A_Module.png art/B_Module.png art/C_Module.png art/D_Module.png art/E_Module.png art/F_Module.png art/G_Module.png art/H_Module.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(Spaghetti7 "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
 target_sources(Spaghetti7 PRIVATE Plugin.cpp)

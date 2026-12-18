@@ -84,9 +84,9 @@ public:
         m->setValueNotifyingHost(m->convertTo0to1(bank()[i].patch.macro));
         p->setValueNotifyingHost(p->convertTo0to1(float(i)));
     }
-    void prepareToPlay(double rate,int)override{sampleRate=float(rate);engine.prepare(sampleRate);}
-    void releaseResources()override{}
-    void reset()override{engine.reset();}
+    void prepareToPlay(double rate,int)override{sampleRate=float(rate);engine.prepare(sampleRate);wasPlaying=false;clock=0;}
+    void releaseResources()override{reset();}
+    void reset()override{engine.reset();wasPlaying=false;clock=0;}
     void processBlock(juce::AudioBuffer<float>& out,juce::MidiBuffer& midi)override{
         juce::ScopedNoDenormals noDenormals;
         out.clear();
@@ -94,9 +94,13 @@ public:
         auto patch=bank()[getCurrentProgram()].patch;
         patch.macro=macro->load();
         double tempo=120;
+        if(stopVoices.exchange(false,std::memory_order_relaxed))engine.releaseAll(true);
         if(auto* host=getPlayHead())if(const auto pos=host->getPosition()){
             tempo=juce::jlimit(36.,300.,pos->getBpm().orFallback(120.));
-            if(pos->getIsPlaying())clock=pos->getPpqPosition().orFallback(clock);
+            const bool playing=pos->getIsPlaying();
+            if(wasPlaying&&!playing)engine.releaseAll(false);
+            if(playing)clock=pos->getPpqPosition().orFallback(clock);
+            wasPlaying=playing;
         }
         if(clock<0)clock=0;
         const auto edges=connections.load();
@@ -113,6 +117,7 @@ public:
                 else if(m.isNoteOff())engine.noteOff(m.getNoteNumber(),ch);
                 else if(m.isSustainPedalOn()||m.isSustainPedalOff())engine.sustain(ch,m.isSustainPedalOn());
                 else if(m.isAllNotesOff()||m.isAllSoundOff())engine.allOff(ch,m.isAllSoundOff());
+                else if(m.isController()&&m.getControllerNumber()==121)engine.resetControllers(ch);
                 else if(m.isPitchWheel())engine.bend(ch,(m.getPitchWheelValue()-8192)/8192.f);
             }
             const auto audio=engine.tick();
@@ -140,6 +145,7 @@ public:
     juce::AudioProcessorValueTreeState state;
     std::atomic<unsigned long long> connections{defaultRoute};
     std::atomic<float> meter{};
+    std::atomic<bool> stopVoices{false};
 private:
     std::atomic<float>* program=state.getRawParameterValue("program");
     std::atomic<float>* macro=state.getRawParameterValue("macro");
@@ -147,49 +153,86 @@ private:
     spaghetti::Engine engine;
     rl::License license;
     double clock=0;
+    bool wasPlaying=false;
     float sampleRate=48000;
+};
+
+class SpaghettiLook final : public juce::LookAndFeel_V4 {
+public:
+    juce::Image knob=studio::image("Potard.png");
+    void drawRotarySlider(Graphics& g,int x,int y,int w,int h,float pos,float lo,float hi,juce::Slider& slider) override {
+        if(!knob.isValid()){juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,lo,hi,slider);return;}
+        const auto bounds=Rectangle<float>(float(x),float(y),float(w),float(h));
+        const auto centre=bounds.getCentre();
+        const float side=std::min(bounds.getWidth(),bounds.getHeight());
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
+        g.drawImageTransformed(knob,juce::AffineTransform::translation(-knob.getWidth()*.5f,-knob.getHeight()*.5f)
+                               .scaled(side/knob.getWidth(),side/knob.getHeight())
+                               .rotated(juce::jmap(pos,lo,hi)-juce::MathConstants<float>::twoPi)
+                               .translated(centre.x,centre.y));
+    }
 };
 
 class Editor final:public LabEditor,private juce::Timer {
 public:
     explicit Editor(Processor& processor):LabEditor(processor,2),p(processor){
         design(1200,600);
+        setOpaque(true);
+        setResizeLimits(640,320,1920,960);
+        frame=studio::image("Cadre.png"); chrome=studio::image("Cadre_Chrome.png");
+        header=studio::image("Bandeau.png"); screen=studio::image("Ecran.png");
+        fork=studio::image("Fourchette.png"); spoon=studio::image("Cuillere.png");
         for(int i=0;i<8;++i)family.addItem(familyNames[i],i+1);
         for(int i=0;i<160;++i)presets.addItem(p.getProgramName(i),i+1);
         family.onChange=[this]{p.setCurrentProgram(family.getSelectedItemIndex()*20);};
         presets.onChange=[this]{p.setCurrentProgram(presets.getSelectedItemIndex());};
         repair.onClick=[this]{previous=p.connections.exchange(defaultRoute|p.connections.load());};
         undo.onClick=[this]{previous=p.connections.exchange(previous);};
+        stop.onClick=[this]{p.stopVoices.store(true,std::memory_order_relaxed);};
+        stop.setTooltip(u("Couper les notes en cours"));
         help.onClick=[this]{showHelp=!showHelp;repaint();};
-        for(auto* c:std::array<juce::Component*,7>{&family,&presets,&repair,&undo,&help,&macro,&level})
+        for(auto* c:std::array<juce::Component*,8>{&family,&presets,&repair,&undo,&help,&macro,&level,&stop})
             addAndMakeVisible(c);
         for(auto* dial:{&macro,&level}){
             dial->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
             dial->setTextBoxStyle(juce::Slider::TextBoxBelow,false,70,19);
+            dial->setLookAndFeel(&look);
+            dial->setColour(juce::Slider::textBoxOutlineColourId,Colour(0xff664829));
+            dial->setColour(juce::Slider::textBoxTextColourId,Colour(0xffffe2ab));
         }
+        for(auto* button:{&help,&repair,&undo,&stop})
+            button->setColour(juce::TextButton::buttonColourId,Colour(0xff3f2919));
+        for(auto* menu:{&family,&presets})
+            menu->setColour(juce::ComboBox::backgroundColourId,Colour(0xff302014));
         macroBinding=std::make_unique<Attachment>(p.state,"macro",macro);
         levelBinding=std::make_unique<Attachment>(p.state,"level",level);
         startSize();
         timerCallback();
-        startTimerHz(30);
+        updateTimer();
     }
+    ~Editor()override{stopTimer();macro.setLookAndFeel(nullptr);level.setLookAndFeel(nullptr);}
     void resized()override{
         place(help,351,15,32,30);place(presets,389,15,297,30);place(family,699,15,178,30);
         place(repair,421,535,102,31);place(undo,538,535,102,31);
-        place(macro,540,332,125,82);place(level,818,332,125,82);
+        place(stop,655,535,108,31);
+        place(macro,540,342,125,74);place(level,815,342,125,74);
     }
     void paint(Graphics& g)override{
         g.fillAll(Colour(0xff17120e));
-        if(backdrop.isValid())g.drawImage(backdrop,getLocalBounds().toFloat(),juce::RectanglePlacement::stretchToFit);
-        g.setColour(Colour(0xe822170e));
-        g.fillRect(at(0,0,1200,60));
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
+        if(backdrop.isValid())g.drawImage(backdrop,at(12,61,1176,466),juce::RectanglePlacement::fillDestination);
+        g.setColour(Colour(0x65140e09));g.fillRect(at(12,61,1176,466));
+        drawArt(g,header,at(14,9,1172,44));
+        drawArt(g,lastFamily==1||lastFamily==6?chrome:frame,at(3,3,1194,594));
         write(g,"SPAGHETTI 7",at(42,11,280,39),font(28),gold);
         const auto route=p.connections.load();
         const int recipe=p.getCurrentProgram()/20;
         const char* const modules[]{"OSC A","OSC B","FILTER","ENVELOPE","AL DENTE","OUTPUT"};
         for(int i=0;i<6;++i){
             const int x=202+(i%3)*275,y=146+(i/3)*153;
-            card(g,at(x,y,254,123),Colour(0xd41b130d),gold,10);
+            drawArt(g,plate,at(x,y,254,123));
+            const auto glass=at(x+10,y+9,234,105);
+            g.setColour(Colour(0xe618110d));g.fillRoundedRectangle(glass,font(5));
             write(g,modules[i],at(x+8,y+7,238,28),font(17),gold);
             if(i==2){
                 for(int cell=0;cell<16;++cell){
@@ -209,6 +252,8 @@ public:
                 g.setColour(gold);g.strokePath(trace,juce::PathStrokeType(font(2)));
             }
         }
+        write(g,"MACRO",at(541,324,123,20),font(13),gold);
+        write(g,"VOLUME",at(816,324,123,20),font(13),gold);
         drawUtensil(g,0);drawUtensil(g,1);
         for(int s=0;s<6;++s)for(int d=0;d<6;++d)if(route&(1ull<<(s*6+d)))
             drawCable(g,portPoint(s),portPoint(d+6),s>=3?Colour(0xffe69150):gold,smoothed);
@@ -227,7 +272,7 @@ public:
             }
         }
         const juce::String status=route==0?"No input • No output":((route&7u)==0?u("Liaison automatique • OSC vers filtre"):smoothed<.002f?"En attente de MIDI":"Trajet audio actif");
-        card(g,at(348,485,504,39),Colour(0xde21160e),gold,8);
+        drawArt(g,screen,at(348,485,504,39));
         write(g,status,at(350,485,500,39),font(15),gold);
         if(showHelp){
             card(g,at(275,67,650,65),Colour(0xfa21160e),gold,9);
@@ -261,6 +306,12 @@ public:
         drag=-1;repaint();
     }
 private:
+    void visibilityChanged()override{updateTimer();}
+    void parentHierarchyChanged()override{updateTimer();}
+    void updateTimer(){if(isShowing())startTimerHz(24);else stopTimer();}
+    static void drawArt(Graphics& g,const juce::Image& image,Rectangle<float> area){
+        if(image.isValid())g.drawImage(image,area,juce::RectanglePlacement::stretchToFit);
+    }
     bool acceptable(int a,int b)const{
         return a>=0&&b>=0&&(a<6)!=(b<6)&&spaghetti::compatible(std::min(a,b),std::max(a,b)-6);
     }
@@ -275,11 +326,8 @@ private:
     }
     void drawUtensil(Graphics& g,int side){
         const int x=side==0?90:1110;
-        g.setGradientFill(juce::ColourGradient(Colour(0xff37281b),at(x-26,92,0,0).getPosition(),
-                            gold,at(x+22,92,0,0).getPosition(),false));
-        g.fillRoundedRectangle(at(x-24,146,48,337),font(17));
-        if(side==1)g.fillEllipse(at(x-41,74,82,121));
-        else for(int i=0;i<4;++i)g.fillRoundedRectangle(at(x-34+i*18,78,13,116),font(5));
+        const auto& image=side==0?fork:spoon;
+        if(image.isValid())g.drawImage(image,at(x-52,71,104,436),juce::RectanglePlacement::centred);
     }
     void drawCable(Graphics& g,juce::Point<float> a,juce::Point<float> b,Colour colour,float intensity){
         juce::Path path;path.startNewSubPath(a);
@@ -297,6 +345,7 @@ private:
         const int patch=p.getCurrentProgram(),recipe=patch/20;
         if(lastFamily!=recipe){
             backdrop=studio::image("recipe"+std::to_string(recipe)+".jpg");
+            plate=studio::image(std::string(1,static_cast<char>('A'+recipe))+"_Module.png");
             lastFamily=recipe;family.setSelectedItemIndex(recipe,juce::dontSendNotification);
         }
         presets.setSelectedItemIndex(patch,juce::dontSendNotification);
@@ -307,11 +356,12 @@ private:
     }
     using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
     Processor& p;
+    SpaghettiLook look;
     juce::ComboBox family,presets;
-    juce::TextButton help{"i"},repair{u("Réparer")},undo{"Annuler"};
+    juce::TextButton help{"i"},repair{u("Réparer")},undo{"Annuler"},stop{"Stop MIDI"};
     juce::Slider macro,level;
     std::unique_ptr<Attachment> macroBinding,levelBinding;
-    juce::Image backdrop;
+    juce::Image backdrop,frame,chrome,header,screen,fork,spoon,plate;
     juce::Point<float> pointer;
     unsigned long long previous=defaultRoute;
     int drag=-1,hover=-1,hoverFrames=0,lastFamily=-1;

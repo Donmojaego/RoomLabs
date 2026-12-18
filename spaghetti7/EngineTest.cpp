@@ -28,5 +28,26 @@ int main(int argc,char** argv){
             if(std::abs(end[0])>1.e-5||std::abs(end[1])>1.e-5)return 3;
             report<<"- "<<rate<<" Hz, family "<<family<<", peak "<<peak<<"\n";
         }
+        engine.reset();
+        engine.configure({},120.f,0.f,true,true,.75f,2);
+        engine.noteOn(48,1,.85f);
+        engine.sustain(1,true);
+        engine.noteOff(48,1);
+        auto peakOver=[&](int samples){
+            float peak=0.f;
+            while(samples-->0){const auto pair=engine.tick();peak=std::max({peak,std::abs(pair[0]),std::abs(pair[1])});}
+            return peak;
+        };
+        if(peakOver(int(rate/2))<.01f)return 4;
+        engine.resetControllers(1);
+        peakOver(int(rate*2));
+        if(peakOver(int(rate/4))>.0005f)return 5;
+        engine.noteOn(48,1,.85f);
+        engine.noteOn(64,2,.75f);
+        if(peakOver(int(rate/4))<.01f)return 6;
+        engine.releaseAll(true);
+        peakOver(int(rate*2));
+        if(peakOver(int(rate/4))>.0005f)return 7;
+        report<<"- "<<rate<<" Hz, sustain reset and all-channel MIDI stop passed\n";
     }
 }
