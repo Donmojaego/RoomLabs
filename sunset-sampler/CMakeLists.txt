@@ -24,6 +24,10 @@ juce_add_plugin(SunsetSampler
   IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE AU_MAIN_TYPE kAudioUnitType_MusicDevice
   FORMATS ${formats})
 juce_add_binary_data(SunsetArt SOURCES art/panel_a.png art/panel_b.png art/panel_c.png
+  art/knob_a_base.png art/knob_a_needle.png art/knob_b_base.png art/knob_b_needle.png art/knob_c_base.png art/knob_c_needle.png
+  art/pad_a_rest.png art/pad_a_selected.png art/pad_a_triggered.png
+  art/pad_b_rest.png art/pad_b_selected.png art/pad_b_triggered.png
+  art/pad_c_rest.png art/pad_c_selected.png art/pad_c_triggered.png
   ../common/brand/rl_eprouvette_mask.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(SunsetSampler "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")

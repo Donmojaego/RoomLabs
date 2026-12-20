@@ -18,8 +18,15 @@ juce_add_plugin(Spaghetti7
   PRODUCT_NAME Spaghetti7 PLUGIN_NAME "Spaghetti7" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE
   AU_MAIN_TYPE kAudioUnitType_MusicDevice FORMATS ${formats})
 juce_add_binary_data(Spaghetti7Art SOURCES art/recipe0.jpg art/recipe1.jpg art/recipe2.jpg art/recipe3.jpg art/recipe4.jpg art/recipe5.jpg art/recipe6.jpg art/recipe7.jpg art/Presets.json ../common/brand/rl_eprouvette_mask.png
-  art/Cadre.png art/Cadre_Chrome.png art/Bandeau.png art/Ecran.png art/Fourchette.png art/Cuillere.png art/Potard.png
-  art/A_Module.png art/B_Module.png art/C_Module.png art/D_Module.png art/E_Module.png art/F_Module.png art/G_Module.png art/H_Module.png)
+  art/Cadre.png art/Cadre_Chrome.png art/Bandeau.png art/Armature.png art/Ecran.png art/Fiche.png art/Fourchette.png art/Cuillere.png art/Potard.png
+  art/A_Module.png art/B_Module.png art/C_Module.png art/D_Module.png art/E_Module.png art/F_Module.png art/G_Module.png art/H_Module.png
+  art/A_Potard_Base.png art/B_Potard_Base.png art/C_Potard_Base.png art/D_Potard_Base.png art/E_Potard_Base.png art/F_Potard_Base.png art/G_Potard_Base.png art/H_Potard_Base.png
+  art/A_Potard_Needle.png art/B_Potard_Needle.png art/C_Potard_Needle.png art/D_Potard_Needle.png art/E_Potard_Needle.png art/F_Potard_Needle.png art/G_Potard_Needle.png art/H_Potard_Needle.png
+  art/A_Macro_Base.png art/B_Macro_Base.png art/C_Macro_Base.png art/D_Macro_Base.png art/E_Macro_Base.png art/F_Macro_Base.png art/G_Macro_Base.png art/H_Macro_Base.png
+  art/A_Macro_Needle.png art/B_Macro_Needle.png art/C_Macro_Needle.png art/D_Macro_Needle.png art/E_Macro_Needle.png art/F_Macro_Needle.png art/G_Macro_Needle.png art/H_Macro_Needle.png
+  art/A_Jack.png art/B_Jack.png art/C_Jack.png art/D_Jack.png art/E_Jack.png art/F_Jack.png art/G_Jack.png art/H_Jack.png
+  art/A_LED.png art/B_LED.png art/C_LED.png art/D_LED.png art/E_LED.png art/F_LED.png art/G_LED.png art/H_LED.png
+  art/Info_0.png art/Info_1.png art/Undo_0.png art/Undo_1.png art/Check_0.png art/Check_1.png art/Stop_0.png art/Stop_1.png art/Prev_0.png art/Prev_1.png art/Next_0.png art/Next_1.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(Spaghetti7 "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
 target_sources(Spaghetti7 PRIVATE Plugin.cpp)

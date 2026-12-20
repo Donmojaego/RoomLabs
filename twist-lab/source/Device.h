@@ -24,27 +24,38 @@ constexpr std::array parameters {
     Parameter{"maskStutter","Pas stutter",0,65535,1,4369,"",nullptr,false},
     Parameter{"maskReverse","Pas reverse",0,65535,1,8738,"",nullptr,false},
     Parameter{"maskGate","Pas gate",0,65535,1,21845,"",nullptr,false},
-    Parameter{"maskActive","Pas actifs",0,65535,1,65535,"",nullptr,false}
+    Parameter{"maskActive","Pas actifs",0,65535,1,65535,"",nullptr,false},
+    Parameter{"duck","Duck tempo",0,100,1,0,"%"},Parameter{"tremolo","Tremolo",0,100,1,0,"%"},
+    Parameter{"time1","Temps 1–4",0,65535,1,0,"",nullptr,false},Parameter{"time2","Temps 5–8",0,65535,1,0,"",nullptr,false},
+    Parameter{"time3","Temps 9–12",0,65535,1,0,"",nullptr,false},Parameter{"time4","Temps 13–16",0,65535,1,0,"",nullptr,false},
+    Parameter{"amp1","Gain 1–4",0,65535,1,0,"",nullptr,false},Parameter{"amp2","Gain 5–8",0,65535,1,0,"",nullptr,false},
+    Parameter{"amp3","Gain 9–12",0,65535,1,0,"",nullptr,false},Parameter{"amp4","Gain 13–16",0,65535,1,0,"",nullptr,false}
 };
+template<class P> float curvePoint(const P& p,int offset,int step){
+    return ((static_cast<unsigned>(p[offset+step/4])>>((step%4)*4))&15u)/15.f;
+}
 constexpr std::array<std::array<unsigned,4>,6> masks {{
     {{0x4111,0x0018,0x5555,0xffff}},{{0xa095,0x2082,0xffff,0xffff}},{{0x0100,0xeeee,0x4104,0xffff}},
     {{0x0101,0x0800,0xffff,0xffff}},{{0x5555,0xaaaa,0xdddd,0xffff}},{{0xf0f0,0xff00,0x8080,0xffff}}
 }};
 constexpr std::array presets {
-    Preset<15>{"Wind-Up",{45,67,48,1,55,3,128,1,50,16,1,4369,8738,21845,65535}},
-    Preset<15>{"Vortex 1/8",{69,58,65,2,63,2,128,1,55,16,1,4369,8738,21845,65535}},
-    Preset<15>{"Reverse Gust",{55,100,76,3,72,3,116,1,50,16,1,4369,8738,21845,65535}},
-    Preset<15>{"Cyclone Gate",{24,25,26,4,68,3,128,1,58,16,1,4369,8738,21845,65535}},
-    Preset<15>{"Double Vortex",{70,83,60,5,65,7,128,1,50,12,1,4369,8738,21845,65535}},
-    Preset<15>{"Storm Fill",{80,90,51,6,75,4,140,1,50,8,1,4369,8738,21845,65535}}
+    Preset<25>{"Wind-Up",{45,67,48,1,55,3,128,1,50,16,1,4369,8738,21845,65535}},
+    Preset<25>{"Vortex 1/8",{69,58,65,2,63,2,128,1,55,16,1,4369,8738,21845,65535}},
+    Preset<25>{"Reverse Gust",{55,100,76,3,72,3,116,1,50,16,1,4369,8738,21845,65535}},
+    Preset<25>{"Cyclone Gate",{24,25,26,4,68,3,128,1,58,16,1,4369,8738,21845,65535}},
+    Preset<25>{"Double Vortex",{70,83,60,5,65,7,128,1,50,12,1,4369,8738,21845,65535}},
+    Preset<25>{"Storm Fill",{80,90,51,6,75,4,140,1,50,8,1,4369,8738,21845,65535}},
+    Preset<25>{"Offbeat Pump",{0,0,85,0,100,3,128,1,50,16,1,0,0,0,65535,78,0,0,0,0,0,0,0,0,0}},
+    Preset<25>{"Tremolo Steps",{14,0,100,0,78,2,114,1,54,16,1,4369,0,0,65535,0,68,0,0,0,0,0x6210,0x3100,0x6210,0x3100}},
+    Preset<25>{"Time Shards",{65,35,60,0,78,3,132,1,50,16,1,0x8888,0x4020,0x1010,65535,18,0,0x0420,0x0601,0x0013,0x0840,0x1030,0,0x3100,0x0010}}
 };
 constexpr std::array skinNames {"Storm Chaser","Gravure","Vortex"};
-constexpr std::array skinRatio {.745f,.728f,.743f};
+constexpr std::array skinRatio {1.7097f,1.7097f,1.7097f};
 constexpr std::array<unsigned,3> accent{0xffffba52,0xffed9956,0xff6ee4ff};
 constexpr std::array<std::array<Slot,5>,3> slots {{
-    {{{0,.147f,.888f,.046f},{1,.323f,.888f,.046f},{2,.496f,.888f,.046f},{3,.667f,.888f,.046f},{4,.852f,.888f,.057f}}},
-    {{{0,.113f,.617f,.047f},{1,.280f,.617f,.047f},{2,.716f,.617f,.047f},{3,.499f,.616f,.094f},{4,.883f,.617f,.047f}}},
-    {{{0,.170f,.835f,.025f},{1,.338f,.835f,.025f},{2,.501f,.835f,.025f},{3,.670f,.835f,.025f},{4,.840f,.835f,.025f}}}
+    {{{0,.0698f,.7645f,.0264f},{1,.1679f,.7645f,.0264f},{2,.2660f,.7645f,.0264f},{3,.3642f,.7645f,.0264f},{4,.4623f,.7645f,.0264f}}},
+    {{{0,.0698f,.7645f,.0264f},{1,.1679f,.7645f,.0264f},{2,.2660f,.7645f,.0264f},{3,.3642f,.7645f,.0264f},{4,.4623f,.7645f,.0264f}}},
+    {{{0,.0698f,.7645f,.0264f},{1,.1679f,.7645f,.0264f},{2,.2660f,.7645f,.0264f},{3,.3642f,.7645f,.0264f},{4,.4623f,.7645f,.0264f}}}
 }};
 
 template<class P> std::array<unsigned,4> pattern(const P& p) {
@@ -109,19 +120,27 @@ public:
                 auto& current=loops[ch][slot];
                 if(sizes[slot]<current.size()) current[sizes[slot]]=dry;
                 float wet=dry;
-                if((reverse||repeats)&&sizes[old]>1) {
+                const int next=(index+1)%length;
+                const float timeOffset=std::lerp(curvePoint(p,17,index),curvePoint(p,17,next),progress);
+                if((reverse||repeats||timeOffset>0)&&sizes[old]>1) {
                     const auto sample=[&](float t) {
                         const float pos=std::clamp(t,0.0f,1.0f)*static_cast<float>(sizes[old]-1);
                         const auto a=static_cast<size_t>(pos), b=std::min(a+1,sizes[old]-1);
                         return std::lerp(recent[a],recent[b],pos-static_cast<float>(a));
                     };
-                    wet=reverse?std::lerp(repeats?sample(forward):dry,sample(1-forward),p[1]*.01f):sample(forward);
+                    const float position=std::clamp(forward-timeOffset,0.f,1.f);
+                    wet=reverse?std::lerp(repeats||timeOffset>0?sample(position):dry,sample(1-position),p[1]*.01f):sample(position);
                     if(repeats) {
                         const float t=std::clamp(std::min(forward,1-forward)/.075f,0.0f,1.0f);
                         wet=std::lerp(dry,wet,t);
                     }
                 }
-                wet=std::lerp(transition[ch],wet*gateEnv,switchBlend);
+                const double beat=phase*divisor;
+                const float quarter=static_cast<float>(beat-std::floor(beat));
+                const float duck=1.f-p[15]*.01f*std::exp(-quarter*7.f);
+                const float tremolo=1.f-p[16]*.005f*(1.f-std::cos(progress*2*pi));
+                const float gainCurve=1.f-std::lerp(curvePoint(p,21,index),curvePoint(p,21,next),progress);
+                wet=std::lerp(transition[ch],wet*gateEnv*duck*tremolo*gainCurve,switchBlend);
                 prev[ch]=wet;
                 audio[ch][i]=std::lerp(dry,wet,wetMix);
                 if(ch==0) meter.left=std::max(meter.left,std::abs(audio[ch][i]));

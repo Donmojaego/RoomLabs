@@ -7,7 +7,7 @@
 
 namespace {
 constexpr std::array names{"Beach Keys","Golden Hour Piano","Sunset Plucks","Twilight Pads","Cassette Coast","Import"};
-constexpr std::array skins{"Tape Beach","Night Pads","Sun Deck"};
+constexpr std::array skins{"SAMPLER • Tape Beach","SAMPLER • Night Pads","SAMPLER • Sun Deck"};
 struct Param{const char* id;const char* name;float min,max,step,value;};
 constexpr std::array params{
  Param{"bank","Banque",0,5,1,0},Param{"start","Début",0,.995f,.001f,0},Param{"end","Fin",.005f,1,.001f,1},
@@ -39,20 +39,28 @@ public:
   const auto out=b.getMainOutputChannelSet();return out==juce::AudioChannelSet::mono()||out==juce::AudioChannelSet::stereo();
  }
  void prepareToPlay(double sr,int)override{engine.prepare(sr);rate=sr;previewCount=0;}
- void releaseResources()override{}void reset()override{engine.stopAll(true);previewCount=0;}
+ void releaseResources()override{}void reset()override{engine.stopAll(true);previewCount=0;playhead.store(-1.f,std::memory_order_relaxed);}
  void processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& midi)override{
   juce::ScopedNoDenormals no;
   buffer.clear();if(buffer.getNumChannels()<1||!license.allowed())return;
   const auto p=controls();const auto* source=sample();
   const int demo=preview.exchange(-2);
   if(demo==-3){engine.stop(60,0);previewCount=0;}
-  if(demo>=-1){engine.start(*source,60,0,.8f,p,demo);previewCount=static_cast<int>(rate*.8);}
+  const unsigned backwards=reversePads.load(std::memory_order_relaxed), effects=stampPads.load(std::memory_order_relaxed);
+  const auto trigger=[&](int note,int channel,float velocity,int slice){
+   const auto bit=slice>=0?1u<<slice:0u;
+   engine.start(*source,note,channel,velocity,p,slice,(backwards&bit)!=0,(effects&bit)!=0);
+  };
+  if(demo>=-1){trigger(60,0,.8f,demo);previewCount=demo<0?static_cast<int>(rate*.8):0;}
   auto it=midi.begin();const auto end=midi.end();
   for(int i=0;i<buffer.getNumSamples();++i){
    while(it!=end&&(*it).samplePosition<=i){
     const auto data=*it;++it;if(data.numBytes>3)continue;
     const auto m=data.getMessage();
-    if(m.isNoteOn()) engine.start(*source,m.getNoteNumber(),m.getChannel(),m.getFloatVelocity(),p);
+    if(m.isNoteOn()){
+     const int key=m.getNoteNumber();
+     trigger(key,m.getChannel(),m.getFloatVelocity(),bank()==5&&key>=36&&key<52?key-36:-1);
+    }
     else if(m.isNoteOff()) engine.stop(m.getNoteNumber(),m.getChannel());
     else if(m.isAllNotesOff()||m.isAllSoundOff())engine.stopAll(m.isAllSoundOff());
    }
@@ -61,6 +69,7 @@ public:
    if(buffer.getNumChannels()==1)buffer.setSample(0,i,(x[0]+x[1])*.5f);
    else{buffer.setSample(0,i,x[0]);buffer.setSample(1,i,x[1]);}
   }
+  playhead.store(engine.playhead(),std::memory_order_relaxed);
  }
  sunset::Controls controls()const{
   return {values[1]->load(),values[2]->load(),values[3]->load(),values[5]->load(),values[6]->load(),
@@ -86,11 +95,15 @@ public:
   auto s=std::make_unique<sunset::Sample>();s->rate=static_cast<float>(reader->sampleRate);
   s->l.assign(data.getReadPointer(0),data.getReadPointer(0)+count);
   const auto* right=data.getReadPointer(reader->numChannels>1?1:0);s->r.assign(right,right+count);
+  sunset::findTransients(*s);
   if(!publish(std::move(s),file.getFileNameWithoutExtension()))return false;
+  reversePads.store(0);stampPads.store(0);
   set(0,5);return true;
  }
  void getStateInformation(juce::MemoryBlock& block)override{
   auto tree=state.copyState();tree.setProperty("skin",skin.load(),nullptr);tree.setProperty("fav",favorites.load(),nullptr);
+  tree.setProperty("reversePads",static_cast<int>(reversePads.load()),nullptr);
+  tree.setProperty("stampPads",static_cast<int>(stampPads.load()),nullptr);
   const std::lock_guard lock(mutex);
   if(const auto* s=imported.load()){
    juce::MemoryOutputStream stream;
@@ -105,6 +118,8 @@ public:
   auto xml=getXmlFromBinary(bytes,size);if(!xml||!xml->hasTagName(state.state.getType()))return;
   auto tree=juce::ValueTree::fromXml(*xml);skin.store(juce::jlimit(0,2,static_cast<int>(tree.getProperty("skin",0))));
   favorites.store(static_cast<int>(tree.getProperty("fav",0))&63);
+  reversePads.store(static_cast<unsigned>(static_cast<int>(tree.getProperty("reversePads",0)))&65535u);
+  stampPads.store(static_cast<unsigned>(static_cast<int>(tree.getProperty("stampPads",0)))&65535u);
   const auto encoded=tree.getProperty("sample").toString();
   if(encoded.isEmpty()){
    const std::lock_guard lock(mutex);imported.store(nullptr,std::memory_order_release);importName.clear();
@@ -116,6 +131,7 @@ public:
      auto s=std::make_unique<sunset::Sample>();s->rate=sr;s->l.resize(n);s->r.resize(n);
      const auto sanitise=[](float v){return std::isfinite(v)?std::clamp(v,-4.0f,4.0f):0.0f;};
      for(int i=0;i<n;++i){s->l[i]=sanitise(stream.readFloat());s->r[i]=sanitise(stream.readFloat());}
+     sunset::findTransients(*s);
      publish(std::move(s),tree.getProperty("sampleName").toString());
     }
    }
@@ -125,6 +141,8 @@ public:
  juce::String name()const{const std::lock_guard lock(mutex);return importName;}
  juce::AudioProcessorValueTreeState state;rl::License license;
  std::atomic<int> skin{0},favorites{0},preview{-2};
+ std::atomic<unsigned> reversePads{0},stampPads{0};
+ std::atomic<float> playhead{-1.f};
 private:
  bool publish(std::unique_ptr<sunset::Sample> s,juce::String name){
   const std::lock_guard lock(mutex);
@@ -142,24 +160,30 @@ private:
 };
 
 using juce::Colour;using juce::Rectangle;
-struct Scene{std::array<juce::Point<float>,4> knobs;Rectangle<float> wave,loop,pads;};
-const std::array scenes{
- Scene{{{{.170f,.754f},{.379f,.754f},{.600f,.754f},{0,0}}},{.057f,.435f,.887f,.190f},{.768f,.711f,.107f,.065f},{}},
- Scene{{{{.451f,.640f},{.603f,.640f},{.750f,.640f},{0,0}}},{.046f,.199f,.907f,.276f},{.857f,.604f,.105f,.068f},{.043f,.526f,.308f,.326f}},
- Scene{{{{.109f,.750f},{.228f,.750f},{.354f,.750f},{.725f,.777f}}},{.050f,.430f,.900f,.181f},{.441f,.708f,.095f,.074f},{}}
-};
+constexpr float W_UI=780.f,H_UI=690.f;
+const Rectangle<float> waveSlot{28.f/W_UI,202.f/H_UI,724.f/W_UI,132.f/H_UI};
 class PanelLook final:public juce::LookAndFeel_V4{
 public:
  Colour accent{0xffffb95b};
- void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,float lo,float hi,juce::Slider&)override{
-  const auto center=juce::Point<float>(x+w*.5f,y+h*.5f);
-  const float radius=std::min(w,h)*.43f;
-  juce::Path arc;
-  arc.addCentredArc(center.x,center.y,radius,radius,0,lo,juce::jmap(pos,lo,hi),true);
-  g.setColour(accent);g.strokePath(arc,juce::PathStrokeType(2));
-  const float angle=juce::jmap(pos,lo,hi);
-  const juce::Point<float> axis(std::sin(angle),-std::cos(angle));
-  g.drawLine({center+axis*radius*.68f,center+axis*radius},2.1f);
+ juce::Image knobBase,knobNeedle,padRest,padSelected,padTriggered;
+ int triggeredPad=-1;
+ void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,float lo,float hi,juce::Slider& slider)override{
+  g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+  const auto bounds=Rectangle<float>(float(x),float(y),float(w),float(h));
+  const auto center=bounds.getCentre();
+  const float side=std::min(bounds.getWidth(),bounds.getHeight());
+  if(knobBase.isValid()&&knobNeedle.isValid()){
+   const auto r=Rectangle<float>(side,side).withCentre(center);
+   g.drawImage(knobBase,r,juce::RectanglePlacement::stretchToFit);
+   const float angle=juce::jmap(pos,lo,hi)-juce::MathConstants<float>::twoPi;
+   g.drawImageTransformed(knobNeedle,juce::AffineTransform::translation(-knobNeedle.getWidth()*.5f,-knobNeedle.getHeight()*.5f)
+                          .scaled(side/knobNeedle.getWidth(),side/knobNeedle.getHeight())
+                          .rotated(angle).translated(center.x,center.y));
+   return;
+  }
+  const float radius=side*.43f;
+  const Rectangle<float> cap(radius*1.65f,radius*1.65f);
+  g.setColour(accent);g.fillEllipse(cap.withCentre(center));
  }
  void drawLinearSlider(juce::Graphics& g,int x,int y,int w,int h,float pos,float,float,juce::Slider::SliderStyle,juce::Slider&)override{
   g.setColour(Colour(0xff17110c));g.fillRoundedRectangle(x+w*.5f-4,float(y),8,float(h),4);
@@ -169,12 +193,20 @@ public:
   g.fillRoundedRectangle(cap,2);
  }
  void drawButtonBackground(juce::Graphics& g,juce::Button& b,const Colour&,bool hover,bool down)override{
-  const auto r=b.getLocalBounds().toFloat().reduced(1);
-  g.setColour(accent.withAlpha(down||b.getToggleState()?.62f:hover?.42f:.16f));g.fillRoundedRectangle(r,4);
-  g.setColour(accent.withAlpha(hover?.82f:.36f));g.drawRoundedRectangle(r,4,1);
+  g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+  const auto r=b.getLocalBounds().toFloat();
+  if(b.getComponentID().startsWith("pad_")){
+   const int idx=b.getComponentID().fromFirstOccurrenceOf("pad_",false,false).getIntValue();
+   const bool trig=down||(idx==triggeredPad);
+   const auto& sprite=trig&&padTriggered.isValid()?padTriggered:(b.getToggleState()&&padSelected.isValid()?padSelected:padRest);
+   if(sprite.isValid()){g.drawImage(sprite,r,juce::RectanglePlacement::stretchToFit);return;}
+  }
+  const auto rr=r.reduced(1);
+  g.setColour(b.getToggleState()?accent.withAlpha(.52f):Colour(0xdd1b1316));g.fillRoundedRectangle(rr,5);
+  g.setColour(accent.withAlpha(down||hover||b.getToggleState()?.92f:.45f));g.drawRoundedRectangle(rr,5,1.2f);
  }
 };
-class Editor final:public juce::AudioProcessorEditor,private juce::Timer{
+class Editor final:public juce::AudioProcessorEditor,public juce::FileDragAndDropTarget,private juce::Timer{
  using Attach=juce::AudioProcessorValueTreeState::SliderAttachment;
 public:
  explicit Editor(Processor& processor):AudioProcessorEditor(processor),p(processor),images{
@@ -187,7 +219,7 @@ public:
    links[i]=std::make_unique<Attach>(p.state,params[i+1].id,dial);
    dial.setDoubleClickReturnValue(true,params[i+1].value);dial.onValueChange=[this]{repaint();};
   }
-  for(int i=0;i<3;++i)skinMenu.addItem(skins[i],i+1);
+  for(int i=0;i<3;++i)skinMenu.addItem(juce::String::fromUTF8(skins[i]),i+1);
   skinMenu.onChange=[this]{p.skin.store(skinMenu.getSelectedId()-1);applySkin();};
   bank.onChange=[this]{if(bank.getSelectedId()>0)p.set(0,static_cast<float>(bank.getSelectedId()-1));};
   search.setTextToShowWhenEmpty("Rechercher",Colour(0xffaf9aa8));search.onTextChange=[this]{banks();};
@@ -197,76 +229,115 @@ public:
   favoritesOnly.onClick=[this]{banks();};
   license.setVisible(RL_LICENSING!=0);license.onClick=[this]{p.license.showPanel(*this);};p.license.start();
   for(size_t i=0;i<pads.size();++i){
+   pads[i].setComponentID("pad_"+juce::String(static_cast<int>(i)));
    pads[i].setLookAndFeel(&panelLook);
-   pads[i].setButtonText(juce::String(static_cast<int>(i+1)));pads[i].onClick=[this,i]{p.preview.store(static_cast<int>(i));};
-   addChildComponent(pads[i]);
+   pads[i].setButtonText(juce::String(static_cast<int>(i+1)));
+   pads[i].onClick=[this,i]{selectedPad=static_cast<int>(i);triggeredPad=selectedPad;triggerTimer=8;p.preview.store(selectedPad);timerCallback();};
+   addAndMakeVisible(pads[i]);
   }
-  addAndMakeVisible(loop);loop.setLookAndFeel(&panelLook);loop.setButtonText(juce::String::fromUTF8("∞"));loop.onClick=[this]{p.set(8,p.controls().loop?0:1);timerCallback();};
-  setResizable(true,true);setResizeLimits(470,540,1000,1040);setSize(655,690);
-  applySkin();timerCallback();startTimerHz(16);
+  addAndMakeVisible(loop);loop.setLookAndFeel(&panelLook);loop.setButtonText(juce::String::fromUTF8("Boucle ∞"));loop.onClick=[this]{p.set(8,p.controls().loop?0:1);timerCallback();};
+  for(auto* button:{&open,&listen,&stop,&favorite,&license,&reverse,&stamp}){
+   button->setLookAndFeel(&panelLook);addAndMakeVisible(*button);
+  }
+  reverse.onClick=[this]{p.reversePads.fetch_xor(1u<<selectedPad);timerCallback();};
+  stamp.onClick=[this]{p.stampPads.fetch_xor(1u<<selectedPad);timerCallback();};
+  reverse.setTooltip("Inverser la lecture de la tranche sélectionnée");
+  stamp.setTooltip("Appliquer une saturation douce à la tranche sélectionnée");
+  setOpaque(true);setResizable(true,true);
+  if(auto* c=getConstrainer())c->setFixedAspectRatio(double(W_UI)/double(H_UI));
+  setResizeLimits(520,460,1170,1035);
+  setSize(780,690);
+  applySkin();timerCallback();updateTimer();
  }
- ~Editor()override{stopTimer();p.license.closePanel();for(auto& dial:dials)dial.setLookAndFeel(nullptr);for(auto& pad:pads)pad.setLookAndFeel(nullptr);loop.setLookAndFeel(nullptr);}
+ ~Editor()override{stopTimer();p.license.closePanel();for(auto& dial:dials)dial.setLookAndFeel(nullptr);for(auto& pad:pads)pad.setLookAndFeel(nullptr);
+  for(auto* button:{&loop,&open,&listen,&stop,&favorite,&license,&reverse,&stamp})button->setLookAndFeel(nullptr);}
  void resized()override{
-  auto content=getLocalBounds().withTrimmedBottom(124).toFloat();
+  art=getLocalBounds().reduced(8).toFloat();
   panelLook.accent=Colour(skin==1?0xffe6a3ff:0xffffb95b);
-  const auto& im=images[skin];
-  const float w=std::min(content.getWidth(),content.getHeight()*im.getWidth()/im.getHeight());
-  art=Rectangle<float>(w,w*im.getHeight()/im.getWidth()).withCentre(content.getCentre());
-  const auto& s=scenes[skin];
+  const auto mount=[this](juce::Component& c,float x,float y,float w,float h){c.setBounds(project({x/W_UI,y/H_UI,w/W_UI,h/H_UI}).toNearestInt());};
   for(int i=0;i<7;++i){
-   auto& knob=dials[i];const auto point=i<4?s.knobs[i]:juce::Point<float>{};
-   if(point.x>0){
-    const float size=art.getWidth()*(skin==2&&i==3?.22f:(skin==0?.104f:.088f));
-    knob.setBounds(Rectangle<float>(size,size).withCentre({art.getX()+point.x*art.getWidth(),art.getY()+point.y*art.getHeight()}).toNearestInt());
-    if(skin==2&&i<3)knob.setBounds(Rectangle<float>(size*.64f,art.getHeight()*.235f)
-       .withCentre({art.getX()+point.x*art.getWidth(),art.getY()+.786f*art.getHeight()}).toNearestInt());
-    knob.setSliderStyle(skin==2&&i<3?juce::Slider::LinearVertical:juce::Slider::RotaryVerticalDrag);
-    knob.setLookAndFeel(&panelLook);
-   }else{
-    knob.setSliderStyle(juce::Slider::RotaryVerticalDrag);
-    knob.setBounds(9+(i-3)*getWidth()/4,static_cast<int>(content.getBottom())+66,31,31);
-    knob.setLookAndFeel(&panelLook);
-   }
+   mount(dials[i],28.f+i*105.f,345.f,94.f,66.f);dials[i].setLookAndFeel(&panelLook);
   }
-  loop.setBounds(project(s.loop).toNearestInt());
-  loop.setTooltip("Activer la lecture en boucle");
-  for(int i=0;i<16;++i){
-   pads[i].setVisible(skin==1);
-   pads[i].setBounds(project({s.pads.getX()+(i%4)*s.pads.getWidth()/4,s.pads.getY()+(i/4)*s.pads.getHeight()/4,
-                                s.pads.getWidth()/4,s.pads.getHeight()/4}).toNearestInt().reduced(2));
-  }
-  const int y=static_cast<int>(content.getBottom()),w0=getWidth();
-  skinMenu.setBounds(6,y+4,110,24);search.setBounds(122,y+4,w0/4,24);bank.setBounds(128+w0/4,y+4,w0-254-w0/4,24);
-  favorite.setBounds(w0-122,y+4,33,24);favoritesOnly.setBounds(w0-84,y+4,80,24);
-  open.setBounds(6,y+34,108,24);listen.setBounds(120,y+34,78,24);stop.setBounds(204,y+34,52,24);
-  license.setBounds(262,y+34,58,24);status.setBounds(326,y+34,w0-334,24);
+  for(int i=0;i<16;++i)mount(pads[i],28.f+(i%8)*91.f,468.f+(i/8)*54.f,84.f,46.f);
+  mount(skinMenu,500.f,16.f,252.f,32.f);
+  mount(open,28.f,160.f,96.f,30.f);mount(search,132.f,160.f,144.f,30.f);
+  mount(bank,284.f,160.f,206.f,30.f);mount(favorite,498.f,160.f,32.f,30.f);
+  mount(favoritesOnly,538.f,160.f,82.f,30.f);mount(loop,628.f,160.f,124.f,30.f);
+  mount(listen,28.f,584.f,90.f,32.f);mount(stop,126.f,584.f,72.f,32.f);
+  mount(reverse,206.f,584.f,96.f,32.f);mount(stamp,310.f,584.f,92.f,32.f);
+  mount(status,410.f,584.f,342.f,32.f);mount(license,28.f,635.f,98.f,26.f);
  }
  void paint(juce::Graphics& g)override{
-  g.fillAll(Colour(0xff191317));g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-  g.drawImage(images[skin],art);
+  g.fillAll(Colour(0xff140f13));g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+  g.drawImage(images[skin],art,juce::RectanglePlacement::stretchToFit);
   const Colour accent(skin==1?0xffe6a3ff:0xffffb95b);
-  const auto wave=project(scenes[skin].wave);
-  g.setColour(Colour(0xff20141b));g.fillRoundedRectangle(wave,4);
+  const Colour headerInk(skin==0?0xff2e1c0e:(skin==1?0xffe6a3ff:0xffffd494));
+  g.setColour(headerInk);g.setFont(juce::Font(juce::FontOptions(art.getWidth()*.028f,juce::Font::bold)));
+  g.drawText("SUNSET SAMPLER",project({28.f/W_UI,14.f/H_UI,320.f/W_UI,36.f/H_UI}),juce::Justification::centredLeft);
+  const auto wave=project(waveSlot);
   const auto& peaks=waveform;const auto p0=p.controls();
   const float start=std::min(p0.start,p0.end-.001f),end=std::max(p0.end,p0.start+.001f);
-  g.setColour(accent.withAlpha(.22f));
+  g.setColour(accent.withAlpha(.20f));
   g.fillRect(wave.getX()+start*wave.getWidth(),wave.getY(),(end-start)*wave.getWidth(),wave.getHeight());
   for(size_t i=0;i<peaks.size();++i){
-   const float f=static_cast<float>(i)/peaks.size();g.setColour(accent.withAlpha(f>=start&&f<=end?1.0f:.48f));
-   const float x=wave.getX()+f*wave.getWidth(),height=peaks[i]*wave.getHeight()*.7f;
-   g.drawLine(x,wave.getCentreY()-height*.5f,x,wave.getCentreY()+height*.5f,1);
+   const float f=static_cast<float>(i)/peaks.size();g.setColour(accent.withAlpha(f>=start&&f<=end?1.0f:.42f));
+   const float x=wave.getX()+f*wave.getWidth(),height=peaks[i]*wave.getHeight()*.76f;
+   g.drawLine(x,wave.getCentreY()-height*.5f,x,wave.getCentreY()+height*.5f,1.2f);
   }
   for(float f:{start,end}){
-   g.setColour(accent.brighter(.6f));g.drawLine(wave.getX()+f*wave.getWidth(),wave.getY(),wave.getX()+f*wave.getWidth(),wave.getBottom(),1.7f);
+   g.setColour(accent.brighter(.6f));g.drawLine(wave.getX()+f*wave.getWidth(),wave.getY(),wave.getX()+f*wave.getWidth(),wave.getBottom(),1.8f);
   }
-  for(int i=0;i<7;++i)if(i>=4||scenes[skin].knobs[i].x==0){
-   const auto b=dials[i].getBounds();g.setFont(12);g.setColour(accent);
-   g.drawText(dials[i].getName(),b.getRight()+2,b.getY(),getWidth()/8-10,24,juce::Justification::centredLeft);
+  if(waveSource){
+   for(int i=0;i<16;++i){
+    const float a=std::lerp(start,end,waveSource->cuts[i]),b=std::lerp(start,end,waveSource->cuts[i+1]);
+    const float x=wave.getX()+wave.getWidth()*a;
+    g.setColour(accent.withAlpha(i==selectedPad?.27f:.10f));g.fillRect(x,wave.getY(),wave.getWidth()*(b-a),i==selectedPad?wave.getHeight():4.f);
+    g.setColour(accent.withAlpha(i%4==0?.88f:.42f));g.drawLine(x,wave.getY(),x,wave.getBottom(),i%4==0?1.4f:.8f);
+   }
   }
-  rl::paintBadge(g,getLocalBounds().removeFromBottom(21).reduced(9,1).toFloat(),accent,
+  if(const float ph=p.playhead.load(std::memory_order_relaxed);ph>=0.f){
+   const float px=wave.getX()+std::clamp(ph,0.f,1.f)*wave.getWidth();
+   g.setColour(Colour(0xdfffffff));
+   g.drawLine(px,wave.getY(),px,wave.getBottom(),2.2f);
+   juce::Path tri;tri.addTriangle(px-4.5f,wave.getY(),px+4.5f,wave.getY(),px,wave.getY()+6.5f);
+   g.fillPath(tri);
+  }
+  const Colour trayInk=skin==0?Colour(0xff24160b):accent;
+  for(int i=0;i<7;++i){
+   g.setFont(juce::Font(juce::FontOptions(std::max(12.f,art.getHeight()*.018f),juce::Font::bold)));g.setColour(trayInk);
+   g.drawFittedText(dials[i].getName(),project({(28.f+i*105.f)/W_UI,412.f/H_UI,94.f/W_UI,22.f/H_UI}).toNearestInt(),juce::Justification::centred,1);
+  }
+  g.setColour(trayInk);g.setFont(juce::Font(juce::FontOptions(std::max(12.f,art.getHeight()*.0185f),juce::Font::bold)));
+  g.drawText("16 TRANCHES  /  MIDI 36-51",project({28.f/W_UI,442.f/H_UI,360.f/W_UI,20.f/H_UI}),juce::Justification::centredLeft);
+  const auto rev=(p.reversePads.load()&(1u<<selectedPad))!=0;
+  const auto stmp=(p.stampPads.load()&(1u<<selectedPad))!=0;
+  const auto padInfo="Tranche "+juce::String(selectedPad+1).paddedLeft('0',2)
+      +(rev?juce::String::fromUTF8(" • Reverse"):"")+(stmp?juce::String::fromUTF8(" • Stamp"):"");
+  g.drawText(padInfo,project({400.f/W_UI,442.f/H_UI,352.f/W_UI,20.f/H_UI}),juce::Justification::centredRight);
+  rl::paintBadge(g,project({498.f/W_UI,634.f/H_UI,254.f/W_UI,28.f/H_UI}),trayInk,
                  BinaryData::rl_eprouvette_mask_png,BinaryData::rl_eprouvette_mask_pngSize);
  }
+ bool isInterestedInFileDrag(const juce::StringArray& files)override{
+  return files.size()==1&&juce::File(files[0]).hasFileExtension("wav;aif;aiff");
+ }
+ void filesDropped(const juce::StringArray& files,int,int)override{
+  if(isInterestedInFileDrag(files))importFile(juce::File(files[0]));
+ }
+ void mouseDown(const juce::MouseEvent& event)override{
+  const auto wave=project(waveSlot);
+  if(!waveSource||!wave.contains(event.position))return;
+  const auto controls=p.controls();
+  const float start=std::min(controls.start,controls.end-.001f),end=std::max(controls.end,controls.start+.001f);
+  const float offset=((event.position.x-wave.getX())/wave.getWidth()-start)/(end-start);
+  if(offset<0||offset>=1)return;
+  const auto& cuts=waveSource->cuts;
+  selectedPad=static_cast<int>(std::upper_bound(cuts.begin(),cuts.end(),offset)-cuts.begin())-1;
+  p.preview.store(selectedPad);timerCallback();
+ }
 private:
+ void visibilityChanged()override{updateTimer();}
+ void parentHierarchyChanged()override{updateTimer();}
+ void updateTimer(){if(isShowing())startTimerHz(24);else stopTimer();}
  static juce::Image load(const void* d,int n){return juce::ImageCache::getFromMemory(d,n);}
  Rectangle<float> project(Rectangle<float> r)const{
   return {art.getX()+r.getX()*art.getWidth(),art.getY()+r.getY()*art.getHeight(),r.getWidth()*art.getWidth(),r.getHeight()*art.getHeight()};
@@ -281,17 +352,47 @@ private:
   }
   bank.setSelectedId(p.bank()+1,juce::dontSendNotification);
  }
- void applySkin(){skin=juce::jlimit(0,2,p.skin.load());skinMenu.setSelectedId(skin+1,juce::dontSendNotification);resized();repaint();}
+ void applySkin(){
+  skin=juce::jlimit(0,2,p.skin.load());skinMenu.setSelectedId(skin+1,juce::dontSendNotification);
+  const std::string tag=std::array{"a","b","c"}[skin];
+  const auto loadNamed=[](const std::string& name){
+   for(int i=0;i<BinaryData::namedResourceListSize;++i)if(BinaryData::originalFilenames[i]==name){
+    int sz=0;const auto* d=BinaryData::getNamedResource(BinaryData::namedResourceList[i],sz);
+    return load(d,sz);
+   }
+   return juce::Image{};
+  };
+  panelLook.knobBase=loadNamed("knob_"+tag+"_base.png");
+  panelLook.knobNeedle=loadNamed("knob_"+tag+"_needle.png");
+  panelLook.padRest=loadNamed("pad_"+tag+"_rest.png");
+  panelLook.padSelected=loadNamed("pad_"+tag+"_selected.png");
+  panelLook.padTriggered=loadNamed("pad_"+tag+"_triggered.png");
+  const Colour favInk(skin==0?0xff24160b:(skin==1?0xffe6a3ff:0xffffb95b));
+  favoritesOnly.setColour(juce::ToggleButton::textColourId,favInk);
+  favoritesOnly.setColour(juce::ToggleButton::tickColourId,favInk);
+  favoritesOnly.setColour(juce::ToggleButton::tickDisabledColourId,favInk.withAlpha(.5f));
+  for(auto* m:{&skinMenu,&bank}){
+   m->setColour(juce::ComboBox::backgroundColourId,Colour(skin==1?0xff1a0e22:0xff1d140f));
+   m->setColour(juce::ComboBox::outlineColourId,panelLook.accent.withAlpha(.65f));
+   m->setColour(juce::ComboBox::textColourId,Colour(0xfff5e8d6));
+  }
+  search.setColour(juce::TextEditor::backgroundColourId,Colour(skin==1?0xff1a0e22:0xff1d140f));
+  search.setColour(juce::TextEditor::outlineColourId,panelLook.accent.withAlpha(.55f));
+  search.setColour(juce::TextEditor::textColourId,Colour(0xfff5e8d6));
+  status.setColour(juce::Label::textColourId,favInk);
+  resized();repaint();
+ }
+ void importFile(const juce::File& file){
+  const bool success=p.load(file);
+  status.setText(juce::String::fromUTF8(success?"Importé":"Import refusé (format, 20 s ou mémoire)"),juce::dontSendNotification);
+  banks();
+ }
  void choose(){
   chooser=std::make_unique<juce::FileChooser>("Importer un échantillon WAV ou AIFF",juce::File{},"*.wav;*.aif;*.aiff");
   chooser->launchAsync(juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,[safe=juce::Component::SafePointer<Editor>(this)](const auto& c){
    if(safe==nullptr)return;
    const auto f=c.getResult();
-   if(f!=juce::File{}){
-    const bool success=safe->p.load(f);
-    safe->status.setText(juce::String::fromUTF8(success?"Importé":"Import refusé (format, 20 s ou mémoire)"),juce::dontSendNotification);
-    safe->banks();
-   }
+   if(f!=juce::File{})safe->importFile(f);
    safe->chooser.reset();
   });
  }
@@ -305,6 +406,16 @@ private:
    banks();
   }
   loop.setToggleState(p.controls().loop,juce::dontSendNotification);
+  const auto reversed=p.reversePads.load(),stamped=p.stampPads.load();
+  reverse.setToggleState((reversed&(1u<<selectedPad))!=0,juce::dontSendNotification);
+  stamp.setToggleState((stamped&(1u<<selectedPad))!=0,juce::dontSendNotification);
+  for(size_t i=0;i<pads.size();++i){
+   const auto bit=1u<<i;
+   pads[i].setToggleState(static_cast<int>(i)==selectedPad,juce::dontSendNotification);
+   pads[i].setButtonText(juce::String(static_cast<int>(i+1))+(reversed&bit?" R":"")+(stamped&bit?" S":""));
+  }
+  if(triggerTimer>0&&--triggerTimer==0)triggeredPad=-1;
+  panelLook.triggeredPad=triggeredPad;
   favorite.setButtonText(p.favorites.load()&(1<<p.bank())?"-":"+");repaint();
  }
  PanelLook panelLook;
@@ -315,11 +426,11 @@ private:
  std::array<juce::TextButton,16> pads;
  juce::ComboBox skinMenu,bank;
  juce::TextEditor search;
- juce::TextButton open{"Importer"},listen{juce::String::fromUTF8("Écouter")},stop{"Stop"},loop{"Boucle"},favorite{"+"},license{"Licence"};
+ juce::TextButton open{"Importer"},listen{juce::String::fromUTF8("Écouter")},stop{"Stop"},loop{"Boucle"},favorite{"+"},license{"Licence"},reverse{"Reverse"},stamp{"Stamp"};
  juce::ToggleButton favoritesOnly{"Favoris"};
  juce::Label status;std::unique_ptr<juce::FileChooser> chooser;
  std::array<float,256> waveform{};const sunset::Sample* waveSource=nullptr;
- Rectangle<float> art;int skin=0;
+ Rectangle<float> art;int skin=0,selectedPad=0,triggeredPad=-1,triggerTimer=0;
 };
 juce::AudioProcessorEditor* Processor::createEditor(){return new Editor(*this);}
 }

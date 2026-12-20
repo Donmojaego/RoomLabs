@@ -18,12 +18,12 @@ constexpr std::array presets {
     Preset<5>{"Firm Trim",{-4,-32,-9,195,-1}}
 };
 constexpr std::array skinNames {"Tribunal","Greffe","Verdict"};
-constexpr std::array skinRatio {1.202f,1.096f,1.171f};
-constexpr std::array<unsigned,3> accent{0xffe6af61,0xffffd66b,0xffff4546};
+constexpr std::array skinRatio {1.1724f,1.1724f,1.1724f};
+constexpr std::array<unsigned,3> accent{0xffe6af61,0xff7a5b36,0xffff524d};
 constexpr std::array<std::array<Slot,3>,3> slots {{
-    {{{0,.205f,.808f,.061f},{1,.451f,.810f,.044f},{2,.800f,.807f,.062f}}},
-    {{{0,0,0,0},{1,.464f,.538f,.067f},{2,.797f,.537f,.067f}}},
-    {{{0,.209f,.785f,.064f},{1,.511f,.787f,.064f},{2,.806f,.786f,.064f}}}
+    {{{0,.144f,.697f,.059f},{1,.322f,.697f,.059f},{2,.500f,.697f,.059f}}},
+    {{{0,.144f,.697f,.059f},{1,.322f,.697f,.059f},{2,.500f,.697f,.059f}}},
+    {{{0,.144f,.697f,.059f},{1,.322f,.697f,.059f},{2,.500f,.697f,.059f}}}
 }};
 
 class Engine {

@@ -157,19 +157,60 @@ private:
     float sampleRate=48000;
 };
 
+class SpriteButton final : public juce::Button {
+public:
+    explicit SpriteButton(juce::String title={}):juce::Button(title),caption(std::move(title)){}
+    void setSprites(juce::Image rest,juce::Image active,Colour inkColour){
+        offImg=std::move(rest);onImg=std::move(active);ink=inkColour;repaint();
+    }
+    void setToggleVisual(bool v){toggled=v;repaint();}
+    void paintButton(Graphics& g,bool hover,bool down)override{
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
+        const bool lit=down||hover||toggled;
+        const auto& img=(lit&&onImg.isValid())?onImg:offImg;
+        const auto b=getLocalBounds().toFloat();
+        if(caption.isEmpty()){
+            if(img.isValid())g.drawImage(img,b.reduced(1.f),juce::RectanglePlacement::centred);
+            return;
+        }
+        g.setColour(lit?Colour(0xee3b2516):Colour(0xdd20150e));
+        g.fillRoundedRectangle(b,6.f);
+        g.setColour(lit?ink:ink.withAlpha(.58f));
+        g.drawRoundedRectangle(b.reduced(.5f),6.f,1.2f);
+        const float iconSize=std::min(b.getHeight()-6.f,24.f);
+        if(img.isValid())g.drawImage(img,{b.getX()+7.f,b.getCentreY()-iconSize*.5f,iconSize,iconSize},juce::RectanglePlacement::centred);
+        g.setColour(lit?Colour(0xfffff2d4):ink);
+        g.setFont(juce::Font(juce::FontOptions(std::max(12.f,b.getHeight()*.42f),juce::Font::bold)));
+        g.drawFittedText(caption,{int(b.getX()+iconSize+10),int(b.getY()),int(b.getWidth()-iconSize-14),int(b.getHeight())},
+                         juce::Justification::centredLeft,1);
+    }
+private:
+    juce::Image offImg,onImg;
+    juce::String caption;
+    Colour ink{0xffffd78d};
+    bool toggled=false;
+};
+
 class SpaghettiLook final : public juce::LookAndFeel_V4 {
 public:
-    juce::Image knob=studio::image("Potard.png");
+    juce::Image base,needle;
     void drawRotarySlider(Graphics& g,int x,int y,int w,int h,float pos,float lo,float hi,juce::Slider& slider) override {
-        if(!knob.isValid()){juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,lo,hi,slider);return;}
+        if(!base.isValid()&&!needle.isValid()){juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,lo,hi,slider);return;}
         const auto bounds=Rectangle<float>(float(x),float(y),float(w),float(h));
         const auto centre=bounds.getCentre();
         const float side=std::min(bounds.getWidth(),bounds.getHeight());
         g.setImageResamplingQuality(Graphics::highResamplingQuality);
-        g.drawImageTransformed(knob,juce::AffineTransform::translation(-knob.getWidth()*.5f,-knob.getHeight()*.5f)
-                               .scaled(side/knob.getWidth(),side/knob.getHeight())
-                               .rotated(juce::jmap(pos,lo,hi)-juce::MathConstants<float>::twoPi)
-                               .translated(centre.x,centre.y));
+        if(base.isValid()){
+            const auto dialRect=Rectangle<float>(side,side).withCentre(centre);
+            g.drawImage(base,dialRect,juce::RectanglePlacement::stretchToFit);
+        }
+        if(needle.isValid()){
+            const float angle=juce::jmap(pos,lo,hi)-juce::MathConstants<float>::twoPi;
+            g.drawImageTransformed(needle,juce::AffineTransform::translation(-needle.getWidth()*.5f,-needle.getHeight()*.5f)
+                                   .scaled(side/needle.getWidth(),side/needle.getHeight())
+                                   .rotated(angle)
+                                   .translated(centre.x,centre.y));
+        }
     }
 };
 
@@ -180,30 +221,48 @@ public:
         setOpaque(true);
         setResizeLimits(640,320,1920,960);
         frame=studio::image("Cadre.png"); chrome=studio::image("Cadre_Chrome.png");
-        header=studio::image("Bandeau.png"); screen=studio::image("Ecran.png");
+        header=studio::image("Bandeau.png"); armor=studio::image("Armature.png");
+        screen=studio::image("Ecran.png"); plug=studio::image("Fiche.png");
         fork=studio::image("Fourchette.png"); spoon=studio::image("Cuillere.png");
+        help.setSprites(studio::image("Info_0.png"),studio::image("Info_1.png"),gold);
+        repair.setSprites(studio::image("Check_0.png"),studio::image("Check_1.png"),gold);
+        undo.setSprites(studio::image("Undo_0.png"),studio::image("Undo_1.png"),gold);
+        stop.setSprites(studio::image("Stop_0.png"),studio::image("Stop_1.png"),gold);
+        prevPreset.setSprites(studio::image("Prev_0.png"),studio::image("Prev_1.png"),gold);
+        nextPreset.setSprites(studio::image("Next_0.png"),studio::image("Next_1.png"),gold);
+        prevFamily.setSprites(studio::image("Prev_0.png"),studio::image("Prev_1.png"),gold);
+        nextFamily.setSprites(studio::image("Next_0.png"),studio::image("Next_1.png"),gold);
         for(int i=0;i<8;++i)family.addItem(familyNames[i],i+1);
         for(int i=0;i<160;++i)presets.addItem(p.getProgramName(i),i+1);
         family.onChange=[this]{p.setCurrentProgram(family.getSelectedItemIndex()*20);};
         presets.onChange=[this]{p.setCurrentProgram(presets.getSelectedItemIndex());};
+        prevPreset.onClick=[this]{const int n=p.getCurrentProgram();p.setCurrentProgram((n+159)%160);};
+        nextPreset.onClick=[this]{const int n=p.getCurrentProgram();p.setCurrentProgram((n+1)%160);};
+        prevFamily.onClick=[this]{const int f=(p.getCurrentProgram()/20+7)%8;p.setCurrentProgram(f*20);};
+        nextFamily.onClick=[this]{const int f=(p.getCurrentProgram()/20+1)%8;p.setCurrentProgram(f*20);};
         repair.onClick=[this]{previous=p.connections.exchange(defaultRoute|p.connections.load());};
         undo.onClick=[this]{previous=p.connections.exchange(previous);};
         stop.onClick=[this]{p.stopVoices.store(true,std::memory_order_relaxed);};
         stop.setTooltip(u("Couper les notes en cours"));
-        help.onClick=[this]{showHelp=!showHelp;repaint();};
-        for(auto* c:std::array<juce::Component*,8>{&family,&presets,&repair,&undo,&help,&macro,&level,&stop})
+        help.setTooltip(u("Aide câblage"));
+        help.onClick=[this]{showHelp=!showHelp;help.setToggleVisual(showHelp);repaint();};
+        for(auto* c:std::array<juce::Component*,12>{&family,&presets,&prevPreset,&nextPreset,&prevFamily,&nextFamily,&repair,&undo,&help,&macro,&level,&stop})
             addAndMakeVisible(c);
+        macro.setLookAndFeel(&macroLook);
+        level.setLookAndFeel(&levelLook);
         for(auto* dial:{&macro,&level}){
             dial->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-            dial->setTextBoxStyle(juce::Slider::TextBoxBelow,false,70,19);
-            dial->setLookAndFeel(&look);
-            dial->setColour(juce::Slider::textBoxOutlineColourId,Colour(0xff664829));
-            dial->setColour(juce::Slider::textBoxTextColourId,Colour(0xffffe2ab));
+            dial->setTextBoxStyle(juce::Slider::TextBoxBelow,false,76,18);
+            dial->setColour(juce::Slider::textBoxBackgroundColourId,Colour(0xdd120c09));
+            dial->setColour(juce::Slider::textBoxOutlineColourId,Colour(0xff8c6637));
+            dial->setColour(juce::Slider::textBoxTextColourId,Colour(0xffffe5b4));
         }
-        for(auto* button:{&help,&repair,&undo,&stop})
-            button->setColour(juce::TextButton::buttonColourId,Colour(0xff3f2919));
-        for(auto* menu:{&family,&presets})
-            menu->setColour(juce::ComboBox::backgroundColourId,Colour(0xff302014));
+        for(auto* menu:{&family,&presets}){
+            menu->setColour(juce::ComboBox::backgroundColourId,Colour(0xff231710));
+            menu->setColour(juce::ComboBox::outlineColourId,Colour(0xff8c6637));
+            menu->setColour(juce::ComboBox::textColourId,Colour(0xffffe5b4));
+            menu->setColour(juce::ComboBox::arrowColourId,gold);
+        }
         macroBinding=std::make_unique<Attachment>(p.state,"macro",macro);
         levelBinding=std::make_unique<Attachment>(p.state,"level",level);
         startSize();
@@ -212,74 +271,111 @@ public:
     }
     ~Editor()override{stopTimer();macro.setLookAndFeel(nullptr);level.setLookAndFeel(nullptr);}
     void resized()override{
-        place(help,351,15,32,30);place(presets,389,15,297,30);place(family,699,15,178,30);
-        place(repair,421,535,102,31);place(undo,538,535,102,31);
-        place(stop,655,535,108,31);
-        place(macro,540,342,125,74);place(level,815,342,125,74);
+        place(help,282,16,30,30);
+        place(prevPreset,322,16,28,30);place(presets,354,16,276,30);place(nextPreset,634,16,28,30);
+        place(prevFamily,676,16,28,30);place(family,708,16,196,30);place(nextFamily,908,16,28,30);
+        place(repair,368,514,138,34);place(undo,531,514,138,34);place(stop,694,514,138,34);
+        place(macro,544,306,120,96);place(level,819,306,120,96);
     }
     void paint(Graphics& g)override{
-        g.fillAll(Colour(0xff17120e));
+        g.fillAll(Colour(0xff140f0c));
         g.setImageResamplingQuality(Graphics::highResamplingQuality);
-        if(backdrop.isValid())g.drawImage(backdrop,at(12,61,1176,466),juce::RectanglePlacement::fillDestination);
-        g.setColour(Colour(0x65140e09));g.fillRect(at(12,61,1176,466));
-        drawArt(g,header,at(14,9,1172,44));
+        if(backdrop.isValid())g.drawImage(backdrop,at(10,56,1180,534),juce::RectanglePlacement::fillDestination);
+        g.setColour(Colour(0x52120b07));g.fillRect(at(10,56,1180,534));
+        drawArt(g,header,at(12,8,1176,46));
         drawArt(g,lastFamily==1||lastFamily==6?chrome:frame,at(3,3,1194,594));
-        write(g,"SPAGHETTI 7",at(42,11,280,39),font(28),gold);
+        write(g,"SPAGHETTI 7",at(30,10,235,28),font(23),gold,juce::Justification::centredLeft);
+        write(g,u("SYNTHÉ MODULAIRE"),at(32,34,235,15),font(10.5f),gold.withAlpha(.78f),juce::Justification::centredLeft);
         const auto route=p.connections.load();
-        const int recipe=p.getCurrentProgram()/20;
-        const char* const modules[]{"OSC A","OSC B","FILTER","ENVELOPE","AL DENTE","OUTPUT"};
+        const int patchIdx=p.getCurrentProgram();
+        const int recipe=patchIdx/20;
+        const auto& currentPatch=bank()[patchIdx].patch;
+        write(g,juce::String(patchIdx+1)+juce::String::fromUTF8("/160 • ")+familyNames[recipe],at(950,18,214,26),font(12.5f),gold.withAlpha(.88f),juce::Justification::centredRight);
+        const char* const modules[]{"OSC A","OSC B","FILTRE","ENVELOPPE","AL DENTE","SORTIE"};
         for(int i=0;i<6;++i){
-            const int x=202+(i%3)*275,y=146+(i/3)*153;
-            drawArt(g,plate,at(x,y,254,123));
-            const auto glass=at(x+10,y+9,234,105);
-            g.setColour(Colour(0xe618110d));g.fillRoundedRectangle(glass,font(5));
-            write(g,modules[i],at(x+8,y+7,238,28),font(17),gold);
-            if(i==2){
-                for(int cell=0;cell<16;++cell){
-                    const float intensity=std::clamp(smoothed*4.8f*16.f-cell,0.f,1.f);
-                    g.setColour(gold.withAlpha(.12f+.88f*intensity));
-                    g.fillRect(at(x+24+cell*13,y+70,9,16));
+            const int x=202+(i%3)*275,y=114+(i/3)*162;
+            drawArt(g,plate,at(x,y,254,134));
+            card(g,at(x+14,y+8,226,22),Colour(0xd817100b),gold.withAlpha(.42f),4);
+            write(g,modules[i],at(x+18,y+8,196,22),font(13.5f),Colour(0xffffecc8),juce::Justification::centredLeft);
+            if(led.isValid())g.drawImage(led,at(x+218,y+11,16,16),juce::RectanglePlacement::centred);
+            if(i<4){
+                const auto scr=at(x+16,y+34,222,84);
+                drawArt(g,screen,scr);
+                if(i==2){
+                    for(int cell=0;cell<16;++cell){
+                        const float cutoffNorm=std::clamp(std::log2(std::max(100.f,currentPatch.cutoff)/80.f)/7.f,.15f,1.f);
+                        const float barLevel=cell<int(cutoffNorm*16.f)?(.35f+smoothed*2.5f):0.08f;
+                        g.setColour(gold.withAlpha(std::clamp(barLevel,.12f,.95f)));
+                        const float barH=font(10.f+((cell*5)%4)*7.f)*(cell<int(cutoffNorm*16.f)?1.f:.45f);
+                        g.fillRoundedRectangle(Rectangle<float>(at(x+32+cell*12,y+96,8,0).getX(),at(0,y+96,0,0).getY()-barH,font(7.5f),barH),1.5f);
+                    }
+                }else{
+                    juce::Path trace;
+                    for(int n=0;n<100;++n){
+                        const float t=n/99.f;
+                        float value=0.f;
+                        if(i==3){
+                            const float a=std::clamp(currentPatch.attack*2.5f,.05f,.28f);
+                            const float d=std::clamp(currentPatch.decay*.6f,.12f,.36f);
+                            const float s=std::clamp(currentPatch.sustain,.15f,.9f);
+                            if(t<a)value=t/a;
+                            else if(t<a+d)value=1.f-(1.f-s)*((t-a)/d);
+                            else if(t<.78f)value=s;
+                            else value=s*std::max(0.f,1.f-(t-.78f)/.22f);
+                            value=(value-.5f)*1.3f;
+                        }else{
+                            value=std::sin(t*(i==0?12.56f:18.85f)+phase)*(.62f+recipe*.03f);
+                        }
+                        auto point=at(x+28+t*198,y+76-value*22,0,0).getPosition();
+                        if(n==0)trace.startNewSubPath(point);else trace.lineTo(point);
+                    }
+                    g.setColour(gold);g.strokePath(trace,juce::PathStrokeType(font(2.1f)));
                 }
-            }else if(i==0||i==1||i==3){
-                juce::Path trace;
-                for(int n=0;n<100;++n){
-                    const float t=n/99.f;
-                    const float value=i==3?std::min(t*6.f,std::exp(-t*2.7f))*.8f:
-                        std::sin(t*(i==0?12.56f:18.85f)+phase)*(.65f+recipe*.035f);
-                    auto point=at(x+19+t*216,y+76-value*22,0,0).getPosition();
-                    if(n==0)trace.startNewSubPath(point);else trace.lineTo(point);
-                }
-                g.setColour(gold);g.strokePath(trace,juce::PathStrokeType(font(2)));
             }
         }
-        write(g,"MACRO",at(541,324,123,20),font(13),gold);
-        write(g,"VOLUME",at(816,324,123,20),font(13),gold);
         drawUtensil(g,0);drawUtensil(g,1);
         for(int s=0;s<6;++s)for(int d=0;d<6;++d)if(route&(1ull<<(s*6+d)))
             drawCable(g,portPoint(s),portPoint(d+6),s>=3?Colour(0xffe69150):gold,smoothed);
         if(drag>=0)drawCable(g,portPoint(drag),pointer,Colour(0xfff8d795),0);
         for(int i=0;i<12;++i){
             const auto pos=portPoint(i);
-            const auto circle=Rectangle<float>(font(20),font(20)).withCentre(pos);
+            const auto jackArea=Rectangle<float>(font(24),font(24)).withCentre(pos);
             const bool valid=drag<0||acceptable(drag,i);
-            g.setColour(valid?gold:gold.withAlpha(.26f));g.fillEllipse(circle);
-            g.setColour(Colour(0xff403324));g.fillEllipse(circle.reduced(font(3)));
+            const bool linked=i<6?((route&(0x3full<<(i*6)))!=0):((route&(0x041041041ull<<(i-6)))!=0);
+            if(jack.isValid()){
+                g.setColour(juce::Colours::white.withAlpha(valid?1.f:.38f));
+                g.drawImage(jack,jackArea,juce::RectanglePlacement::centred);
+            }else{
+                g.setColour(valid?gold:gold.withAlpha(.26f));g.fillEllipse(jackArea);
+            }
+            if(linked){
+                if(plug.isValid()){
+                    const auto plugArea=Rectangle<float>(font(26),font(11)).withCentre(pos.translated(i<6?font(10):-font(10),0.f));
+                    g.setColour(juce::Colours::white);
+                    g.drawImage(plug,plugArea,juce::RectanglePlacement::stretchToFit);
+                }
+                if(led.isValid()){
+                    const auto ledArea=Rectangle<float>(font(10),font(10)).withCentre(pos.translated(i<6?-font(16):font(16),0.f));
+                    g.drawImage(led,ledArea,juce::RectanglePlacement::centred);
+                }
+            }
             if(i==hover&&hoverFrames>=3){
                 const auto label=i<6?sourceNames[i]:destinationNames[i-6];
-                const auto bounds=at(i<6?102:930,portY[i%6]-15,168,30);
-                card(g,bounds,Colour(0xff1b130e),gold,6);
-                write(g,u(label),bounds,font(14),gold);
+                const auto bounds=at(i<6?108:924,portY[i%6]-15,168,30);
+                card(g,bounds,Colour(0xee1a120d),gold,6);
+                write(g,u(label),bounds,font(13.5f),gold);
             }
         }
         const juce::String status=route==0?"No input • No output":((route&7u)==0?u("Liaison automatique • OSC vers filtre"):smoothed<.002f?"En attente de MIDI":"Trajet audio actif");
-        drawArt(g,screen,at(348,485,504,39));
-        write(g,status,at(350,485,500,39),font(15),gold);
+        drawArt(g,screen,at(340,446,520,40));
+        write(g,status,at(346,446,508,40),font(14.5f),gold);
+        drawArt(g,armor,at(260,492,680,14));
         if(showHelp){
-            card(g,at(275,67,650,65),Colour(0xfa21160e),gold,9);
-            write(g,u("Relie une prise de gauche et une de droite. Clic droit sur une prise pour la débrancher."),
-                  at(290,70,620,59),font(16),gold);
+            card(g,at(260,64,680,48),Colour(0xf620150e),gold,8);
+            write(g,u("Relie une prise de la fourchette (gauche) à la cuillère (droite). Clic droit sur une prise pour débrancher."),
+                  at(272,66,656,44),font(13.5f),gold);
         }
-        rl::paintBadge(g,at(939,554,220,23),gold,BinaryData::rl_eprouvette_mask_png,BinaryData::rl_eprouvette_mask_pngSize);
+        rl::paintBadge(g,at(936,550,232,24),gold,BinaryData::rl_eprouvette_mask_png,BinaryData::rl_eprouvette_mask_pngSize);
     }
     void mouseMove(const juce::MouseEvent& e)override{
         const int next=portAt(e.position);
@@ -325,9 +421,9 @@ private:
         return -1;
     }
     void drawUtensil(Graphics& g,int side){
-        const int x=side==0?90:1110;
+        const int x=side==0?40:1060;
         const auto& image=side==0?fork:spoon;
-        if(image.isValid())g.drawImage(image,at(x-52,71,104,436),juce::RectanglePlacement::centred);
+        if(image.isValid())g.drawImage(image,at(x,70,100,400),juce::RectanglePlacement::centred);
     }
     void drawCable(Graphics& g,juce::Point<float> a,juce::Point<float> b,Colour colour,float intensity){
         juce::Path path;path.startNewSubPath(a);
@@ -344,9 +440,17 @@ private:
     void timerCallback()override{
         const int patch=p.getCurrentProgram(),recipe=patch/20;
         if(lastFamily!=recipe){
+            const auto prefix=std::string(1,static_cast<char>('A'+recipe));
             backdrop=studio::image("recipe"+std::to_string(recipe)+".jpg");
-            plate=studio::image(std::string(1,static_cast<char>('A'+recipe))+"_Module.png");
+            plate=studio::image(prefix+"_Module.png");
+            jack=studio::image(prefix+"_Jack.png");
+            led=studio::image(prefix+"_LED.png");
+            macroLook.base=studio::image(prefix+"_Macro_Base.png");
+            macroLook.needle=studio::image(prefix+"_Macro_Needle.png");
+            levelLook.base=studio::image(prefix+"_Potard_Base.png");
+            levelLook.needle=studio::image(prefix+"_Potard_Needle.png");
             lastFamily=recipe;family.setSelectedItemIndex(recipe,juce::dontSendNotification);
+            macro.repaint();level.repaint();
         }
         presets.setSelectedItemIndex(patch,juce::dontSendNotification);
         smoothed=std::max(p.meter.load(),smoothed*.91f);
@@ -356,12 +460,12 @@ private:
     }
     using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
     Processor& p;
-    SpaghettiLook look;
+    SpaghettiLook macroLook,levelLook;
     juce::ComboBox family,presets;
-    juce::TextButton help{"i"},repair{u("Réparer")},undo{"Annuler"},stop{"Stop MIDI"};
+    SpriteButton help,repair{u("Réparer")},undo{"Annuler"},stop{"Stop MIDI"},prevPreset,nextPreset,prevFamily,nextFamily;
     juce::Slider macro,level;
     std::unique_ptr<Attachment> macroBinding,levelBinding;
-    juce::Image backdrop,frame,chrome,header,screen,fork,spoon,plate;
+    juce::Image backdrop,frame,chrome,header,armor,screen,plug,fork,spoon,plate,jack,led;
     juce::Point<float> pointer;
     unsigned long long previous=defaultRoute;
     int drag=-1,hover=-1,hoverFrames=0,lastFamily=-1;
