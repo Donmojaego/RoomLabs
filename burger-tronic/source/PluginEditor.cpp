@@ -163,7 +163,9 @@ juce::var BurgerEditor::stateForUi()
 }
 
 void BurgerEditor::timerCallback()
-{
+{   // fenêtre cachée ou réduite (FL Studio garde l'éditeur ouvert en arrière-plan) : aucun travail, l'audio continue normalement
+    if (! isShowing()) { wasShowing = false; return; }
+    if (! wasShowing) { wasShowing = true; lastFbQuiet = false; }   // retour à l'écran : un état complet est renvoyé
     auto* changed = new juce::DynamicObject();
     for (auto* p : proc.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (p))
@@ -173,7 +175,13 @@ void BurgerEditor::timerCallback()
         }
     if (! changed->getProperties().isEmpty()) web->emitEventIfBrowserIsVisible ("params", juce::var (changed)); else delete changed;
     // télémétrie pour l'écran, les vumètres et les voyants de couches (lecture seule, sans verrou)
-    auto& m = proc.engine.meter; auto* f = new juce::DynamicObject();
+    auto& m = proc.engine.meter;
+    const bool byp = proc.bypassed.load();
+    const bool quiet = byp || (m.idle.load() && m.notes.load() == 0);
+    if (quiet && lastFbQuiet && byp == lastBypass) return;   // rien ne bouge : on n'envoie rien, l'interface peut dormir
+    lastFbQuiet = quiet; lastBypass = byp;
+    auto* f = new juce::DynamicObject();
+    f->setProperty ("bypass", byp); f->setProperty ("idle", quiet);
     f->setProperty ("level", m.level.load()); f->setProperty ("notes", m.notes.load()); f->setProperty ("duck", m.duck.load()); f->setProperty ("lfo", m.lfo.load());
     f->setProperty ("owner", m.stutterOwner.load()); f->setProperty ("preset", proc.currentPreset);
     juce::Array<juce::var> lv; for (auto& x : m.layerLevel) lv.add (x.load()); f->setProperty ("layers", lv);

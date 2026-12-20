@@ -205,6 +205,79 @@ int main (int argc, char** argv)
         int zc = 0; for (size_t i = (size_t) SR; i + 1 < (size_t) (SR * 2); ++i) if (all[i] <= 0 && all[i + 1] > 0) ++zc;
         ok (std::abs (zc - 440) <= 1, "justesse : note 69 = " + std::to_string (zc) + " Hz (440 attendus)");
     }
+    // 10) scénario « hôte Mac » (Logic, FL Studio Mac) : décompte avec position négative, tailles de bloc variables,
+    //     rafales de notes qui se chevauchent (vol de voix), pédale de sustain, pitch bend, All Notes Off, arrêt.
+    //     Exigences : aucun NaN, jamais ≥ 0 dBFS, et retour au VRAI silence (moteur au repos) après la fin des notes et des effets.
+    {
+        uint32_t seed = 12345u; auto rnd = [&] () { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / 16777216.0; };
+        int tested = 0, bad = 0; std::string bads; double pkAll = 0;
+        for (int i = 0; i < kNumPresets; ++i)
+        {
+            if (i % 3 != 0 && kPresets[i].meat != 1) continue;   // un preset sur trois + tous les Chicken (stutter synchronisé)
+            ++tested;
+            Engine e; e.prepare (SR, 1024); e.setParams (toParams (kPresets[i])); e.reset();
+            struct Ev { double t; int type, a; float v; }; std::vector<Ev> ev;   // type 0 on, 1 off, 2 sustain, 3 bend, 4 all off
+            for (int k = 0; k < 60; ++k) { const double t = rnd() * 6.0, d = 0.05 + rnd() * 1.4; const int nt = 36 + (int) (rnd() * 48); ev.push_back ({ t, 0, nt, (float) (0.3 + 0.7 * rnd()) }); ev.push_back ({ t + d, 1, nt, 0 }); }
+            ev.push_back ({ 1.5, 2, 1, 0 }); ev.push_back ({ 3.0, 2, 0, 0 });
+            for (int k = 0; k < 20; ++k) ev.push_back ({ rnd() * 6.0, 3, 0, (float) (rnd() * 2 - 1) });
+            ev.push_back ({ 6.5, 3, 0, 0 }); ev.push_back ({ 7.0, 4, 0, 0 });
+            std::sort (ev.begin(), ev.end(), [] (const Ev& a, const Ev& b) { return a.t < b.t; });
+            const double bpm = 96 + 40 * rnd(); size_t ei = 0; int pos = 0; const int total = (int) (SR * 20.0);
+            std::vector<float> L (1024), R (1024); bool fin = true; double pk = 0, endPk = 0;
+            while (pos < total)
+            {
+                const int n = std::min (total - pos, 16 + (int) (rnd() * 1008));
+                const double ppq = -8.0 + pos / SR * bpm / 60.0;   // décompte : la lecture démarre 8 temps avant la mesure 1
+                int done = 0; bool first = true;
+                while (ei < ev.size() && (int) (ev[ei].t * SR) < pos + n)
+                {
+                    const int at = std::max (0, (int) (ev[ei].t * SR) - pos);
+                    if (at > done) { e.process (L.data() + done, R.data() + done, at - done, first ? ppq : -1.0, true); first = false; done = at; }
+                    const auto& x = ev[ei++];
+                    if (x.type == 0) e.noteOn (x.a, x.v); else if (x.type == 1) e.noteOff (x.a); else if (x.type == 2) e.setSustain (x.a != 0);
+                    else if (x.type == 3) e.setPitchBend (x.v); else e.allNotesOff();
+                }
+                if (done < n) e.process (L.data() + done, R.data() + done, n - done, first ? ppq : -1.0, true);
+                for (int k = 0; k < n; ++k)
+                {
+                    const double m = std::max (std::fabs (L[(size_t) k]), std::fabs (R[(size_t) k]));
+                    fin = fin && std::isfinite (L[(size_t) k]) && std::isfinite (R[(size_t) k]); pk = std::max (pk, m);
+                    if (pos + k > total - (int) SR) endPk = std::max (endPk, m);
+                }
+                pos += n;
+            }
+            pkAll = std::max (pkAll, pk);
+            const bool g = fin && pk < 1.0 && endPk == 0.0 && e.isIdle() && e.meter.notes.load() == 0;
+            if (! g) { ++bad; bads += std::string (" ") + kPresets[i].name + " (fin " + f1 (db (endPk)) + " dB" + (e.isIdle() ? "" : ", moteur actif") + ")"; }
+        }
+        ok (bad == 0, "scénario hôte Mac sur " + std::to_string (tested) + " presets (décompte à position négative, blocs de 16 à 1024, 60 notes qui se chevauchent, pédale, pitch bend, All Notes Off) : aucun NaN, crête " + f1 (db (pkAll)) + " dBFS, silence absolu et moteur au repos 13 s après l'arrêt" + bads);
+    }
+    // 11) repos : une instance silencieuse ne consomme presque rien
+    {
+        Params p = toParams (kPresets[0]); Engine e; e.prepare (SR, 256); e.setParams (p); e.reset(); std::vector<float> L (256), R (256);
+        e.noteOn (60, .8f); for (int b = 0; b < 40; ++b) e.process (L.data(), R.data(), 256); e.noteOff (60);
+        for (int b = 0; b < (int) (SR * 12) / 256; ++b) e.process (L.data(), R.data(), 256);
+        const auto s = std::chrono::steady_clock::now(); for (int b = 0; b < (int) (SR * 10) / 256; ++b) e.process (L.data(), R.data(), 256);
+        const double sec = std::chrono::duration<double> (std::chrono::steady_clock::now() - s).count();
+        Engine w; w.prepare (SR, 256); w.setParams (p); w.reset(); w.noteOn (60, .8f); w.process (L.data(), R.data(), 256);   // réveil instantané
+        double wake = 0; for (int b = 0; b < 4; ++b) { w.process (L.data(), R.data(), 256); for (float x : L) wake = std::max (wake, (double) std::fabs (x)); }
+        ok (e.isIdle() && sec < 0.05 && wake > 1e-3, "repos : 10 s de silence calculées en " + f1 (sec * 1000) + " ms (moteur endormi après la dernière queue), réveil immédiat à la note suivante");
+    }
+    // 12) chorus / delay : lecture toujours dans le tampon, même aux positions limites (avant : une case hors tampon → bruit blanc aléatoire sur Mac)
+    {
+        bool fin = true; double pk = 0;
+        for (double sr : { 44100.0, 48000.0, 88200.0, 96000.0 })
+        {
+            Params p = toParams (kPresets[0]); p.chorus = 1; p.ketchup = 1; p.tomato = true; p.delay = 1; p.delayFb = .9f; p.reverb = 0;
+            for (int div = 0; div < 5; ++div)
+            {
+                p.delayDiv = div; Engine e; e.prepare (sr, 512); e.setParams (p); e.reset(); std::vector<float> L (512), R (512);
+                e.noteOn (60, .8f);
+                for (int b = 0; b < (int) (sr * 3) / 512; ++b) { e.process (L.data(), R.data(), 512, -1.0, false); for (int k = 0; k < 512; ++k) { fin = fin && std::isfinite (L[(size_t) k]); pk = std::max (pk, (double) std::fabs (L[(size_t) k])); } }
+            }
+        }
+        ok (fin && pk < 1.0, "chorus et delay à 44,1 / 48 / 88,2 / 96 kHz, 5 divisions, feedback 90 % : aucun NaN, crête " + f1 (db (pk)) + " dBFS");
+    }
     // 9) charge CPU : 16 voix × 4 couches
     {
         Params p = toParams (kPresets[88]); Engine e; e.prepare (SR, 256); e.setParams (p); e.reset(); std::vector<float> L (256), R (256);

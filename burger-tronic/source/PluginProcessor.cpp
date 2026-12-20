@@ -111,9 +111,8 @@ void BurgerProcessor::prepareToPlay (double sr, int block)
     engine.prepare (sr, block);
 }
 
-void BurgerProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& midi)
+void BurgerProcessor::readParams()
 {
-    juce::ScopedNoDenormals nd;
     auto v = [this] (int i) { return raw[(size_t) i]->load (std::memory_order_relaxed); };
     bt::Params& q = current;
     for (int l = 0; l < 4; ++l)
@@ -128,14 +127,48 @@ void BurgerProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffe
     q.reverb = v (G_REVERB); q.reverbSize = v (G_RVSIZE); q.tomato = v (G_TOMATO) > .5f; q.delay = v (G_DELAY); q.delayDiv = (int) v (G_DELAYDIV); q.delayFb = v (G_DELAYFB);
     q.salad = v (G_SALAD) > .5f; q.width = v (G_WIDTH); q.friedOnion = v (G_FRIED) > .5f; q.vinyl = v (G_VINYL); q.rawOnion = v (G_RAW) > .5f; q.hiss = v (G_HISS);
     q.glide = v (G_GLIDE); q.velo = v (G_VELO); q.bendRange = v (G_BEND); q.level = v (G_LEVEL);
+    if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition())
+        if (auto bpm = pos->getBpm()) q.bpm = juce::jlimit (20.0, 400.0, *bpm);
+    engine.setParams (q);
+}
+
+void BurgerProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& midi)
+{
+    juce::ScopedNoDenormals nd;
+    if (hostResetPending.exchange (false)) engine.allNotesOff();
+    readParams();
+    const bool wasBypassed = bypassed.exchange (false);
+    handleMidi (b, midi, true);
+    if (wasBypassed || bypassGain < 1.f)
+    {   // sortie du bypass : fondu d'entrée de 20 ms
+        const float step = (float) (1.0 / (0.02 * juce::jmax (1.0, getSampleRate()))); const int n = b.getNumSamples();
+        for (int c = 0; c < b.getNumChannels(); ++c) { float g = bypassGain; auto* d = b.getWritePointer (c); for (int i = 0; i < n; ++i) { g = juce::jmin (1.f, g + step); d[i] *= g; } }
+        bypassGain = juce::jmin (1.f, bypassGain + step * (float) n);
+    }
+    if (! license.allowed()) { if (licOk) b.applyGainRamp (0, b.getNumSamples(), 1.f, 0.f); else b.clear(); licOk = false; } else licOk = true;
+}
+
+void BurgerProcessor::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer& midi)
+{   // bypass d'un instrument : on ne lance plus de notes, mais les relâchements et All Notes Off passent toujours
+    // (avant : les Note Off envoyés pendant le bypass étaient perdus → notes bloquées au retour). Le moteur termine ses queues
+    // en silence puis s'endort ; la sortie descend à zéro en 20 ms, sans clic.
+    juce::ScopedNoDenormals nd;
+    if (! bypassed.exchange (true)) engine.allNotesOff();
+    if (hostResetPending.exchange (false)) engine.allNotesOff();
+    readParams();
+    handleMidi (b, midi, false);
+    const float step = (float) (1.0 / (0.02 * juce::jmax (1.0, getSampleRate()))); const int n = b.getNumSamples();
+    for (int c = 0; c < b.getNumChannels(); ++c) { float g = bypassGain; auto* d = b.getWritePointer (c); for (int i = 0; i < n; ++i) { g = juce::jmax (0.f, g - step); d[i] *= g; } }
+    bypassGain = juce::jmax (0.f, bypassGain - step * (float) n);
+}
+
+void BurgerProcessor::handleMidi (juce::AudioBuffer<float>& b, juce::MidiBuffer& midi, bool notesAllowed)
+{
     double ppq = -1; bool playing = false;
     if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition())
     {
-        if (auto bpm = pos->getBpm()) q.bpm = juce::jlimit (20.0, 400.0, *bpm);
         playing = pos->getIsPlaying(); if (auto p = pos->getPpqPosition()) ppq = *p;
     }
-    engine.setParams (q);
-
     const int n = b.getNumSamples();
     float* L = b.getWritePointer (0);
     float* R = b.getNumChannels() > 1 ? b.getWritePointer (1) : nullptr;
@@ -160,7 +193,7 @@ void BurgerProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffe
         const int at = juce::jlimit (0, n, m.samplePosition);
         if (at > done) { render (done, at - done); done = at; }
         const auto msg = m.getMessage();
-        if (msg.isNoteOn()) engine.noteOn (msg.getNoteNumber(), msg.getFloatVelocity());
+        if (msg.isNoteOn()) { if (notesAllowed) engine.noteOn (msg.getNoteNumber(), msg.getFloatVelocity()); }
         else if (msg.isNoteOff()) engine.noteOff (msg.getNoteNumber());
         else if (msg.isPitchWheel()) engine.setPitchBend ((float) (msg.getPitchWheelValue() - 8192) / 8192.f);
         else if (msg.isControllerOfType (1)) engine.setModWheel ((float) msg.getControllerValue() / 127.f);
@@ -170,7 +203,6 @@ void BurgerProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffe
     }
     if (done < n) render (done, n - done);
     for (int c = 2; c < b.getNumChannels(); ++c) b.clear (c, 0, n);
-    if (! license.allowed()) { if (licOk) b.applyGainRamp (0, n, 1.f, 0.f); else b.clear(); licOk = false; } else licOk = true;
 }
 
 int BurgerProcessor::getNumPrograms() { return bt::kNumPresets; }

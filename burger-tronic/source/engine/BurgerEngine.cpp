@@ -19,7 +19,7 @@ inline float polyBlep (double t, double dt)
 }
 inline uint32_t xorshift (uint32_t& s) { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; }
 inline float noise (uint32_t& s) { return (float) ((int32_t) xorshift (s)) * (1.f / 2147483648.f); }
-inline float logCosh (float x) { const float a = std::fabs (x); return a > 9.f ? a - 0.693147f : std::log (std::cosh (x)); }
+inline double logCosh (double x) { const double a = std::fabs (x); return a > 18.0 ? a - 0.6931471805599453 : std::log (std::cosh (x)); }
 
 // ---------- tables d'ondes à bande limitée (construites une seule fois, partagées) ----------
 struct Tables { std::vector<float> d; float& at (int t, int f, int m, int i) { return d[(size_t) ((((t * 2 + f) * kMips + m) * (kTabLen + 1)) + i)]; } };
@@ -89,10 +89,9 @@ void Engine::prepare (double sampleRate, int)
     reset();
 }
 
-void Engine::reset()
-{
+void Engine::snap()
+{   // recale toutes les valeurs lissées sur les réglages actuels (utilisé au reset et au réveil après un silence complet)
     cur = next;
-    for (auto& v : voices) { v = Voice {}; }
     for (int l = 0; l < kLayers; ++l)
     {
         const auto& lp = cur.layer[l]; auto& s = ls[(size_t) l];
@@ -104,10 +103,25 @@ void Engine::reset()
     smMaster = dbToGain (cur.mayo + cur.level - 2.f); smKetchup = cur.ketchup; smChorus = cur.chorus; smReverb = cur.reverb; smRvSize = cur.reverbSize;
     smDelay = cur.tomato ? cur.delay : 0.f; smDelayFb = cur.delayFb; smWidth = cur.salad ? cur.width : 1.f; smVinyl = cur.friedOnion ? cur.vinyl : 0.f; smHiss = cur.rawOnion ? cur.hiss : 0.f;
     smSc = cur.scAmount; smVelo = cur.velo; curBun = cur.bun; curMeat = cur.meat; curFilter = cur.filterType; curStutter = cur.stutter; recipeGain = 1; recipeSwitch = false;
-    bend = bendTarget; wheel = wheelTarget; beat = 0; lfoPhase = 0; duck = duckTarget = 0;
+    rvSizeCached = -1.f;
+}
+
+void Engine::clearFx()
+{
     std::fill (chL.begin(), chL.end(), 0.f); std::fill (chR.begin(), chR.end(), 0.f); std::fill (dlL.begin(), dlL.end(), 0.f); std::fill (dlR.begin(), dlR.end(), 0.f);
     for (auto& f : fdn) std::fill (f.begin(), f.end(), 0.f);
     std::fill (pre.begin(), pre.end(), 0.f);
+    dlLpL = dlLpR = 0; for (int i = 0; i < kFdn; ++i) fdnLp[i] = 0;
+    sideLp = 0; dXl = dXr = 0; crackle = crackleLp = 0; pink[0] = pink[1] = pink[2] = 0; vinylLp[0] = vinylLp[1] = 0; activity = 0;
+}
+
+void Engine::reset()
+{
+    for (auto& v : voices) { v = Voice {}; }
+    snap();
+    idle = false; quietCount = 0;
+    bend = bendTarget; wheel = wheelTarget; beat = 0; lfoPhase = 0; duck = duckTarget = 0;
+    clearFx();
     chPos = dlPos = prePos = 0; for (int i = 0; i < kFdn; ++i) { fdnPos[i] = 0; fdnLp[i] = 0; }
     dlTime = 0; dlLpL = dlLpR = 0; sideLp = 0; dXl = dXr = 0; dcXl = dcXr = dcYl = dcYr = 0; activity = 0; crackle = crackleLp = 0; pink[0] = pink[1] = pink[2] = 0; vinylLp[0] = vinylLp[1] = 0;
     rng = 0x9E3779B9u; lastFreq = 0;
@@ -131,6 +145,7 @@ void Engine::startVoice (Voice& v, int note, float vel, bool fromPrev)
 void Engine::noteOn (int note, float vel)
 {
     if (vel <= 0) { noteOff (note); return; }
+    if (idle) { idle = false; quietCount = 0; snap(); }   // sortie du repos : réglages recalés (aucun son n'était en cours)
     // sidechain interne : chaque note de la couche « source » fait respirer les couches sidechainées
     duckTarget = 1;
     for (auto& v : voices) if (v.active && v.note == note && ! v.stealing) { startVoice (v, note, vel, true); return; }   // re-déclenchement sans couper
@@ -272,8 +287,10 @@ void Engine::fxChorus (float& l, float& r)
     chL[(size_t) chPos] = l; chR[(size_t) chPos] = r;
     auto rd = [&] (const std::vector<float>& b, float delaySamples)
     {
-        float p = (float) chPos - delaySamples; while (p < 0) p += (float) N;
-        const int i = (int) p; const float fr = p - (float) i; const int j = (i + 1) % N;
+        // position de lecture : arithmétique en double et index replié dans [0, N[ (avant : l'arrondi float pouvait donner i == N,
+        // lecture d'une case hors du tampon → valeur au hasard → bruit blanc aléatoire, surtout sur Mac)
+        double p = (double) chPos - (double) delaySamples; while (p < 0) p += (double) N;
+        int i = (int) p; const float fr = (float) (p - (double) i); if (i >= N) i -= N; const int j = (i + 1) % N;
         return b[(size_t) i] + (b[(size_t) j] - b[(size_t) i]) * fr;
     };
     const float base = (float) (0.012 * sr), dep = (float) (0.0025 * sr);
@@ -294,8 +311,8 @@ void Engine::fxDelay (float& l, float& r, float wet)
     const float target = clampf ((float) (60.0 / std::max (cur.bpm, 20.0)) * mult[std::clamp (cur.delayDiv, 0, 4)], 0.02f, 2.8f) * (float) sr;
     if (dlTime <= 0) dlTime = target;
     dlTime += (target - dlTime) * (float) (1.0 - std::exp (-1.0 / (0.06 * sr)));   // le temps glisse, jamais de saut
-    float p = (float) dlPos - dlTime; while (p < 0) p += (float) N;
-    const int i = (int) p; const float fr = p - (float) i; const int j = (i + 1) % N;
+    double p = (double) dlPos - (double) dlTime; while (p < 0) p += (double) N;   // même correction que le chorus (index toujours dans le tampon)
+    int i = (int) p; const float fr = (float) (p - (double) i); if (i >= N) i -= N; const int j = (i + 1) % N;
     const float yl = dlL[(size_t) i] + (dlL[(size_t) j] - dlL[(size_t) i]) * fr, yr = dlR[(size_t) i] + (dlR[(size_t) j] - dlR[(size_t) i]) * fr;
     dlLpL += (yl - dlLpL) * 0.35f; dlLpR += (yr - dlLpR) * 0.35f;
     const float fb = clampf (smDelayFb, 0.f, 0.9f);
@@ -308,7 +325,11 @@ void Engine::fxReverb (float& l, float& r, float wet)
 {
     const int P = (int) pre.size();
     const float in = pre[(size_t) prePos] ; pre[(size_t) prePos] = (l + r) * 0.5f; prePos = (prePos + 1) % P;
-    const float rt = 0.6f + smRvSize * 5.4f;
+    if (std::fabs (smRvSize - rvSizeCached) > 1e-4f)
+    {
+        rvSizeCached = smRvSize; const float rt = 0.6f + smRvSize * 5.4f;
+        for (int i = 0; i < kFdn; ++i) fdnG[i] = std::pow (10.f, -3.f * (float) fdnLen[i] / (rt * (float) sr));
+    }
     float y[kFdn];
     for (int i = 0; i < kFdn; ++i) y[i] = fdn[i][(size_t) fdnPos[i]];
     // Hadamard 8 points
@@ -319,7 +340,7 @@ void Engine::fxReverb (float& l, float& r, float wet)
     float ol = 0, orr = 0;
     for (int i = 0; i < kFdn; ++i)
     {
-        const float g = std::pow (10.f, -3.f * (float) fdnLen[i] / (rt * (float) sr));
+        const float g = fdnG[i];
         fdnLp[i] += (h[i] * 0.35355f - fdnLp[i]) * 0.55f;
         fdn[i][(size_t) fdnPos[i]] = fdnLp[i] * g + in * ((i & 1) ? 0.5f : -0.5f);
         fdnPos[i] = (fdnPos[i] + 1) % fdnLen[i];
@@ -335,13 +356,23 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
     const float a = 1.f - aSm, aFast = (float) (1.0 - std::exp (-1.0 / (0.002 * sr)));
     const float rampOn = (float) (1.0 / (0.015 * sr)), rampSw = (float) (1.0 / (0.010 * sr));
     const float duckRel = (float) std::exp (-1.0 / (0.12 * sr));
-    const float actAtk = (float) (1.0 - std::exp (-1.0 / (0.02 * sr))), actRel = (float) std::exp (-1.0 / (1.5 * sr));
+    // bruits des garnitures (vinyle, souffle) : ils suivent les notes jouées et s'éteignent ~1 s après le relâchement
+    // (avant : constante de 1,5 s → grésillement audible ~10 s après la dernière note)
+    const float actAtk = (float) (1.0 - std::exp (-1.0 / (0.02 * sr))), actRel = (float) std::exp (-1.0 / (0.25 * sr));
     const float glideC = np.glide > 0.001f ? (float) std::exp (-1.0 / (np.glide * sr)) : 0.f;
     const float pitchDrop = (float) std::exp (-1.0 / (0.03 * sr));
     static const float lfoBeats[7] = { 4.f, 2.f, 1.f, 0.5f, 0.25f, 2.f / 3.f, 1.f / 3.f };
 
+    const double beatInc = np.bpm / 60.0 / sr;
     for (int i = 0; i < n; ++i)
     {
+        if (idle)
+        {   // repos : l'horloge avance (synchro DAW), rien d'autre ne tourne
+            beat += beatInc;
+            if (! np.lfoSync) { lfoPhase += np.lfoRate / sr; if (lfoPhase >= 1.0) lfoPhase -= 1.0; }
+            L[i] = 0; R[i] = 0; meterAcc *= 0.9997f;
+            continue;
+        }
         // --- commutations discrètes : fondu de sortie, changement, fondu d'entrée
         const bool recipeDiff = np.bun != curBun || np.meat != curMeat || np.filterType != curFilter || np.stutter != curStutter;
         if (recipeDiff || recipeSwitch)
@@ -377,8 +408,8 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
         }
 
         // --- horloge, LFO
-        beat += np.bpm / 60.0 / sr;
-        if (np.lfoSync) lfoPhase = std::fmod (beat / lfoBeats[std::clamp (np.lfoDiv, 0, 6)], 1.0);
+        beat += beatInc;
+        if (np.lfoSync) { const double q = beat / lfoBeats[std::clamp (np.lfoDiv, 0, 6)]; lfoPhase = q - std::floor (q); }   // toujours dans [0, 1[, même au décompte
         else { lfoPhase += np.lfoRate / sr; if (lfoPhase >= 1.0) lfoPhase -= 1.0; }
         const float lfo = (float) std::sin (kTwoPi * lfoPhase), depth = clampf (smJuice + wheel, 0.f, 1.f);
         float* dg = lfoDestGain;
@@ -394,7 +425,7 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
         }
         filterTick = (filterTick + 1) & 3;
         // --- voix → bus par couche
-        float busL[kLayers] {}, busR[kLayers] {}; int playingNotes = 0;
+        float busL[kLayers] {}, busR[kLayers] {}; int playingNotes = 0; bool anyVoice = false;
         for (auto& v : voices)
         {
             if (! v.active) continue;
@@ -409,6 +440,7 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
                 busL[l] += ll; busR[l] += rr; alive |= ! v.lv[(size_t) l].done;
             }
             if (! alive) { v.active = false; continue; }
+            anyVoice = true;
             if (v.held || v.sustained) ++playingNotes;
         }
 
@@ -429,7 +461,8 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
             const double pos = beat * rate; const long long k = (long long) std::floor (pos); const float u = (float) (pos - (double) k);
             const float xf = clampf ((float) (0.006 * np.bpm / 60.0 * rate), 0.01f, 0.5f);
             for (int l = 0; l < kLayers; ++l) stT[l] = 0;
-            const int o = list[(int) (k % cnt)], nx = list[(int) ((k + 1) % cnt)]; owner = o;
+            const int ki = (int) (((k % cnt) + cnt) % cnt);   // modulo positif : pendant le décompte de Logic la position est négative
+            const int o = list[ki], nx = list[(ki + 1) % cnt]; owner = o;
             if (u > 1.f - xf) { const float t = (u - (1.f - xf)) / xf; stT[o] += std::pow (std::max (0.f, std::cos (t * 1.5707963f)), 1.47f); stT[nx] += std::pow (std::max (0.f, std::sin (t * 1.5707963f)), 1.47f); } else stT[o] = 1.f;
         }
         float sumL = 0, sumR = 0;
@@ -452,10 +485,10 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
         {
             const float g = 1.f + smBite * 9.f, comp = (1.f + smBite * 1.5f) / g, w = clampf (smBite * 4.f, 0.f, 1.f);
             auto sat = [&] (float x, float& x1)
-            {
-                const float xs = x * g; float y;
-                const float d = xs - x1; y = std::fabs (d) > 1e-4f ? (logCosh (xs) - logCosh (x1)) / d : std::tanh (0.5f * (xs + x1));
-                x1 = xs; return y * comp;
+            {   // ADAA 1er ordre calculé en double : sans ça, la soustraction de deux log-cosh voisins en float produit un souffle granuleux
+                const double xs = (double) x * g, d = xs - (double) x1;
+                const double y = std::fabs (d) > 1e-6 ? (logCosh (xs) - logCosh ((double) x1)) / d : std::tanh (0.5 * (xs + (double) x1));
+                x1 = (float) xs; return (float) y * comp;
             };
             const float yl = sat (sumL, dXl), yr = sat (sumR, dXr);
             sumL += (yl - sumL) * w; sumR += (yr - sumR) * w;
@@ -472,7 +505,7 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
             const float S2 = sideLp + (S - sideLp) * clampf (smWidth, 0.f, 2.f);
             sumL = M + S2; sumR = M - S2;
         }
-        activity = playingNotes > 0 ? activity + (1.f - activity) * actAtk : activity * actRel;
+        activity = playingNotes > 0 ? activity + (1.f - activity) * actAtk : (activity > 1e-4f ? activity * actRel : 0.f);
         if (smVinyl > 1e-4f || smHiss > 1e-4f)
         {
             const float vc = (float) (1.0 - std::exp (-kTwoPi * (18000.0 - 11000.0 * smVinyl) / sr));
@@ -500,6 +533,11 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
         ol = protect (ol); orr = protect (orr);
         if (! std::isfinite (ol) || ! std::isfinite (orr)) { ol = orr = 0; reset(); }
         L[i] = ol; R[i] = orr;
+        if (! anyVoice && std::fabs (ol) < 1e-5f && std::fabs (orr) < 1e-5f)   // sous −100 dBFS : inaudible
+        {
+            if (++quietCount > (int) (3.0 * sr)) { idle = true; quietCount = 0; clearFx(); dcXl = dcXr = dcYl = dcYr = 0; }
+        }
+        else quietCount = 0;
 
         meterAcc = std::max (meterAcc * 0.9997f, std::max (std::fabs (ol), std::fabs (orr)));
         if (++scopeDiv >= 4) { scopeDiv = 0; meter.scope[(size_t) scopePos].store ((ol + orr) * 0.5f, std::memory_order_relaxed); scopePos = (scopePos + 1) & 127; }
@@ -509,5 +547,7 @@ void Engine::process (float* L, float* R, int n, double ppqAtStart, bool playing
         meter.lfo.store (lfo * depth, std::memory_order_relaxed);
     }
     meter.level.store (meterAcc, std::memory_order_relaxed);
+    meter.idle.store (idle, std::memory_order_relaxed);
+    if (idle) meter.notes.store (0, std::memory_order_relaxed);
 }
 } // namespace bt

@@ -57,6 +57,7 @@ struct Meter
 {
     std::atomic<float> level { 0 }, duck { 0 }, lfo { 0 };
     std::atomic<int> notes { 0 }, stutterOwner { -1 };
+    std::atomic<bool> idle { false };                      // moteur au repos (copie lisible par l'interface)
     std::array<std::atomic<float>, kLayers> layerLevel {};
     std::array<std::atomic<float>, 128> scope {};
 };
@@ -67,6 +68,7 @@ public:
     Engine();
     void prepare (double sampleRate, int maxBlock);
     void reset();
+    bool isIdle() const { return idle; }                   // vrai silence : plus aucune voix ni queue d'effet
     void setParams (const Params& p) { next = p; }
     void noteOn (int note, float vel);
     void noteOff (int note);
@@ -98,6 +100,8 @@ private:
         float cut = 12000, res = 0.1f, level = 0.7f, pan = 0, tune = 0, detune = 8, shape = 0.5f;
         float sw = 1; int engine = kVA, wave = 2; bool switching = false; float onGain = 1;
     };
+    void snap();
+    void clearFx();
     void startVoice (Voice& v, int note, float vel, bool legatoFreq);
     float renderLayer (Voice& v, int li, const LayerParams& lp, LayerState& ls, float lfoPitch, float lfoCut, float& outR);
     static float oscVA (double ph, double dt, int wave, float shape);
@@ -130,13 +134,15 @@ private:
     // delay
     std::vector<float> dlL, dlR; int dlPos = 0; float dlTime = 0, dlLpL = 0, dlLpR = 0;
     // réverbe FDN
-    std::vector<float> fdn[kFdn]; int fdnLen[kFdn] {}, fdnPos[kFdn] {}; float fdnLp[kFdn] {};
+    std::vector<float> fdn[kFdn]; int fdnLen[kFdn] {}, fdnPos[kFdn] {}; float fdnLp[kFdn] {}, fdnG[kFdn] {}, rvSizeCached = -1.f;
     std::vector<float> pre; int prePos = 0;
     // largeur : passe-bas du côté (basses protégées)
     float sideLp = 0;
     // bruits
     uint32_t rng = 0x9E3779B9u; float pink[3] {}, crackle = 0, crackleLp = 0, vinylLp[2] {}, activity = 0;
     // sortie
+    // repos (silence complet)
+    bool idle = false; int quietCount = 0;
     float dcXl = 0, dcXr = 0, dcYl = 0, dcYr = 0; int scopeDiv = 0, scopePos = 0; float meterAcc = 0; int meterCnt = 0;
 };
 } // namespace bt

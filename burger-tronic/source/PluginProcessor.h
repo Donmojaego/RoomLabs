@@ -10,6 +10,8 @@ public:
     BurgerProcessor();
     void prepareToPlay (double sr, int block) override;
     void releaseResources() override {}
+    void reset() override { hostResetPending.store (true); }   // l'hôte (Logic : stop / locate, VST3 : arrêt du traitement) → notes relâchées au bloc suivant
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     juce::AudioProcessorEditor* createEditor() override;
@@ -34,10 +36,15 @@ public:
     bt::Engine engine;
     int currentPreset = 0;
     juce::var ui;                                      // vue (fermée / ouverte), onglet, préférences de ce projet
+    std::atomic<bool> bypassed { false };              // lu par l'interface : animations en pause pendant le bypass
     static constexpr int kStateVersion = 1;
 private:
     std::vector<std::atomic<float>*> raw;              // pointeurs mis en cache, dans l'ordre de paramIds() (aucune chaîne dans processBlock)
     bt::Params current;
     bool licOk = true;
+    std::atomic<bool> hostResetPending { false };
+    float bypassGain = 1.f;                            // fondu de 20 ms à l'entrée / sortie du bypass (aucun clic)
+    void readParams();
+    void handleMidi (juce::AudioBuffer<float>&, juce::MidiBuffer&, bool notesAllowed);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BurgerProcessor)
 };

@@ -23,7 +23,7 @@ private:
     BurgerProcessor& proc;
     std::unique_ptr<juce::PropertiesFile> props;
     std::map<juce::String, float> sent; std::set<juce::String> inGesture;
-    int zoom = 100; bool open = false; bool sizing = false;
+    int zoom = 100; bool open = false; bool wasShowing = true, lastFbQuiet = false, lastBypass = false; bool sizing = false;
     std::unique_ptr<juce::WebBrowserComponent> web;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BurgerEditor)
 };

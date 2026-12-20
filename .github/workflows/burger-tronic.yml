@@ -115,6 +115,21 @@ jobs:
         if: steps.tests.outcome == 'failure' || steps.pv.outcome == 'failure'
         run: exit 1
 
+  apple-silicon:
+    name: Tests moteur sur Apple Silicon (arm64 natif + Intel via Rosetta)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests moteur (clang Apple, mêmes options que le plugin)
+        run: |
+          clang++ -std=c++20 -O3 -arch arm64 -arch x86_64 -Isource tests/EngineTest.cpp source/engine/BurgerEngine.cpp -o EngineTestMac
+          echo "### arm64 (Apple Silicon natif)"; arch -arm64 ./EngineTestMac RAPPORT-ARM.md
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then echo "### x86_64 (Rosetta)"; arch -x86_64 ./EngineTestMac RAPPORT-X64.md; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapport-apple-silicon
+          path: burger-tronic/RAPPORT-*.md
+
   macos:
     name: macOS AU + VST3 + DMG
     runs-on: macos-15-intel
@@ -153,6 +168,31 @@ jobs:
       - name: Installeurs DMG
         run: |
           installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/BurgerTronic_artefacts/Release
+      - name: Test d'installation réelle (pkg installé deux fois, chemins standard, binaires universels, signature)
+        run: |
+          P="BURGER TRONIC"; ok=1
+          DMG=$(ls BurgerTronic-macOS-*.dmg | head -1); MNT=$(mktemp -d); hdiutil attach "$DMG" -mountpoint "$MNT" -nobrowse -quiet
+          PKG=$(find "$MNT" -maxdepth 1 -name "*.pkg" | head -1)
+          # leurre : une ancienne copie portant le même identifiant ailleurs sur le disque (cas qui faisait « disparaître » le VST3)
+          mkdir -p "$HOME/Desktop/ancien"; cp -R "build/BurgerTronic_artefacts/Release/Standalone/$P.app" "$HOME/Desktop/ancien/"
+          rm -rf "$HOME/Library/Audio/Plug-Ins/Components/$P.component"
+          sudo installer -pkg "$PKG" -target / > inst1.txt 2>&1 && sudo installer -pkg "$PKG" -target / > inst2.txt 2>&1 || { ok=0; cat inst1.txt inst2.txt; }
+          hdiutil detach "$MNT" -quiet || true
+          echo "" >> RAPPORT-MAC.md; echo "## Installation réelle du .pkg (deux fois de suite)" >> RAPPORT-MAC.md
+          for B in "/Library/Audio/Plug-Ins/VST3/$P.vst3" "/Library/Audio/Plug-Ins/Components/$P.component" "/Applications/$P.app"; do
+            X="$B/Contents/MacOS/$P"
+            if [ -f "$X" ]; then
+              A=$(lipo -archs "$X"); echo "- [OK] présent : $B ($A)" >> RAPPORT-MAC.md
+              case "$A" in *arm64*x86_64*|*x86_64*arm64*) ;; *) ok=0; echo "- [ÉCHEC] binaire non universel : $B" >> RAPPORT-MAC.md ;; esac
+              codesign --verify --deep --strict "$B" 2>/dev/null && echo "- [OK] signature valide : $B" >> RAPPORT-MAC.md || { ok=0; echo "- [ÉCHEC] signature : $B" >> RAPPORT-MAC.md; }
+            else ok=0; echo "- [ÉCHEC] absent après installation : $B" >> RAPPORT-MAC.md; fi
+          done
+          if [ -f "/Library/Audio/Plug-Ins/VST3/$P.vst3/Contents/Info.plist" ] && grep -q "BNDL" "/Library/Audio/Plug-Ins/VST3/$P.vst3/Contents/PkgInfo"; then echo "- [OK] le VST3 installé est bien un VST3 (pas une autre copie déplacée)" >> RAPPORT-MAC.md; else ok=0; echo "- [ÉCHEC] contenu du VST3 installé" >> RAPPORT-MAC.md; fi
+          test -f "$HOME/Desktop/ancien/$P.app/Contents/MacOS/$P" && echo "- [OK] l'ancienne copie ailleurs sur le disque n'a pas été touchée (aucun déplacement)" >> RAPPORT-MAC.md || { ok=0; echo "- [ÉCHEC] l'installeur a déplacé un bundle vers l'ancienne copie" >> RAPPORT-MAC.md; }
+          killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
+          if auval -v aumu BgTr Rmlb > auval-installe.txt 2>&1; then echo "- [OK] auval sur l'AU installé dans /Library" >> RAPPORT-MAC.md; else ok=0; echo "- [ÉCHEC] auval sur l'AU installé" >> RAPPORT-MAC.md; tail -n 30 auval-installe.txt; fi
+          cat RAPPORT-MAC.md
+          [ "$ok" = 1 ] || echo "fail=1" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: rapport-macos
