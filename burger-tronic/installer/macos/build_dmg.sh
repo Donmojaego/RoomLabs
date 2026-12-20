@@ -16,8 +16,12 @@ mkdir -p "$WORK/dmg"
 pkgbuild --analyze --root "$PKGROOT" "$WORK/comp.plist"
 n=$(/usr/libexec/PlistBuddy -c "Print" "$WORK/comp.plist" | grep -c "RootRelativeBundlePath")
 for ((i = 0; i < n; i++)); do
-  /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$WORK/comp.plist"
-  /usr/libexec/PlistBuddy -c "Set :$i:BundleOverwriteAction upgrade" "$WORK/comp.plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$WORK/comp.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :$i:BundleIsRelocatable bool false" "$WORK/comp.plist"
+  /usr/libexec/PlistBuddy -c "Set :$i:BundleOverwriteAction upgrade" "$WORK/comp.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :$i:BundleOverwriteAction string upgrade" "$WORK/comp.plist"
+done
+echo "Composants du paquet (aucun déplaçable) :"; /usr/libexec/PlistBuddy -c "Print" "$WORK/comp.plist"
+for ((i = 0; i < n; i++)); do
+  [ "$(/usr/libexec/PlistBuddy -c "Print :$i:BundleIsRelocatable" "$WORK/comp.plist")" = "false" ] || { echo "bundle $i encore déplaçable"; exit 1; }
 done
 # après installation : macOS relit la liste des Audio Units (Logic, FL Studio, Ableton voient tout de suite la nouvelle version)
 mkdir -p "$WORK/scripts"; printf '#!/bin/bash\nkillall -9 AudioComponentRegistrar >/dev/null 2>&1 || true\nexit 0\n' > "$WORK/scripts/postinstall"; chmod +x "$WORK/scripts/postinstall"
