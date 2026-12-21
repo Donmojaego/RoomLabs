@@ -1,0 +1,95 @@
+name: Audio to MIDI
+on:
+  push:
+    branches: [main]
+    paths:
+      - suite/plugins/audio_to_midi/**
+      - suite/assets/vst/audio_to_midi/**
+      - suite/tests/A2MTest.cpp
+      - .github/workflows/audio-to-midi.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          nuget install Microsoft.Web.WebView2 -Version 1.0.3485.44 -OutputDirectory nuget -NonInteractive
+          cmake -S suite -B suite/build -A x64 "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$PWD/nuget"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build suite/build --config Release --target A2MTest AudioToMidi_VST3 AudioToMidi_Standalone --parallel 3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & suite/build/Release/A2MTest.exe | Tee-Object suite/build/dsp-windows.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile suite/build/pv.zip
+          Expand-Archive suite/build/pv.zip suite/build/pv
+          $pv=Get-ChildItem suite/build/pv -Recurse -Filter pluginval.exe | Select-Object -First 1
+          $vst=(Resolve-Path 'suite/build/AudioToMidi_artefacts/Release/VST3/Audio to MIDI.vst3').Path
+          $log=(Join-Path $PWD 'suite/build/pluginval-windows.txt')
+          $p=Start-Process $pv.FullName -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log
+          Get-Content $log
+          if ($p.ExitCode -ne 0 -or !(Select-String '^SUCCESS\s*$' $log -Quiet)) { exit 1 }
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" suite/plugins/audio_to_midi/AudioToMidi.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            suite/build/Audio-to-MIDI-Windows.exe
+            suite/build/dsp-windows.txt
+            suite/build/pluginval-windows.txt
+          if-no-files-found: error
+  macos:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S suite -B suite/build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          cmake --build suite/build --config Release --target A2MTest AudioToMidi_VST3 AudioToMidi_Standalone --parallel 2 -- -quiet
+          ./suite/build/Release/A2MTest | tee suite/build/dsp-macos.txt
+          curl --retry 4 -fLsS https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip -o suite/build/pv.zip
+          unzip -q suite/build/pv.zip -d suite/build/pv
+          pv=$(find suite/build/pv -type f -path '*/Contents/MacOS/pluginval' -print -quit)
+          chmod +x "$pv"
+          release=suite/build/AudioToMidi_artefacts/Release
+          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/Audio to MIDI.vst3" 2>&1 | tee suite/build/pluginval-macos.txt
+          grep -q '^SUCCESS[[:space:]]*$' suite/build/pluginval-macos.txt
+          mkdir -p suite/build/pkgroot/Applications suite/build/pkgroot/Library/Audio/Plug-Ins/VST3 suite/build/dmg
+          ditto "$release/Standalone/Audio to MIDI.app" "suite/build/pkgroot/Applications/Audio to MIDI.app"
+          ditto "$release/VST3/Audio to MIDI.vst3" "suite/build/pkgroot/Library/Audio/Plug-Ins/VST3/Audio to MIDI.vst3"
+          pkgbuild --root suite/build/pkgroot --identifier com.roomlabs.audiotomidi.installer --version 0.7.1 --install-location / "suite/build/dmg/Audio to MIDI.pkg"
+          hdiutil create -volname "Room Labs Audio to MIDI" -srcfolder suite/build/dmg -format UDZO suite/build/Audio-to-MIDI-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            suite/build/Audio-to-MIDI-macOS.dmg
+            suite/build/dsp-macos.txt
+            suite/build/pluginval-macos.txt
+          if-no-files-found: error
+  publish:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s release/Audio-to-MIDI-Windows.exe
+          test -s release/Audio-to-MIDI-macOS.dmg
+          gh release create "audio-to-midi-v0.7.1-build-$GITHUB_RUN_NUMBER" release/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Audio to MIDI 0.7.1 (build $GITHUB_RUN_NUMBER)" \
+            --notes "Windows x64 and macOS universal. VST3 and Standalone. DSP tests and pluginval level 7 passed on both platforms."

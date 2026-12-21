@@ -85,7 +85,7 @@ function(rl_add_plugin target)
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/_commandes/*.webp
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/meta.json
         ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
-    if(A_DIR MATCHES "^(noise(_tools)?|surgical)$")
+    if(A_DIR MATCHES "^(noise(_tools)?|surgical|audio_to_midi)$")
         list(APPEND ui ${CMAKE_CURRENT_SOURCE_DIR}/../common/brand/rl_eprouvette_mask.png)
     endif()
     # kit édition 2 (façades Signature / Studio noir / Pocket blanc) : seulement les finitions demandées par le plugin
@@ -129,7 +129,7 @@ rl_add_plugin(LoopRemixLab NAME "Loop Remix Lab" CODE LpRx PRODUCT vst/loop_remi
     SOURCES plugins/loop_remix_lab/RemixProcessor.cpp plugins/loop_remix_lab/RemixDSP.cpp
     CATEGORIES Fx)
 
-rl_add_plugin(AudioToMidi NAME "Audio to MIDI" CODE A2Md PRODUCT vst/audio_to_midi DIR audio_to_midi FACE 950 530 MIDIOUT
+rl_add_plugin(AudioToMidi NAME "Audio to MIDI" CODE A2Md PRODUCT vst/audio_to_midi DIR audio_to_midi FACE 640 690 MIDIOUT
     SOURCES plugins/audio_to_midi/A2MProcessor.cpp plugins/audio_to_midi/A2MDSP.cpp
     CATEGORIES Fx Analyzer)
 

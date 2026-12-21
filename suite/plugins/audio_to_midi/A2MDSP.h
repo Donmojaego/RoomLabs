@@ -8,13 +8,14 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <complex>
 #include <vector>
 
 namespace rl::a2m
 {
 struct Params
 {
-    int mode = 0;               // 0 Mélodie, 1 Batterie
+    int mode = 0;               // 0 Mélodie, 1 Batterie, 2 Accords
     float threshDb = -45.f;     // seuil de déclenchement
     float minLenMs = 60.f;      // durée minimale d'une note
     int transpose = 0;          // demi-tons
@@ -24,7 +25,7 @@ struct Params
 
 struct Event { int offset; int note; int vel; };   // vel 0 = note off
 
-struct Meter { std::atomic<int> note { -1 }; std::atomic<float> hz { 0 }, conf { 0 }, levelDb { -120 }; };
+struct Meter { std::atomic<int> note { -1 }, chord { -1 }; std::atomic<float> hz { 0 }, conf { 0 }, levelDb { -120 }; };
 
 class Engine
 {
@@ -39,11 +40,19 @@ public:
     double latencyMs() const { return 1000.0 * (W * dec) / sr; }
 private:
     void analyseFrame (int offset, Event* ev, int& ne);
+    void analyseChord (int offset, Event* ev, int& ne);
     void emit (Event* ev, int& ne, int off, int note, int vel) { if (ne < kMaxEvents) ev[ne++] = { off, note, vel }; }
     Params prm; double sr = 48000; int dec = 2;
     static constexpr int W = 1024, Hop = 128;              // fenêtre / pas (en échantillons décimés)
     std::vector<float> ring; int rpos = 0, hopCnt = 0, decCnt = 0; float decAcc = 0;
     std::vector<float> frame, diff;
+    static constexpr int fftSize = 4096, chordHop = 512;
+    std::vector<float> chordRing, window, magnitude;
+    std::vector<std::complex<float>> spectrum, twiddle;
+    std::vector<int> bitReverse;
+    std::array<int,128> present{}, absent{};
+    std::array<bool,128> held{};
+    int chordPosition = 0, chordCounter = 0, chordFill = 0, lastMode = -1;
     float aa1 = 0, aa2 = 0;                                // anti-repliement avant décimation
     int curNote = -1, candNote = -1, candFrames = 0, offFrames = 0; float prevDb = -120;
     // batterie

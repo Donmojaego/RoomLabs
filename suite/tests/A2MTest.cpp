@@ -1,5 +1,6 @@
 #include "../plugins/audio_to_midi/A2MDSP.h"
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 #include <vector>
 using namespace rl::a2m;
@@ -19,5 +20,38 @@ int main(int argc,char**argv){
     Params p; p.mode=1; Engine e; e.prepare(sr); e.setParams(p); e.reset(); auto ev=run(e,x,300); int on=0,k=0,sn=0; for(auto& q:ev) if(q.vel>0){++on; if(q.note==36)++k; else ++sn;}
     std::printf("   coups %d (grosse caisse %d, autres %d)\n",on,k,sn); ok(on==8,"batterie : 8 coups détectés"); ok(k>=3&&sn>=3,"grosse caisse / caisse claire séparées"); }
   { std::vector<float> x(48000); for(int i=0;i<48000;++i) x[i]=(float)(i%2?1e30:-1e30); x[100]=NAN; Engine e; e.prepare(96000); Params p; p.threshDb=-90; e.setParams(p); e.reset(); run(e,x,64); p.mode=1; e.setParams(p); run(e,x,64); ok(true,"valeurs extrêmes sans plantage"); }
+  for (const auto rate : {44100, 48000, 96000}) {
+    std::vector<float> audio(rate * 2);
+    for (int i = 0; i < rate; ++i)
+      for (const int note : {60,64,67}) {
+        const auto angle = 2 * 3.14159265358979323846 * 440 * std::exp2((note - 69) / 12.0) * i / rate;
+        audio[i] += float(.14 * std::sin(angle) + .035 * std::sin(2 * angle));
+      }
+    Engine engine; engine.prepare(rate);
+    Params params; params.mode = 2; engine.setParams(params);
+    const auto events = run(engine,audio,257);
+    std::vector<int> on, off;
+    for (const auto& event : events) (event.vel > 0 ? on : off).push_back(event.note);
+    std::sort(on.begin(),on.end()); std::sort(off.begin(),off.end());
+    std::printf("   %d Hz\n",rate);
+    ok(on == std::vector<int>{60,64,67} && off == on,"accord de Do : trois notes, sans doublons d’octave, et trois extinctions");
+  }
+  {
+    std::vector<float> audio(144000);
+    constexpr int chords[2][4]{{57,60,64,67},{55,59,62,65}};
+    for (int chord = 0; chord < 2; ++chord)
+      for (int i = 0; i < 48000; ++i)
+        for (const int note : chords[chord]) {
+          const auto angle = 2 * 3.14159265358979323846 * 440 * std::exp2((note - 69) / 12.0) * i / 48000;
+          audio[chord * 60000 + i] += float(.12 * std::sin(angle) + .025 * std::sin(2 * angle));
+        }
+    Engine engine; engine.prepare(48000);
+    Params params; params.mode = 2; engine.setParams(params);
+    auto events = run(engine,audio,1024);
+    std::vector<int> on, off;
+    for (const auto& event : events) (event.vel > 0 ? on : off).push_back(event.note);
+    std::sort(on.begin(),on.end()); std::sort(off.begin(),off.end());
+    ok(on == std::vector<int>{55,57,59,60,62,64,65,67} && off == on,"enchaînement La mineur 7 / Sol 7 : huit notes et huit extinctions");
+  }
   if(argc>1){ if(FILE*f=std::fopen(argv[1],"a")){ std::fprintf(f,"\n## Audio to MIDI\n%s\n",fails?"ÉCHEC":"Tous les tests passent"); std::fclose(f);} }
   return fails?1:0; }

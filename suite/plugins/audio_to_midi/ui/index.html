@@ -1,5 +1,66 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Audio to MIDI — Room Labs Audio</title><link rel="stylesheet" href="rl.css"></head>
+<html lang="fr"><head><meta charset="utf-8"><title>Audio to MIDI — Room Labs Audio</title><link rel="stylesheet" href="rl.css"><style>
+#stage {
+  border-radius: 24px; overflow: hidden; color: var(--letter);
+  background: linear-gradient(150deg,var(--upper),var(--lower));
+  box-shadow: inset 0 0 0 2px var(--rim), inset 0 0 0 8px var(--lower), inset 0 0 0 10px var(--edge);
+}
+#stage[data-theme="pocket"] {
+  --upper:#faf4e9; --lower:#d3c3b0; --rim:#f9f2e6; --edge:#a8907d; --tray:#e8dfd2;
+  --letter:#3b403a; --muted:#585048; --trim:#78aa9e; --trim2:#c499a0; --scr:#dce7df; --scrInk:#395753;
+  --noteA:#6a9c92; --noteB:#a193bc; --noteC:#c98c76; --cap:url(a2m_pocket_cap.webp); --key:url(a2m_pocket_key.webp);
+}
+#stage[data-theme="vert"] {
+  --upper:#343644; --lower:#171b28; --rim:#697183; --edge:#111522; --tray:#222633;
+  --letter:#edf4fd; --muted:#a9bbcc; --trim:#ef71d5; --trim2:#5ce9ff; --scr:#111724; --scrInk:#b2eafe;
+  --noteA:#64dcec; --noteB:#fc82d7; --noteC:#cbe876; --cap:url(a2m_vert_cap.webp); --key:url(a2m_vert_key.webp);
+}
+#stage[data-theme="studio"] {
+  --upper:#56595c; --lower:#24282b; --rim:#888987; --edge:#191b1d; --tray:#353638;
+  --letter:#f2e9db; --muted:#c8b9a5; --trim:#e6a970; --trim2:#bfc3c5; --scr:#22272a; --scrInk:#f5d2ad;
+  --noteA:#e6a16c; --noteB:#d0d5d7; --noteC:#e8be8d; --cap:url(a2m_studio_cap.webp); --key:url(a2m_studio_key.webp);
+}
+.a2m-tray {
+  position:absolute; pointer-events:none; border-radius:13px;
+  background:linear-gradient(180deg,var(--tray),var(--lower));
+  border:1px solid var(--edge); box-shadow: inset 0 1px 1px #fff4,0 2px 3px #0005;
+}
+.a2m-controls { background:repeating-linear-gradient(0deg,#fff1 0 1px,transparent 1px 4px),linear-gradient(var(--tray),var(--lower)); }
+.a2m-screw { position:absolute; width:12px; height:12px; border-radius:50%; pointer-events:none;
+  background:linear-gradient(140deg,#d9d4c8,#4f4949 47%,#938b81); box-shadow: 0 1px 2px #0009; }
+.a2m-screw::after { content:""; position:absolute; inset:5px 2px; background:#282628; transform:rotate(-30deg); }
+#stage .scr {
+  border:1px solid var(--trim); border-radius:9px; box-shadow: 0 0 0 3px var(--edge),0 0 0 5px var(--rim),0 3px 8px #0008;
+  background:var(--scr);
+}
+#stage[data-theme="vert"] .scr { box-shadow:0 0 0 2px var(--edge),0 0 0 4px var(--trim),0 0 14px color-mix(in srgb,var(--trim),transparent 48%); }
+#stage[data-theme="vert"] .a2m-reading { --trim:var(--trim2); }
+#stage .scr::after { content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(133deg,#fff0 22%,#fff1 22%,#fff0 58%); }
+#stage .kn .body img { content: var(--cap); border-radius:50%; }
+#stage .kn .lbl, #stage .kn .v { color:var(--letter); letter-spacing:.35px; }
+#stage .kn .v { color:var(--muted); }
+#stage .kn .arc { stroke:var(--trim); filter:none!important; }
+#stage .kn:nth-of-type(even) .arc { stroke:var(--trim2); }
+#stage .ky .off { content:var(--key); border-radius:6px; opacity:.34; }
+#stage .ky .on { visibility:hidden; }
+#stage .ky { border:1px solid var(--edge); border-radius:6px; overflow:hidden; background:var(--tray); box-shadow:inset 0 1px 1px #fff5,0 2px 3px #0006; }
+#stage .ky span { color:var(--letter); font-size:11px; letter-spacing:.25px; }
+#stage .ky:hover { border-color:var(--trim2); }
+#stage .ky.on { border-color:var(--trim); box-shadow:0 0 8px color-mix(in srgb,var(--trim),transparent 30%),inset 0 0 11px var(--trim); }
+#stage .ky.on span { background:color-mix(in srgb,var(--trim) 22%,transparent); }
+#stage .ky.on span::before { margin-right:4px; background:var(--trim); width:5px; height:5px; }
+#stage .hdr { display:grid; grid-template-columns:38px auto; grid-template-rows:14px 23px; gap:0 9px; color:var(--letter); }
+#stage .hdr .logo { display:contents; }
+#stage .hdr .logo svg, #stage .hdr .sep { display:none; }
+#stage .hdr .logo::before { content:""; grid-row:1 / 3; width:35px; height:35px; background:var(--trim);
+  mask:url(rl_eprouvette_mask.png) center/contain no-repeat; transform:rotate(12deg); }
+#stage .hdr .brand { grid-area:1 / 2; font-size:11px; letter-spacing:.9px; }
+#stage .hdr .brand br { display:none; }
+#stage .hdr .name { grid-area:2 / 2; font-size:22px; letter-spacing:.3px; white-space:nowrap; }
+#stage .rl-a2m-brand { position:absolute; right:28px; bottom:17px; font-size:9px; letter-spacing:1px; color:var(--muted); }
+#stage .rl-a2m-brand i { display:inline-block; width:12px; height:12px; vertical-align:middle; margin-right:5px; background:var(--trim); mask:url(rl_eprouvette_mask.png) center/contain no-repeat; }
+</style></head>
 <body>
 <script src="rl_license_ui.js"></script>
 <script src="rl.js"></script>
@@ -8,29 +69,52 @@
 const NAMES = ["Do", "Do#", "Ré", "Ré#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
 const nn = n => n < 0 ? "—" : NAMES[n % 12] + (Math.floor(n / 12) - 1);
 const layout = {
-  product: "vst/audio_to_midi", title: "AUDIO TO MIDI",
-  header: { x: 48, y: 22, bx: 730 },
-  help: "Convertit l'audio de la piste en notes MIDI, en temps réel. MÉLODIE : voix, basse, instrument joué note par note. BATTERIE : chaque coup devient une note (grosse caisse 36, caisse claire 38, charley 42). Les notes sortent sur la sortie MIDI du plugin (à router vers un instrument) et sont capturées : EXPORT .MID enregistre un fichier à glisser dans ton projet. SEUIL ignore le son trop faible, DURÉE MIN évite les notes parasites. Le son de la piste n'est pas modifié.",
+  product: "vst/audio_to_midi", title: "AUDIO TO MIDI", customFace: true,
+  header: { x: 30, y: 22, bx: 476 },
+  help: "MÉLODIE suit une ligne seule. ACCORDS transcrit les notes simultanées et nomme les accords reconnus. BATTERIE détecte les attaques. EXPORT .MID enregistre les notes capturées.",
   formats: { thresh: v => v.toFixed(1) + " dB", minlen: v => Math.round(v) + " ms", transpose: v => (v > 0 ? "+" : "") + Math.round(v) + " dt", low: v => nn(Math.round(v)), high: v => nn(Math.round(v)), velsens: v => Math.round(v * 100) + " %" },
   build(RL) {
-    RL.key({ id: "mode", label: "MÉLODIE", value: 0, x: 69, y: 64, w: 130, h: 38, tip: "Notes jouées une par une (voix, basse, lead)" });
-    RL.key({ id: "mode", label: "BATTERIE", value: 1, x: 207, y: 64, w: 130, h: 38, tip: "Chaque coup devient une note (36 / 38 / 42)" });
-    RL.key({ id: "rec", label: "CAPTURE", x: 469, y: 64, w: 120, h: 38, tip: "Garde les notes détectées pour l'export" });
-    RL.key({ label: "EXPORT .MID", x: 597, y: 64, w: 150, h: 38, tip: "Enregistrer les notes capturées dans un fichier MIDI",
-      onClick: () => RL.plug("export").then(r => { if (r === false) RL.toast("Aucune note capturée pour l'instant"); }) });
-    RL.key({ label: "EFFACER", x: 755, y: 64, w: 126, h: 38, onClick: () => { RL.plug("clear"); roll = []; }, tip: "Vider les notes capturées" });
-    RL.screen({ frame: 0, draw: drawRoll });
-    RL.screen({ frame: 1, draw: drawNow });
+    const stage = document.querySelector("#stage");
+    stage.querySelector(".hdr .brand").textContent = "ROOM LABS AUDIO";
+    const detail = (name, x, y, w, h) => {
+      const piece = document.createElement("div");
+      piece.className = name;
+      piece.setAttribute("aria-hidden", "true");
+      Object.assign(piece.style, {left: x+"px", top: y+"px", width: w+"px", height: h+"px"});
+      stage.prepend(piece);
+    };
+    detail("a2m-tray", 20, 66, 596, 57);
+    detail("a2m-tray", 20, 132, 596, 235);
+    detail("a2m-tray", 20, 378, 596, 148);
+    detail("a2m-tray a2m-controls", 20, 536, 596, 130);
+    for (const x of [13, 614]) for (const y of [13, 545, 655])
+      detail("a2m-screw", x, y, 12, 12);
+    RL.key({ id: "mode", label: "MÉLODIE", value: 0, x: 24, y: 79, w: 105, h: 34 });
+    RL.key({ id: "mode", label: "ACCORDS", value: 2, x: 135, y: 79, w: 105, h: 34 });
+    RL.key({ id: "mode", label: "BATTERIE", value: 1, x: 246, y: 79, w: 90, h: 34 });
+    RL.key({ id: "rec", label: "CAPTURE", x: 346, y: 79, w: 87, h: 34 });
+    RL.key({ label: "EXPORT .MID", x: 439, y: 79, w: 101, h: 34,
+      onClick: () => RL.plug("export").then(r => { if (r === false) RL.toast("Aucune note capturée"); }) });
+    RL.key({ label: "EFFACER", x: 546, y: 79, w: 70, h: 34, onClick: () => { RL.plug("clear"); roll = []; } });
+    const brand = document.createElement("div");
+    brand.className = "rl-a2m-brand"; brand.innerHTML = "<i></i>ROOM LABS AUDIO";
+    document.querySelector("#stage").appendChild(brand);
+    RL.screen({ rect: [36,149,564,200], pad: 0, draw: drawRoll });
+    RL.screen({ rect: [36,394,564,115], pad: 0, draw: drawNow }).e.classList.add("a2m-reading");
     [["thresh", "SEUIL", "Niveau minimum pour déclencher une note"], ["minlen", "DURÉE MIN", "Durée minimale (évite les notes parasites)"], ["transpose", "TRANSPO", "Transposition en demi-tons"],
      ["low", "NOTE BASSE", "Note la plus grave acceptée"], ["high", "NOTE HAUTE", "Note la plus aiguë acceptée"], ["velsens", "VÉLOCITÉ", "0 % : vélocité fixe · 100 % : suit le niveau"]]
-      .forEach(([id, label, tip], i) => RL.knob({ id, label, tip, x: 150 + i * 130, y: 452, d: 62, size: 2 }));
+      .forEach(([id, label, tip], i) => RL.knob({ id, label, tip, x: 66 + i * 101, y: 586, d: 66, size: 2, artPointer: true }));
   },
-  async mockState() { const r = { mode: [0, 1, 0, 1, ["Mélodie", "Batterie"]], thresh: [-70, -10, -45, 1], minlen: [20, 400, 60, 1], transpose: [-24, 24, 0, 1], low: [0, 127, 28, 1], high: [0, 127, 96, 1], velsens: [0, 1, .7, 1], rec: [0, 1, 1, 1] };
+  async mockState() { const r = { mode: [0, 2, 0, 1, ["Mélodie", "Batterie", "Accords"]], thresh: [-70, -10, -45, 1], minlen: [20, 400, 60, 1], transpose: [-24, 24, 0, 1], low: [0, 127, 28, 1], high: [0, 127, 96, 1], velsens: [0, 1, .7, 1], rec: [0, 1, 1, 1] };
     const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },
   mock: () => Promise.resolve(null),
   mockFb() { const t = Date.now() / 1000, mel = [57, 60, 64, 62, 60, 64, 67, 69]; const r = [];
     for (let i = 0; i < 16; i++) { const st = Math.floor(t * 2) / 2 - 8 + i * .5; const n = mel[(Math.floor(st * 2) % 8 + 8) % 8]; r.push([st, n, 96], [st + .4, n, 0]); }
-    const cur = mel[(Math.floor(t * 2) % 8 + 8) % 8]; return { note: cur, hz: 440 * Math.pow(2, (cur - 69) / 12), conf: .93, db: -16, t, count: 42, roll: r }; }
+    const wave = Array.from({length: 320}, (_, i) => {
+      const envelope = .11 + .35 * Math.abs(Math.sin(i * .15) * Math.cos(i * .047));
+      return [t - 8 + i / 40, -envelope, envelope];
+    });
+    const cur = mel[(Math.floor(t * 2) % 8 + 8) % 8]; return { note: cur, hz: 440 * Math.pow(2, (cur - 69) / 12), conf: .93, db: -16, t, count: 42, roll: r, wave }; }
 };
 let roll = [];
 function drawRoll(c, w, h, f) {
@@ -45,25 +129,55 @@ function drawRoll(c, w, h, f) {
   if (lo > hi) { lo = 48; hi = 72; } lo -= 2; hi += 2;
   const y = n => 22 + (h - 30) * (1 - (n - lo) / Math.max(1, hi - lo));
   c.globalAlpha = .15; for (let s = 1; s < span; s++) c.fillRect(w * s / span, 20, 1, h - 24); c.globalAlpha = 1;
+  c.save();
+  c.strokeStyle = ink; c.globalAlpha = .23; c.lineWidth = 1.25; c.beginPath();
+  const centre = 22 + (h - 30) / 2;
+  for (const [time, lo, hi] of f.wave || []) {
+    const x = w * (1 - (now - time) / span);
+    if (x < 0 || x > w) continue;
+    c.moveTo(x, centre - Math.max(-1, Math.min(1, hi)) * (h - 34) / 2);
+    c.lineTo(x, centre - Math.max(-1, Math.min(1, lo)) * (h - 34) / 2);
+  }
+  c.stroke(); c.restore();
+  c.globalAlpha = .12;
+  for (let note = lo; note <= hi; ++note) c.fillRect(0, y(note), w, 1);
+  c.globalAlpha = 1;
   notes.forEach(([a, b, n, v]) => { const x0 = w * (1 - (now - a) / span), x1 = w * (1 - (now - b) / span); if (x1 < 0) return;
-    c.globalAlpha = .45 + .55 * v / 127; c.fillRect(Math.max(0, x0), y(n) - 3, Math.max(3, x1 - Math.max(0, x0)), 6); });
+    c.fillStyle = RL.css(["--noteA","--noteB","--noteC"][n % 3]);
+    c.globalAlpha = .45 + .55 * v / 127;
+    c.fillRect(Math.max(0, x0), y(n) - 4, Math.max(3, x1 - Math.max(0, x0)), 8);
+    c.globalAlpha *= .65;
+    c.fillRect(Math.max(0, x0), y(n) - 4, Math.max(3, x1 - Math.max(0, x0)), 1);
+  });
+  c.fillStyle = ink;
   c.globalAlpha = 1; c.font = "700 12px " + RL.css("--ui"); c.textBaseline = "top";
   c.fillText(`NOTES CAPTURÉES · ${f && f.count !== undefined ? f.count : 0}`, 8, 4); c.textAlign = "right"; c.fillText("8 DERNIÈRES SECONDES", w - 8, 4); c.textAlign = "left";
 }
 function drawNow(c, w, h, f) {
   c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
   const ink = RL.css("--scrInk"); c.fillStyle = ink; f = f || {};
-  const drum = RL.P("mode") > .5, n = f.note ?? -1;
+  const mode = Math.round(RL.P("mode")), drum = mode === 1, chords = mode === 2, n = f.note ?? -1;
+  const chord = f.chord ?? -1;
+  const suffix = ["", "m", "dim", "aug", "7", "maj7", "m7", "sus2", "sus4"];
   c.font = "800 46px " + RL.css("--ui"); c.textBaseline = "middle";
-  c.fillText(n < 0 ? "—" : drum ? ({ 36: "KICK", 38: "SNARE", 42: "HI-HAT" }[n - Math.round(RL.P("transpose"))] || nn(n)) : nn(n), 24, h / 2 + 4);
+  c.fillText(chords ? (chord < 0 ? (n < 0 ? "—" : nn(n)) : NAMES[Math.floor(chord / 16)] + suffix[chord % 16]) : n < 0 ? "—" : drum ? ({ 36: "KICK", 38: "SNARE", 42: "HI-HAT" }[n - Math.round(RL.P("transpose"))] || nn(n)) : nn(n), 24, h / 2 + 4);
   c.font = "700 13px " + RL.css("--ui"); c.textBaseline = "top";
-  c.fillText(drum ? "MODE BATTERIE" : "MODE MÉLODIE", 24, 8);
-  if (!drum) { c.fillText(f.hz > 0 ? f.hz.toFixed(1) + " Hz" : "— Hz", 260, 38); c.fillText("FIABILITÉ " + Math.round((f.conf || 0) * 100) + " %", 260, 62); c.fillText(n >= 0 ? "MIDI " + n : "", 260, 86); }
+  c.fillText(chords ? "MODE ACCORDS" : drum ? "MODE BATTERIE" : "MODE MÉLODIE", 24, 8);
+  if (!drum && !chords) { c.fillText(f.hz > 0 ? f.hz.toFixed(1) + " Hz" : "— Hz", 221, 38); c.fillText("FIABILITÉ " + Math.round((f.conf || 0) * 100) + " %", 221, 62); c.fillText(n >= 0 ? "MIDI " + n : "", 221, 86); }
   // niveau d'entrée et seuil
-  const x0 = 470, bw = w - x0 - 24, db = Math.max(-80, f.db ?? -80), th = RL.P("thresh"), X = v => x0 + bw * (v + 80) / 80;
+  const x0 = 374, bw = w - x0 - 22, db = Math.min(0,Math.max(-80, f.db ?? -80)), th = RL.P("thresh");
+  const X = v => x0 + bw * (v + 80) / 80;
   c.fillText("NIVEAU D'ENTRÉE", x0, 30);
-  c.globalAlpha = .2; c.fillRect(x0, 54, bw, 18); c.globalAlpha = db > th ? 1 : .5; c.fillRect(x0, 54, X(db) - x0, 18); c.globalAlpha = 1;
-  c.fillRect(X(th) - 1, 48, 3, 30); c.fillText("SEUIL " + th.toFixed(0) + " dB", Math.min(X(th) - 30, x0 + bw - 110), 84);
+  const segments = 28, step = bw / segments;
+  for (let i=0; i<segments; i++) {
+    c.fillStyle = RL.css(i<16 ? "--noteA" : i<24 ? "--noteC" : "--noteB");
+    c.globalAlpha = x0+i*step < X(db) ? .94 : .22;
+    c.fillRect(x0+i*step, 54, Math.max(1,step-1.6), 17);
+  }
+  c.globalAlpha = 1;
+  c.fillStyle = ink;
+  c.fillRect(X(th) - 1, 50, 2, 25);
+  c.fillText("SEUIL " + th.toFixed(0) + " dB", x0, 84);
 }
 RL.start(layout);
 </script></body></html>
