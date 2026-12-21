@@ -147,7 +147,7 @@ public:
         const float angle=juce::jmap(pos,lo,hi);
         const auto arm=juce::Point<float>(std::sin(angle),-std::cos(angle))*radius;
         g.setColour(Colour(0xff241811));g.drawLine({center+arm*.45f,center+arm*.84f},2);
-        g.setColour(Colour(0xff9aecff).withAlpha(.68f));g.drawEllipse(cap,1.25f);
+        g.setColour(ink.brighter(.65f));g.drawEllipse(cap,1.25f);
     }
 };
 
@@ -155,7 +155,9 @@ class Editor final:public LabEditor,private juce::Timer {
 public:
     explicit Editor(Processor& processor):LabEditor(processor,475.0f/619),p(processor){
         design(475,619);
-        for(int i=0;i<3;++i)images[i]=asset("panel",i);
+        images[0]=juce::ImageCache::getFromMemory(BinaryData::fountain_core_hidpi_png,
+                                                  BinaryData::fountain_core_hidpi_pngSize);
+        for(int i=1;i<3;++i)images[i]=asset("panel",i);
         for(size_t i=0;i<definitions.size();++i){
             auto& control=controls[i];const auto& d=definitions[i];
             control.setName(d.name);control.setTooltip(d.name);
@@ -172,16 +174,19 @@ public:
         skin.onChange=[this]{if(skin.getSelectedId()>0)p.skin.store(skin.getSelectedId()-1);};
         settings.onClick=[this]{advanced=!advanced;resized();repaint();};
         license.setVisible(RL_LICENSING!=0);license.onClick=[this]{p.license.showPanel(*this);};p.license.start();
-        startSize();timerCallback();startTimerHz(60);
+        setOpaque(true);
+        startSize();timerCallback();
     }
+    void visibilityChanged() override { if(isShowing())startTimerHz(30);else stopTimer(); }
+    void parentHierarchyChanged() override { visibilityChanged(); }
     ~Editor()override{stopTimer();p.license.closePanel();for(auto& c:controls)c.setLookAndFeel(nullptr);}
     void resized()override{
         const int s=p.skin.load();
-        constexpr float start[]{60,56,55},distance[]{57,53,53};
-        const float y=s==2?505:510;
+        constexpr float start[]{60,56,55},distance[]{58.5f,53.f,53.f};
+        const float y=s==2?505:508;
         for(size_t i=0;i<8;++i){
             controls[i].setVisible(s!=0||i<7);
-            place(controls[i],start[s]+distance[s]*i-19,y,38,38);
+            place(controls[i],start[s]+distance[s]*i-22,y-3,44,44);
         }
         if(s==0)place(controls[7],419,465,35,35);
         controls[7].setVisible(true);
@@ -201,7 +206,7 @@ public:
         g.drawImage(images[s],getLocalBounds().toFloat(),juce::RectanglePlacement::stretchToFit);
         write(g,"MANNEKEN PIS",at(106,25,263,29),font(26),ink);
         write(g,"WAVETABLE SYNTH",at(106,54,263,16),font(12),ink);
-        rl::paintBadge(g, at(365, 556, 92, 12), ink, BinaryData::rl_eprouvette_mask_png, BinaryData::rl_eprouvette_mask_pngSize);
+        rl::paintBadge(g, at(345, 598, 108, 12), ink, BinaryData::rl_eprouvette_mask_png, BinaryData::rl_eprouvette_mask_pngSize);
         const float waveY=white?158:169;
         const float leftX=white?27:40,rightX=white?368:354;
         const Colour screenInk{0xffe6f4ff};
@@ -268,7 +273,7 @@ private:
         presets.setSelectedId(p.preset.load()+1,juce::dontSendNotification);
         const float target=std::clamp(p.energy.load()*5.0f,0.f,1.f);
         heat+=(target-heat)*(target>heat?.40f:.095f);
-        if(heat>.003f)phase=std::fmod(phase+.008f+.020f*p.read(6),100.f);
+        if(heat>.003f)phase=std::fmod(phase+.016f+.040f*p.read(6),100.f);
         repaint();
     }
     Processor& p;

@@ -17,7 +17,7 @@ juce_add_plugin(Tune7
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE TuS7 BUNDLE_ID com.roomlabsaudio.tune-7
   PRODUCT_NAME Tune7 PLUGIN_NAME "Tune 7" IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})
-juce_add_binary_data(Tune7Art SOURCES art/cap0.png art/cap1.png art/cap2.png art/bezel0.png art/bezel1.png art/bezel2.png ../common/brand/rl_eprouvette_mask.png)
+juce_add_binary_data(Tune7Art SOURCES art/cap0.png art/cap1.png art/cap2.png art/bezel0.png art/bezel1.png art/bezel2.png art/classic_metal.png ../common/brand/rl_eprouvette_mask.png)
 target_sources(Tune7 PRIVATE Plugin.cpp)
 target_compile_definitions(Tune7 PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_compile_options(Tune7 PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
@@ -36,3 +36,4 @@ if(RENDER_SKINS)
   target_compile_definitions(RenderSkins PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1)
   target_link_libraries(RenderSkins PRIVATE Tune7)
 endif()
+

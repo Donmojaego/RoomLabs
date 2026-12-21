@@ -17,7 +17,7 @@ juce_add_plugin(MannekenPis
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE MnPs BUNDLE_ID com.roomlabsaudio.manneken-pis
   PRODUCT_NAME MannekenPis PLUGIN_NAME "Manneken Pis Synth" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE
   AU_MAIN_TYPE kAudioUnitType_MusicDevice FORMATS ${formats})
-juce_add_binary_data(MannekenArt SOURCES art/panel0.png art/panel1.png art/panel2.png art/RL_Prestige.png ../common/brand/rl_eprouvette_mask.png)
+juce_add_binary_data(MannekenArt SOURCES art/fountain_core_hidpi.png art/panel1.png art/panel2.png art/RL_Prestige.png ../common/brand/rl_eprouvette_mask.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(MannekenPis "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
 target_sources(MannekenPis PRIVATE Plugin.cpp)

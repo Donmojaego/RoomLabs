@@ -117,8 +117,8 @@ private:
 
 struct Palette{Colour top,bottom,ink,muted,light;};
 const std::array<Palette,3> palettes{{
-    {Colour(0xffc7d0cd),Colour(0xff707d78),Colour(0xff192c2c),Colour(0xff304843),Colour(0xff84e4cf)},
-    {Colour(0xff39323a),Colour(0xff171419),Colour(0xffffe2ce),Colour(0xffd2a99b),Colour(0xffffaa6b)},
+    {Colour(0xffe6e9eb),Colour(0xff86939d),Colour(0xff152936),Colour(0xff314958),Colour(0xff83e5ff)},
+    {Colour(0xff41494f),Colour(0xff171d22),Colour(0xffe1f4f9),Colour(0xffa4c1cc),Colour(0xff5fe1f8)},
     {Colour(0xff393e59),Colour(0xff141728),Colour(0xffe6ecff),Colour(0xffc0bfe9),Colour(0xffbdadff)}
 }};
 Image bitmap(const String& requested){
@@ -168,6 +168,8 @@ public:
             cap[i]=bitmap("cap"+String(i)+".png");bezel[i]=bitmap("bezel"+String(i)+".png");
             skin.addItem(skins[i],i+1);
         }
+        metal=bitmap("classic_metal.png");
+        setOpaque(true);
         for(int i=0;i<12;++i){
             root.addItem(notes[i],i+1);
             piano[i].setButtonText(notes[i]);piano[i].onClick=[this,i]{p.toggleDegree(i);};
@@ -207,19 +209,24 @@ public:
         setSize(w,int(std::round(w*570./600.)));
         syncSkin();
         timerCallback();
-        startTimerHz(30);
     }
+    void visibilityChanged() override { if(isShowing())startTimerHz(24);else stopTimer(); }
+    void parentHierarchyChanged() override { visibilityChanged(); }
     ~Editor()override{
+        stopTimer();
         for(auto& dial:dials)dial.setLookAndFeel(nullptr);
         for(auto& key:piano)key.setLookAndFeel(nullptr);
         for(auto* c:{&root,&scale,&skin})c->setLookAndFeel(nullptr);
     }
     void resized()override{
         p.width.store(getWidth());
-        place(root,47,83,84,34);place(scale,142,83,148,34);
-        place(skin,308,83,130,34);place(bypass,451,83,102,34);
-        for(int i=0;i<4;++i)place(dials[i],53+i*125,382,115,91);
-        for(int i=0;i<12;++i)place(piano[i],49+i*42,501,39,30);
+        place(root,49,79,99,29);place(scale,157,79,136,29);
+        place(skin,309,79,140,29);place(bypass,453,79,101,29);
+        for(int i=0;i<4;++i)place(dials[i],53+i*125,i==0||i==3?392:405,115,80);
+        for(int i=0;i<12;++i){
+            const bool black=i==1||i==3||i==6||i==8||i==10;
+            place(piano[i],49+i*42,496,40,black?28:40);
+        }
     }
     void paint(Graphics& g)override{
         const auto& c=palettes[skinIndex];
@@ -227,6 +234,27 @@ public:
         const auto panel=box(10,9,580,551);
         g.setGradientFill(ColourGradient(c.top,panel.getTopLeft(),c.bottom,panel.getBottomRight(),false));
         g.fillRoundedRectangle(panel,px(23));
+        if(skinIndex==0&&metal.isValid()){
+            const Graphics::ScopedSaveState save(g);
+            Path outline;outline.addRoundedRectangle(panel.reduced(px(3)),px(19));
+            g.reduceClipRegion(outline);
+            g.setImageResamplingQuality(Graphics::highResamplingQuality);
+            g.setOpacity(.64f);
+            g.drawImage(metal,panel,RectanglePlacement::stretchToFit);
+        }
+        g.setColour(c.bottom.darker(.8f));
+        g.fillRoundedRectangle(box(43,72,514,41),px(6));
+        g.fillRoundedRectangle(box(43,491,514,49),px(6));
+        const auto drawRail=[&](float y){
+            Path rail;
+            rail.startNewSubPath(px(23),px(y));rail.lineTo(px(117),px(y));
+            rail.quadraticTo(px(137),px(y),px(166),px(y+18));
+            rail.startNewSubPath(px(577),px(y));rail.lineTo(px(483),px(y));
+            rail.quadraticTo(px(463),px(y),px(434),px(y+18));
+            g.setColour(c.bottom.darker(.8f));g.strokePath(rail,PathStrokeType(px(7)));
+            g.setColour(c.light.withAlpha(.72f));g.strokePath(rail,PathStrokeType(px(2)));
+        };
+        drawRail(145.f);drawRail(323.f);
         g.setColour(c.muted.withAlpha(.77f));g.drawRoundedRectangle(panel.reduced(px(5)),px(19),px(1));
         for(auto x:{31,569})for(auto y:{31,539}){
             const auto screw=box(x-5,y-5,10,10);
@@ -235,10 +263,10 @@ public:
         }
         title(g,"TUNE 7",box(47,25,255,42),35,c.ink,Justification::centredLeft);
         title(g,"VOCAL PITCH PROCESSOR",box(270,36,284,24),13,c.ink,Justification::centredRight);
-        title(g,"ROOT",box(47,65,100,16),10,c.muted);
-        title(g,"SCALE",box(159,65,131,16),10,c.muted);
-        title(g,"FINISH",box(308,65,130,16),10,c.muted);
-        const auto dial=box(180,126,240,240);
+        title(g,"KEY",box(47,59,100,13),10,c.muted);
+        title(g,"SCALE",box(159,59,131,13),10,c.muted);
+        title(g,"SKIN",box(308,59,130,13),10,c.muted);
+        const auto dial=box(166,116,268,268);
         g.setImageResamplingQuality(Graphics::highResamplingQuality);
         g.drawImage(bezel[skinIndex],dial,RectanglePlacement::centred);
         const auto center=dial.getCentre();
@@ -266,8 +294,7 @@ public:
         }
         title(g,"TARGET",box(51,201,95,22),11,c.ink);
         title(g,current<0?"STANDBY":"TRACKING",box(51,225,95,26),13,c.ink);
-        for(int i=0;i<4;++i)title(g,labels[i],box(53+i*125,365,115,19),13,c.ink);
-        title(g,p.read().scale==3?"CUSTOM SCALE · CLICK TO EDIT":"SCALE NOTES",box(48,476,310,21),11,c.ink,Justification::centredLeft);
+        for(int i=0;i<4;++i)title(g,labels[i],box(53+i*125,i==0||i==3?376:390,115,17),13,c.ink);
         rl::paintBadge(g,box(350,535,203,21),c.ink,BinaryData::rl_eprouvette_mask_png,BinaryData::rl_eprouvette_mask_pngSize);
     }
 private:
@@ -293,7 +320,9 @@ private:
         for(int i=0;i<12;++i){
             const bool enabled=(mask&(1u<<tune::pitchClass(i-s.root)))!=0;
             const bool active=current>=0&&tune::pitchClass(current)==i;
-            piano[i].setColour(TextButton::buttonColourId,enabled?Colour(0xff2e3b46):Colour(0xff141922));
+            const bool black=i==1||i==3||i==6||i==8||i==10;
+            piano[i].setColour(TextButton::buttonColourId, black?Colour(0xff17212b):enabled?Colour(0xffe0ecf0):Colour(0xff85949d));
+            piano[i].setColour(TextButton::textColourOffId,black?Colour(0xffdfeef2):Colour(0xff182730));
             piano[i].setColour(TextButton::buttonOnColourId,palettes[skinIndex].light);
             piano[i].setColour(TextButton::textColourOnId,Colour(0xff111a23));
             piano[i].setToggleState(active,dontSendNotification);
@@ -309,6 +338,7 @@ private:
     std::array<Slider,4> dials;
     std::array<TextButton,12> piano;
     std::array<Image,3> cap,bezel;
+    Image metal;
     std::array<std::unique_ptr<State::SliderAttachment>,4> bindings;
     std::unique_ptr<State::ComboBoxAttachment> rootBinding,scaleBinding;
     std::unique_ptr<State::ButtonAttachment> bypassBinding;
