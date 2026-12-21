@@ -23,10 +23,13 @@ public:
     void resized() override;
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff07060c)); }
     void visibilityChanged() override;
+    void parentHierarchyChanged() override;
     static constexpr int baseW = 1000, baseH = 1083;
+    static constexpr float openScale = 0.90f; // -10 % à l'ouverture
     int stageH = baseH, zoomPct = 80;      // hauteur réelle de la scène (vue compacte : panneaux repliés)
 
 private:
+    void updateTimer();
     void timerCallback() override;
     juce::var stateForUi (bool full) const;
     juce::var mergedPrefs() const;

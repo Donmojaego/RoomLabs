@@ -169,7 +169,7 @@ KaleidoEditor::KaleidoEditor (KaleidoProcessor& p)
     applyZoom ((int) mergedPrefs().getProperty ("zoom", 80));
     web->goToURL (WBC::getResourceProviderRoot());
     lastPattern = proc.patternSerial.load();
-    startTimerHz (60);
+    updateTimer();
 }
 
 KaleidoEditor::~KaleidoEditor()
@@ -179,18 +179,33 @@ KaleidoEditor::~KaleidoEditor()
         if (auto* prm = proc.state.getParameter (id)) prm->endChangeGesture();
 }
 
-void KaleidoEditor::visibilityChanged()
+void KaleidoEditor::updateTimer()
 {
-    if (isShowing()) { if (! isTimerRunning()) startTimerHz (60); }
+    if (isShowing()) { if (! isTimerRunning()) startTimerHz (30); }
     else stopTimer();
 }
+
+void KaleidoEditor::visibilityChanged() { updateTimer(); }
+void KaleidoEditor::parentHierarchyChanged() { updateTimer(); }
 
 void KaleidoEditor::applyZoom (int percent)
 {
     zoomPct = percent = juce::jlimit (50, 160, percent);
+    int w = juce::roundToInt (baseW * openScale * percent / 100.0f);
+    int h = juce::roundToInt (stageH * openScale * percent / 100.0f);
+    if (auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto area = display->userArea;
+        if (w > area.getWidth() - 24 || h > area.getHeight() - 48)
+        {
+            const float fit = juce::jmin ((area.getWidth() - 24) / (float) w, (area.getHeight() - 48) / (float) h);
+            w = juce::roundToInt (w * fit);
+            h = juce::roundToInt (h * fit);
+        }
+    }
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / stageH);
-    setResizeLimits (baseW / 2, stageH / 2, baseW * 2, stageH * 2);
-    setSize (baseW * percent / 100, stageH * percent / 100);
+    setResizeLimits (juce::roundToInt (baseW * openScale * 0.5f), juce::roundToInt (stageH * openScale * 0.5f), baseW * 2, stageH * 2);
+    setSize (w, h);
 }
 
 void KaleidoEditor::resized() { if (web) web->setBounds (getLocalBounds()); }
@@ -257,6 +272,7 @@ juce::var KaleidoEditor::stateForUi (bool full) const
 // ---------------------------------------------------------------------------
 void KaleidoEditor::timerCallback()
 {
+    if (! isShowing()) return;
     ++tick;
     if ((tick & 1) == 0)
     {
@@ -273,7 +289,7 @@ void KaleidoEditor::timerCallback()
         if (proc.currentPreset.load() != lastPreset) { lastPreset = proc.currentPreset.load(); web->emitEventIfBrowserIsVisible ("preset", lastPreset); }
         if (proc.patternSerial.load() != lastPattern) { lastPattern = proc.patternSerial.load(); web->emitEventIfBrowserIsVisible ("pattern", proc.patternInfo()); }
     }
-    if (tick % 15 == 0)
+    if (tick % 10 == 0)
     {
         auto b = proc.bankInfo();
         auto s = juce::JSON::toString (b, true);
@@ -284,7 +300,7 @@ void KaleidoEditor::timerCallback()
     const int hits = f.noteHits.load (std::memory_order_relaxed), step = proc.seqStep.load();
     const bool active = energy > 0.002f || f.voices.load() > 0 || hits != lastHits || step != lastStep;
     idleTicks = active ? 0 : idleTicks + 1;
-    if (idleTicks < 3)
+    if (idleTicks < 2)
     {
         lastHits = hits; lastStep = step;
         auto* o = new juce::DynamicObject();

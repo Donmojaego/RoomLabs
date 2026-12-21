@@ -70,7 +70,7 @@ const api = (name, ...a) => NATIVE ? call(name, ...a) : Mock.call(name, ...a);
 
 // ---------------------------------------------------------------------------
 // état
-const st = { params: {}, ranges: {}, presets: [], preset: 0, styles: null, pattern: null, banks: { installed: [] }, layout: "", prefs: {}, beat: 0, playing: false, meta: {}, favs: new Set() };
+const st = { params: {}, ranges: {}, presets: [], preset: 0, styles: null, pattern: null, banks: { installed: [] }, layout: "", prefs: {}, beat: 0, playing: false, meta: {}, favs: new Set(), stageScale: 1, acc2: "#ffb347" };
 const watchers = {};
 const watch = (id, fn) => (watchers[id] = watchers[id] || []).push(fn);
 function toNorm(id, v) { const r = st.ranges[id]; if (!r) return v; const [a, b, , sk] = r; const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return sk && sk !== 1 ? Math.pow(x, sk) : x; }
@@ -91,13 +91,14 @@ function stageH() { const c = CUT[st.layout] || CUT.retro; return c[0] + MB + (p
 function fit() {
   const Hs = stageH(); $("#stage").style.height = Hs + "px";
   const s = Math.min(innerWidth / W0, innerHeight / Hs);
+  st.stageScale = s;
   const stg = $("#stage");
   stg.style.transform = `scale(${s})`;
   stg.style.left = Math.max(0, (innerWidth - W0 * s) / 2) + "px"; stg.style.top = Math.max(0, (innerHeight - Hs * s) / 2) + "px";
-  KScope.resize(); drawRoll(); drawWave();
+  KScope.resize(); rollDirty = true; drawRoll(true); drawWave();
 }
 addEventListener("resize", fit);
-const stageScale = () => $("#stage").getBoundingClientRect().width / W0;
+const stageScale = () => st.stageScale || ($("#stage").getBoundingClientRect().width / W0);
 
 // infobulles et messages
 let tipT = 0;
@@ -476,8 +477,10 @@ function layoutAll() {
   const li = $("#lensInfo"); box(li, hx - hr, hy - hr * .78, 2 * hr, 18);
   const rb = $("#refBadge"); rb.style.left = hx + "px"; rb.style.top = (hy - hr * .64) + "px";
   $("#chassis").src = A("chassis");
+  st.acc2 = getComputedStyle($("#stage")).getPropertyValue("--acc2").trim() || "#ffb347";
+  rollDirty = true;
   applyPanels(false);
-  KScope.resize(); drawWave(); drawRoll(); UI.master.render();
+  KScope.resize(); drawWave(); drawRoll(true); UI.master.render();
   comps.forEach(c => c.update && c.update());
 }
 
@@ -509,7 +512,7 @@ function applyPanels(resizeHost) {
   // barre MÉLODIE
   box($("#melBar"), 0, c[0], W0, MB);
   UI.bWt.classList.toggle("on", pan.wt); UI.bIns.classList.toggle("on", pan.ins);
-  fit(); drawRoll();
+  fit(); rollDirty = true; drawRoll(true);
   if (resizeHost && NATIVE) call("setStageHeight", stageH());
 }
 function togglePanel(k) {
@@ -638,7 +641,7 @@ function showPattern(p) {
   $("#lensInfo").textContent = `${sty ? sty.name : ""} · ${mood ? mood.name : ""} · ${ROOTS[p.root] || ""} ${sc.toLowerCase()}`;
   const mt = $("#mbTxt"); if (mt) mt.textContent = `${sty ? sty.name : ""} · ${ROOTS[p.root] || ""} ${sc.toLowerCase()} · ${p.bars || Math.round((p.beats || 16) / 4)} mes. · ${p.notes.length} notes`;
   $("#refBadge").classList.toggle("show", !!p.isRef);
-  drawRoll();
+  rollDirty = true; drawRoll(true);
 }
 
 // ---------------------------------------------------------------------------
@@ -665,18 +668,38 @@ function applyVisual() { KScope.setMotion(st.prefs.motion ?? 1); const v = st.pr
 
 // ---------------------------------------------------------------------------
 // retour du moteur
-let lastHits = -1;
+let lastHits = -1, loopRaf = 0, lastLoopT = performance.now(), lastLoopDraw = 0, energySm = 0;
+let rollDirty = true, wasPlayingRoll = false, grainsCleared = true;
+function ensureLoop() {
+  if (document.hidden || loopRaf) return;
+  if (st.playing || rollDirty || grains.length > 0 || (P("granOn") >= .5 && energySm > .002)) {
+    lastLoopT = performance.now();
+    loopRaf = requestAnimationFrame(loop);
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { if (loopRaf) { cancelAnimationFrame(loopRaf); loopRaf = 0; } }
+  else { if (rollDirty || st.playing) drawRoll(true); ensureLoop(); }
+});
 function onFb(f) {
   KScope.energy(f.e || 0);
   if (f.h !== lastHits) { if (lastHits >= 0) KScope.note(f.n, f.vel); lastHits = f.h; }
+  const wasPl = st.playing;
   st.playing = f.s >= 0; st.beat = f.b || 0;
+  if (wasPl && !st.playing) rollDirty = true;
+  if (st.playing || (f.e || 0) > .002 || rollDirty) ensureLoop();
 }
-let lastT = performance.now(), energySm = 0;
 function loop(now) {
-  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  loopRaf = 0;
+  if (document.hidden) return;
+  if (lastLoopDraw && now - lastLoopDraw < 32) { loopRaf = requestAnimationFrame(loop); return; } // 30 images/s max
+  lastLoopDraw = now;
+  const dt = Math.min(.05, (now - lastLoopT) / 1000); lastLoopT = now;
   energySm += ((st.lastE || 0) - energySm) * .2;
-  drawRoll(); drawGrains(dt, energySm);
-  requestAnimationFrame(loop);
+  if (energySm < .0005 && (st.lastE || 0) === 0) energySm = 0;
+  drawRoll(false);
+  const gActive = drawGrains(dt, energySm);
+  if (st.playing || rollDirty || gActive) loopRaf = requestAnimationFrame(loop);
 }
 
 // ---------------------------------------------------------------------------
@@ -707,8 +730,10 @@ async function boot() {
   on("preset", i => { st.preset = i; showPreset(); });
   on("pattern", p => showPattern(p));
   on("banks", b => { st.banks = b; refreshBank(); if ($("#browser").classList.contains("show")) renderBrowser(); });
+  watch("granOn", ensureLoop);
+  watch("play", () => { rollDirty = true; ensureLoop(); });
   on("fb", f => { st.lastE = f.e; onFb(f); });
-  requestAnimationFrame(loop);
+  ensureLoop();
   if (QS.has("gabarit")) setTimeout(drawGabarit, 400);
   window.KAL_TEST = { st, setLayout, doGenerate, KScope, openBrowser, openEditor, closePops, P, UI };
 }
@@ -792,7 +817,7 @@ function wavePoint(table, pos, x) {
 function drawWave() {
   const cv = $("#waveCv"); if (!cv) return;
   const W = cv.width = cv.clientWidth * 2, H = cv.height = cv.clientHeight * 2, c = cv.getContext("2d");
-  const acc = getComputedStyle($("#stage")).getPropertyValue("--acc2").trim();
+  const acc = st.acc2 || "#ffb347";
   const t = Math.round(P("tableA")), pos = P("posA"), tb = Math.round(P("tableB")), pb = P("posB"), mix = P("mixB");
   c.lineWidth = 2.2; c.strokeStyle = acc; c.shadowColor = acc; c.shadowBlur = 8; c.beginPath();
   for (let i = 0; i <= W; i += 2) { const x = i / W * 2.5; const v = wavePoint(t, pos, x) * (1 - mix) + wavePoint(tb, pb, x) * mix; const y = H / 2 - v * H * .36; i ? c.lineTo(i, y) : c.moveTo(i, y); }
@@ -801,26 +826,37 @@ function drawWave() {
 ["tableA", "posA", "tableB", "posB", "mixB"].forEach(id => watch(id, () => requestAnimationFrame(drawWave)));
 const grains = [];
 function drawGrains(dt, energy) {
-  const cv = $("#grainCv"); if (!cv || !cv.clientWidth) return;
+  const cv = $("#grainCv"); if (!cv || !cv.clientWidth) return false;
+  const on = P("granOn") >= .5;
+  if (!on && !grains.length) {
+    if (!grainsCleared) { cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); grainsCleared = true; }
+    return false;
+  }
+  if (!grains.length && energy <= .002) return false;
   if (cv.width !== cv.clientWidth * 2) { cv.width = cv.clientWidth * 2; cv.height = cv.clientHeight * 2; }
   const W = cv.width, H = cv.height, c = cv.getContext("2d");
   c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, W, H);
-  if (P("granOn") < .5) return;
-  const dens = P("granDensity"), spray = P("granSpray"), pos = P("granPos"), size = P("granSize");
-  const n = dens * dt * (0.4 + energy * 2);
-  for (let i = 0; i < n || (Math.random() < n - i); i++) grains.push({ x: (pos + (Math.random() - .5) * spray) * W, y: H * (.15 + .7 * Math.random()), a: 1, r: 2 + size / 40 });
-  const acc = getComputedStyle($("#stage")).getPropertyValue("--acc2").trim();
-  c.fillStyle = acc;
+  grainsCleared = false;
+  if (on) {
+    const dens = P("granDensity"), spray = P("granSpray"), pos = P("granPos"), size = P("granSize");
+    const n = dens * dt * (0.4 + energy * 2);
+    for (let i = 0; i < n || (Math.random() < n - i); i++) grains.push({ x: (pos + (Math.random() - .5) * spray) * W, y: H * (.15 + .7 * Math.random()), a: 1, r: 2 + size / 40 });
+  }
+  c.fillStyle = st.acc2 || "#ffb347";
   for (const g of grains) { g.a -= dt * 2.5; c.globalAlpha = Math.max(0, g.a); c.beginPath(); c.arc(g.x, g.y, g.r * 2, 0, 7); c.fill(); }
   c.globalAlpha = 1;
   while (grains.length && grains[0].a <= 0) grains.shift();
   if (grains.length > 400) grains.splice(0, grains.length - 400);
+  return grains.length > 0 || (on && energy > .002);
 }
 
 
-function drawRoll() {
-  const cv = $("#rollCv"), p = st.pattern; if (!cv) return;
-  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1) * ($("#stage").getBoundingClientRect().width / W0 || 1) / ((r.width / cv.clientWidth) || 1);
+function drawRoll(force = false) {
+  if (!force && !rollDirty && !st.playing && !wasPlayingRoll) return;
+  const cv = $("#rollCv"), p = st.pattern; if (!cv || !cv.clientWidth) return;
+  rollDirty = false;
+  wasPlayingRoll = st.playing;
+  const dpr = Math.min(2, devicePixelRatio || 1);
   const W = Math.max(10, Math.round(cv.clientWidth * dpr)), H = Math.max(10, Math.round(cv.clientHeight * dpr));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const c = cv.getContext("2d"); c.clearRect(0, 0, W, H);
@@ -831,7 +867,7 @@ function drawRoll() {
   lo -= 1; hi += 1; const y = m => H - 7 * dpr - (H - 14 * dpr) * (m - lo) / Math.max(1, hi - lo);
   c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 1;
   for (let b = 0; b <= beats; b++) { c.strokeStyle = b % 4 ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.16)"; c.beginPath(); c.moveTo(x(b), 0); c.lineTo(x(b), H); c.stroke(); }
-  const acc = getComputedStyle($("#stage")).getPropertyValue("--acc2").trim() || "#ffb347";
+  const acc = st.acc2 || "#ffb347";
   const beat = st.beat;
   for (const n of p.notes) {
     const live = st.playing && beat >= n[0] && beat < n[0] + Math.max(.12, n[1]);
@@ -887,16 +923,17 @@ const Mock = (() => {
              feat: Array.from({ length: 10 }, () => Math.random()), liked, disliked, history: hist.length };
   }
   setInterval(() => {
+    if (document.hidden) return;
     tick++;
     if (P("play") > .5 && cur) {
-      const bpm = P("tempo") || 110; beat += bpm / 60 / 60;
+      const bpm = P("tempo") || 110; beat += bpm / 60 / 30;
       const L = cur.beats, b0 = lastBeat % L, b1 = beat % L;
       for (const n of cur.notes) if ((b0 <= b1 && n[0] >= b0 && n[0] < b1) || (b0 > b1 && (n[0] >= b0 || n[0] < b1))) { mock.hits++; mock.n = n[2]; mock.vel = n[3]; mock.e = Math.min(1, mock.e + .25 * n[3]); }
       lastBeat = beat;
     }
-    mock.e *= .94;
+    mock.e *= .88;
     emit("fb", { e: mock.e, h: mock.hits, n: mock.n, vel: mock.vel, v: 0, l: mock.e, b: beat % (cur ? cur.beats : 16), s: P("play") > .5 ? 1 : -1, bpm: 110 });
-  }, 1000 / 60);
+  }, 1000 / 30);
   const mock = { hits: 0, n: 60, vel: .8, e: 0 };
   return {
     listen(ev, fn) { (ls[ev] = ls[ev] || []).push(fn); },

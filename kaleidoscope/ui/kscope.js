@@ -84,18 +84,36 @@ void main(){
   o = vec4(col, 1.);
 }`;
 
-  let gl, prog, U = {}, canvas, ctx2d, raf = 0, last = 0, start = performance.now(), running = true, scale = 1;
+  let gl, prog, U = {}, canvas, ctx2d, raf = 0, lastDraw = 0, running = true, scale = 1, dirty = true;
+  const waveBuf = new Float32Array(24);
   // mouvement : 0 classique, 1 = variante A « Vive », 2 = variante B « Croquante »
   const MOTION = [{ speed: 1, crisp: 0, kick: 0, flashDecay: 5 }, { speed: 1.6, crisp: .55, kick: 0, flashDecay: 9 }, { speed: 1.25, crisp: 1, kick: 2.6, flashDecay: 11 }];
   let motion = 0, tAnim = 0, kick = 0;
   const S = { energy: 0, eTarget: 0, flash: 0, seg: 8, segT: 8, seed: .3, dens: .4, spin: 0, warm: .2, depth: 1, mode: 0, modeT: 0,
-              pal: [[.9, .4, .1], [.95, .75, .2], [.2, .5, .9], [.7, .2, .6]], palT: null, waves: [], fps: 60, frames: 0, slow: 0, quality: 1 };
+              pal: [[.9, .4, .1], [.95, .75, .2], [.2, .5, .9], [.7, .2, .6]], palT: null, waves: [], fps: 30, frames: 0, slow: 0, quality: 1 };
 
   function compile(type, src) {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   }
+  function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function startLoop() {
+    if (!running || document.hidden || !canvas) return;
+    if (!raf) { lastDraw = 0; raf = requestAnimationFrame(frame); }
+  }
+  function renderOnce() {
+    if (!canvas || document.hidden) { dirty = true; return; }
+    dirty = false;
+    if (S.palT) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) S.pal[i][j] = S.palT[i][j];
+    S.seg = S.segT; S.mode = S.modeT;
+    if (gl) draw(tAnim); else draw2d(tAnim);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopLoop();
+    else if (running) startLoop();
+    else if (dirty) renderOnce();
+  });
   function init(cv) {
     canvas = cv;
     try {
@@ -113,26 +131,29 @@ void main(){
         U[k] = gl.getUniformLocation(prog, k);
     } catch (e) { gl = null; ctx2d = cv.getContext("2d"); console.warn("Kaleidoscope : repli Canvas 2D", e); }
     resize();
-    if (!raf) raf = requestAnimationFrame(frame);
+    if (running) startLoop(); else renderOnce();
   }
   function resize() {
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2) * scale;
     const w = Math.max(32, Math.round(r.width * dpr)), h = Math.max(32, Math.round(r.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; if (!running) renderOnce(); }
   }
   const lerp = (a, b, k) => a + (b - a) * k;
 
   function frame(now) {
+    raf = 0;
+    if (!running || document.hidden) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-    if (!running) return;
+    if (lastDraw && now - lastDraw < 32) return; // 30 images/s max
+    const dt = Math.min(0.05, lastDraw ? (now - lastDraw) / 1000 : 1 / 30);
+    lastDraw = now;
     // qualité adaptative : si l'image ralentit, on baisse la résolution (fluidité d'abord)
-    S.frames++; S.fps = lerp(S.fps, dt > 0 ? 1 / dt : 60, 0.05);
-    if (S.frames % 90 === 0) {
-      if (S.fps < 45 && scale > .5) { scale = Math.max(.5, scale - .15); resize(); }
-      else if (S.fps > 58 && scale < 1) { scale = Math.min(1, scale + .1); resize(); }
+    S.frames++; S.fps = lerp(S.fps, dt > 0 ? 1 / dt : 30, 0.05);
+    if (S.frames % 45 === 0) {
+      if (S.fps < 22 && scale > .5) { scale = Math.max(.5, scale - .15); resize(); }
+      else if (S.fps > 28 && scale < 1) { scale = Math.min(1, scale + .1); resize(); }
     }
     const k = 1 - Math.exp(-dt * 8);
     S.energy = lerp(S.energy, S.eTarget, S.eTarget > S.energy ? 1 - Math.exp(-dt * 30) : k * .5);
@@ -155,9 +176,9 @@ void main(){
     gl.uniform1f(U.mode, Math.round(S.mode)); gl.uniform1f(U.seed, S.seed); gl.uniform1f(U.dens, S.dens); gl.uniform1f(U.spin, S.spin);
     gl.uniform1f(U.warm, S.warm); gl.uniform1f(U.flash, S.flash); gl.uniform1f(U.depth, S.depth); gl.uniform1f(U.quality, scale); gl.uniform1f(U.crisp, MOTION[motion].crisp);
     gl.uniform3fv(U.c0, S.pal[0]); gl.uniform3fv(U.c1, S.pal[1]); gl.uniform3fv(U.c2, S.pal[2]); gl.uniform3fv(U.c3, S.pal[3]);
-    const w = new Float32Array(24);
-    S.waves.slice(-6).forEach((v, i) => { w[i * 4] = v.age; w[i * 4 + 1] = v.hue; w[i * 4 + 2] = v.amp; w[i * 4 + 3] = v.ang; });
-    gl.uniform4fv(U.waves, w);
+    waveBuf.fill(0);
+    S.waves.slice(-6).forEach((v, i) => { waveBuf[i * 4] = v.age; waveBuf[i * 4 + 1] = v.hue; waveBuf[i * 4 + 2] = v.amp; waveBuf[i * 4 + 3] = v.ang; });
+    gl.uniform4fv(U.waves, waveBuf);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function draw2d(t) {                         // repli : rosace dessinée en 2D
@@ -181,9 +202,14 @@ void main(){
     const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; };
   return {
     init, resize,
-    setRunning(v) { running = v; },
+    setRunning(v) {
+      running = !!v;
+      if (running) startLoop();
+      else { stopLoop(); renderOnce(); }
+    },
+    setQuality(q) { scale = Math.max(.5, Math.min(1, q || 1)); resize(); },
     setMotion(m) { motion = Math.max(0, Math.min(2, m | 0)); },
-    setMode(layout) { S.modeT = { retro: 0, telescope: 1, holo: 2, labo: 3 }[layout] ?? 0; S.depth = layout === "holo" ? 1.3 : 1; S.warm = layout === "retro" ? .35 : layout === "telescope" ? .15 : 0; },
+    setMode(layout) { S.modeT = { retro: 0, telescope: 1, holo: 2, labo: 3 }[layout] ?? 0; S.depth = layout === "holo" ? 1.3 : 1; S.warm = layout === "retro" ? .35 : layout === "telescope" ? .15 : 0; if (!running) renderOnce(); },
     // palette : style (0..n), humeur, tonique — couleurs différentes à chaque univers musical
     setPalette(paletteIdx, mood, root) {
       const base = [[.04, .09, .58, .14], [.62, .78, .92, .52], [.0, .08, .16, .55], [.12, .5, .58, .9], [.8, .9, .02, .45], [.55, .72, .85, .95],
@@ -193,6 +219,7 @@ void main(){
       const shift = (root || 0) / 12 * .08;
       S.palT = base.map((h, i) => hsl((h + shift) % 1, sat, Math.min(.72, (.42 + .08 * (i % 2)) * dark)));
       if (mood === "luxueuse") S.palT[1] = [.95, .78, .35];
+      if (!running) renderOnce();
     },
     // traits de la mélodie (Features) : densité, intervalle moyen, sauts, registre, syncope, silences, ambitus, tension, triolets, montée
     setPattern(info) {
@@ -202,6 +229,7 @@ void main(){
       S.dens = Math.min(1, (f[0] || .4));
       S.spin = (f[4] || 0) * 1.5 + (f[9] - .5 || 0);
       S.flash = 1;
+      if (!running) renderOnce();
     },
     energy(e) { S.eTarget = Math.min(1, e * 1.6); },
     note(pitch, vel) {
