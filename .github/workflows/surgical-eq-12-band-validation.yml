@@ -78,7 +78,7 @@ jobs:
               gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Surgical EQ 12-Band $version" --notes "Room Labs Audio — Surgical EQ 12-Band $version"
             }
             $exe = (Get-ChildItem "$dest\*.exe" | Select-Object -First 1).FullName
-            $files = @($exe) + (Get-ChildItem build/pluginval-*.txt, build/Testing/Temporary/LastTest.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+            $files = @($exe) + (Get-ChildItem build/pluginval-VST3.txt, build/Testing/Temporary/LastTest.log -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 } | ForEach-Object { $_.FullName })
             gh release upload $tag @files --clobber -R $env:GITHUB_REPOSITORY
           }
       - name: Configure, test and build universal macOS

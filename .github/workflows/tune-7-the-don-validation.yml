@@ -80,7 +80,7 @@ jobs:
               gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "$label $version" --notes "Room Labs Audio — $label $version"
             }
             $exe = (Get-ChildItem "$dest\*.exe" | Select-Object -First 1).FullName
-            $files = @($exe) + (Get-ChildItem build/RAPPORT-*.md, build/pluginval-*.txt -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+            $files = @($exe) + (Get-ChildItem build/RAPPORT-*.md, build/pluginval-VST3.txt -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 } | ForEach-Object { $_.FullName })
             gh release upload $tag @files --clobber -R $env:GITHUB_REPOSITORY
           }
       - name: Configure, test and build universal macOS
@@ -127,6 +127,7 @@ jobs:
         shell: bash
         env:
           SLUG: ${{ matrix.plugin.path }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
