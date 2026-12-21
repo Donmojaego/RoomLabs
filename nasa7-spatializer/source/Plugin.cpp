@@ -105,14 +105,14 @@ public:
     explicit Editor(Processor& p) : AudioProcessorEditor(p), processor(p), web(options()) {
         addAndMakeVisible(web);
         setResizable(true, true);
-        constexpr int baseW = 540, baseH = 645;
+        constexpr int baseW = 513, baseH = 613;   // -5 %
         float scale = 1.0f;
         if (auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
             const auto area = display->userArea;
             scale = juce::jmin(1.0f, std::sqrt(0.45f * float(area.getWidth()) * float(area.getHeight()) / float(baseW * baseH)));
         }
         getConstrainer()->setFixedAspectRatio(double(baseW) / baseH);
-        setResizeLimits(360, 430, 1080, 1290);
+        setResizeLimits(340, 406, 1080, 1290);
         setSize(juce::roundToInt(baseW * scale), juce::roundToInt(baseH * scale));
         web.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
         processor.license.start();
@@ -181,6 +181,7 @@ private:
         return juce::var(result.release());
     }
     void timerCallback() override {
+        if (! isShowing()) return;   // fenêtre cachée : aucun envoi vers l'interface
         juce::Array<juce::var> fb;
         for (const auto& value : processor.feedback) fb.add(value.load(std::memory_order_relaxed));
         web.emitEventIfBrowserIsVisible("fb", juce::var(fb));

@@ -147,7 +147,11 @@ const cv=document.getElementById('viz'),cx=cv.getContext('2d'),scr=document.getE
 let W=0,H=0,shown=1,t0=performance.now();
 const ROCKET_AXIS=-136.7; // angle natif du nez de la fusée dans l'image (degrés)
 function size(){const r=scr.getBoundingClientRect(),s=window.devicePixelRatio||1;W=scr.clientWidth;H=scr.clientHeight;cv.width=W*s;cv.height=H*s;cx.setTransform(s,0,0,s,0,0)}
+// optimisation : 30 images/s max, pause quand la fenêtre est cachée
+let _last=0,_run=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!_run){_run=true;requestAnimationFrame(frame);}});
 function frame(now){
+ if(document.hidden){_run=false;return;}
+ if(now-_last<32){requestAnimationFrame(frame);return;}_last=now;
  if(!W)size();
  const dt=Math.min(.05,(now-t0)/1000);t0=now;
  shown+=(Math.max(st.width,0)-shown)*Math.min(1,dt*10);

@@ -237,7 +237,11 @@ if(backend){
 const canvas=G('canvas'), ctx=canvas.getContext('2d');
 const TAU=Math.PI*2;
 let previous=performance.now();
+// optimisation : 30 images/s max, pause quand la fenêtre est cachée
+let _last=0,_run=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!_run){_run=true;requestAnimationFrame(draw);}});
 function draw(now){
+  if(document.hidden){_run=false;return;}
+  if(now-_last<32){requestAnimationFrame(draw);return;}_last=now;
   const dt=Math.min(.1,(now-previous)/1000);
   previous=now;
   if(!backend){
