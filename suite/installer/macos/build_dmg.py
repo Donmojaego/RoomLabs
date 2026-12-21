@@ -48,5 +48,10 @@ Vos préférences (thème, taille) sont conservées lors des mises à jour.
 """)
 out = os.path.join(root, f"RoomLabsAudio_Plugins_{ver}_macOS.dmg")
 if os.path.exists(out): os.remove(out)
-run("hdiutil", "create", "-volname", f"Room Labs Audio {ver}", "-srcfolder", os.path.join(work, "dmg"), "-ov", "-format", "UDZO", out)
+image_source = os.path.join(work, "dmg")
+payload_bytes = sum(os.path.getsize(os.path.join(image_source, name)) for name in os.listdir(image_source))
+# Allow for filesystem metadata and allocation overhead beyond the installer payload.
+volume_kib = (payload_bytes + 1023) // 1024 * 3 // 2 + 65536
+run("hdiutil", "create", "-size", f"{volume_kib}k", "-volname", f"Room Labs Audio {ver}",
+    "-srcfolder", image_source, "-ov", "-format", "UDZO", out)
 print("DMG :", out)
