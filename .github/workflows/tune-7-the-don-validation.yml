@@ -58,6 +58,17 @@ jobs:
           Get-Content build/pluginval-VST3.txt
           if($p.ExitCode -ne 0){exit $p.ExitCode}
           if(!(Select-String '^SUCCESS\s*$' build/pluginval-VST3.txt -Quiet)){exit 1}
+      - name: Package Tune 7 Windows
+        if: runner.os == 'Windows' && matrix.plugin.binary == 'Tune7'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (Select-String -Path CMakeLists.txt -Pattern 'VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          $out = (New-Item -ItemType Directory -Force delivery).FullName
+          $build = (Resolve-Path build/Tune7_artefacts/Release).Path
+          & $iscc "/O$out" "/DSlug=tune-7" "/DLabel=Tune 7" "/DAppVersion=$version" "/DBinary=Tune7" "/DBuildDir=$build" installer/RoomLabsStudio.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure, test and build universal macOS
         if: runner.os == 'macOS'
         shell: bash
@@ -121,3 +132,4 @@ jobs:
             ${{ matrix.plugin.path }}/build/auval.txt
             ${{ matrix.plugin.path }}/build/package-macOS.txt
             ${{ matrix.plugin.path }}/build/previews/skin-*.png
+            ${{ matrix.plugin.path }}/delivery/*
