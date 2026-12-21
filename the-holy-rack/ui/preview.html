@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>The Holy Rack — Room Labs Audio (Aperçu)</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body { margin: 0; background: #070a0f; color: #e2e8f0; font-family: "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .btn { background: #1e2530; border: 1px solid #394456; color: #e2e8f0; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .btn:hover { background: #2a3444; }
+  .btn.active { border-color: #e8ae58; color: #e8ae58; }
+  .rack { width: 1020px; background: #0d1117; border: 2px solid #2b323f; border-radius: 8px; padding: 14px 16px; box-shadow: 0 24px 70px rgba(0,0,0,0.75); }
+  .bezel { background: linear-gradient(#2a2f38, #16191f); border: 1px solid #3e4552; border-radius: 4px; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; }
+  .title { font-size: 17px; font-weight: 800; letter-spacing: 0.6px; }
+  .title span { color: #e8ae58; }
+  .top-controls { display: flex; gap: 24px; align-items: center; font-size: 12px; }
+  .ctrl-grp { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.28); padding: 6px 12px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.08); }
+  .slots { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow-y: auto; }
+  .slot { position: relative; height: 80px; border-radius: 4px; overflow: hidden; display: flex; align-items: center; background-size: 100% 100%; border: 1px solid rgba(255,255,255,0.12); cursor: grab; }
+  .slot.empty { height: 46px; background: linear-gradient(#232730, #15181e); justify-content: center; color: #94a3b8; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .slot-title { position: absolute; left: 168px; width: 204px; height: 56px; background: rgba(11,15,22,0.86); border-radius: 4px; padding: 7px 10px; display: flex; flex-direction: column; justify-content: center; border: 1px solid rgba(255,255,255,0.2); }
+  .slot-title strong { font-size: 13px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-title small { font-size: 12px; margin-top: 2px; }
+  .slot-scope { position: absolute; left: 382px; width: 204px; height: 52px; background: rgba(7,10,15,0.95); border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); }
+  .slot-right { position: absolute; left: 598px; right: 24px; height: 62px; background: rgba(10,13,19,0.82); border-radius: 5px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 12px; }
+  .enter-btn { background: #1b212b; border: 1px solid currentColor; padding: 6px 12px; border-radius: 4px; font-weight: 700; cursor: pointer; font-size: 12px; }
+  .bypass-btn { position: absolute; left: 42px; background: #22c55e; color: #051109; border: none; padding: 5px 10px; border-radius: 4px; font-weight: 800; font-size: 12px; cursor: pointer; }
+  .bypass-btn.off { background: #2b303a; color: #94a3b8; }
+  .knob-pill { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: #cbd5e1; }
+  .knob-dot { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #525864, #16191e); border: 2px solid #788190; position: relative; }
+  .knob-dot::after { content: ""; position: absolute; left: 50%; top: 3px; width: 2px; height: 10px; background: #fff; transform: translateX(-50%); }
+  .expanded { height: 480px; background: #10141b; border: 1px solid #38404d; border-radius: 6px; margin: 10px 0; display: none; flex-direction: column; }
+  .expanded.show { display: flex; }
+  .expanded-hdr { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: linear-gradient(#2a2f38, #16191f); border-bottom: 1px solid #3e4552; }
+  .close-btn { background: #c0392b; color: #fff; border: none; padding: 7px 16px; border-radius: 4px; font-weight: 800; cursor: pointer; font-size: 13px; }
+  .bottom-bezel { display: flex; justify-content: space-between; align-items: center; }
+  .badge { display: flex; align-items: center; gap: 8px; color: #e8ae58; font-weight: 800; font-size: 12.5px; }
+  .badge img { height: 18px; filter: sepia(1) saturate(3) hue-rotate(5deg) brightness(1.05); }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn active" onclick="loadPage(1, this)">Page 1 — Caches 01 à 10</button>
+  <button class="btn" onclick="loadPage(2, this)">Page 2 — Caches 11 à 20</button>
+  <span style="font-size:12px;color:#94a3b8">Aperçu HTML interactif • Cliquez sur ENTER pour tester le déploiement dans le rack</span>
+</div>
+
+<div class="rack">
+  <div class="bezel">
+    <div class="title"><span>THE HOLY RACK</span> — ROOM LABS AUDIO</div>
+    <div class="top-controls">
+      <div class="ctrl-grp">
+        <label><input type="checkbox"> LOW CUT</label>
+        <select style="background:#151920;color:#fff;border:1px solid #394456;padding:3px 6px;font-size:12px;">
+          <option>12 dB/oct</option><option selected>24 dB/oct</option><option>48 dB/oct</option><option>96 dB/oct</option>
+        </select>
+        <span>80 Hz</span>
+      </div>
+      <div class="ctrl-grp">
+        <label><input type="checkbox" checked> LIMITER (-1 dBFS)</label>
+      </div>
+      <div class="ctrl-grp">
+        <span>OUTPUT GAIN : 0.0 dB</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="slots" class="slots"></div>
+
+  <div id="expanded" class="expanded">
+    <div class="expanded-hdr">
+      <div><strong style="color:#e8ae58">ROOM LABS AUDIO</strong> — <span id="exp-title">SURGICAL EQ 12-BAND</span></div>
+      <button class="close-btn" onclick="closeExpanded()">CLOSE</button>
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:15px;">
+      Interface complète du plugin hébergé affichée directement à l'intérieur du rack (ENTER / CLOSE)
+    </div>
+  </div>
+
+  <div class="bezel bottom-bezel">
+    <div style="font-size:12px;color:#94a3b8">© 2026 Room Labs Audio — ℗ 2026 Room Labs Audio</div>
+    <button class="btn">+ INSERT PLUGIN — CLICK TO ADD ROOM LABS VST</button>
+    <div class="badge">
+      <img src="../common/brand/rl_eprouvette_mask.png" alt="RLA">
+      <span>ROOM LABS AUDIO</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const SKINS = [
+  { id:1,  page:1, name:"Ocean Blue & Water Glass",        plugin:"SURGICAL EQ 12-BAND", color:"#3cb4e5" },
+  { id:2,  page:1, name:"Vintage Navy Console & Red Knobs",plugin:"1073 VINTAGE LABS",   color:"#d43f3a" },
+  { id:3,  page:1, name:"Warm Cream & Optical Amber VU",   plugin:"C7 / RLA OPTO 7",     color:"#d99b4e" },
+  { id:4,  page:1, name:"Deep Cobalt Blue & Tube Glow",    plugin:"TUBE7 / MAXIMISER M77",color:"#f5a623" },
+  { id:5,  page:1, name:"Dark Slate Console & RGB EQ",     plugin:"SRL 7000 / SRL 7Q",   color:"#5ec2f2" },
+  { id:6,  page:1, name:"Brushed Graphite & Warm VU",      plugin:"SRL G7 / SIFLOR",     color:"#9bb6cc" },
+  { id:7,  page:1, name:"Obsidian Spectral & Neon Curve",  plugin:"7Q PRO / EQ7",        color:"#d946ef" },
+  { id:8,  page:1, name:"Crimson Tube & Industrial Steel", plugin:"THE BIG DON / HEADSHOT",color:"#e03a3a" },
+  { id:9,  page:1, name:"Clean Ice Blue & Platinum",       plugin:"SPECTRUM 7 / L7 / L701",color:"#7dd3fc" },
+  { id:10, page:1, name:"Precision Emerald Green",         plugin:"SPECTRUM MAX / AMPLI",color:"#22c55e" },
+  { id:11, page:2, name:"Dark Obsidian Cyan/Orange",       plugin:"ENDOSCOPE ANALYZER",  color:"#38bdf8" },
+  { id:12, page:2, name:"Obsidian Cyan-Purple Glow",       plugin:"7TH SURGICAL LABS",   color:"#818cf8" },
+  { id:13, page:2, name:"Cyber Dark & Acid Neon",          plugin:"SWINGUM GATE / X-RAY",color:"#a855f7" },
+  { id:14, page:2, name:"Titanium & Neon Violet",          plugin:"AUDIO 7 TO MIDI",     color:"#c084fc" },
+  { id:15, page:2, name:"Vintage Tape Cream & Wood",       plugin:"CASSETTE PLAYER",     color:"#e5c185" },
+  { id:16, page:2, name:"Cyber Dark & Gold Hardware",      plugin:"LOOPY / CHOP & SCREW",color:"#f59e0b" },
+  { id:17, page:2, name:"Bronze, Copper & Emerald",        plugin:"7REVERB / NASA7",     color:"#34d399" },
+  { id:18, page:2, name:"Bruce Lay Gold & Dragon Black",   plugin:"BRUCE LAY / KAMÉHAMÉHA",color:"#fbbf24" },
+  { id:19, page:2, name:"Pop Gloss Pink & Pastel Neon",    plugin:"LIPS GLOSS / SHAKE IT",color:"#f472b6" },
+  { id:20, page:2, name:"ToonToy Street & FoodPlug Warm",  plugin:"DURUM LABS / SMOKE",  color:"#fb923c" }
+];
+
+function openExpanded(name) {
+  document.getElementById('slots').style.display = 'none';
+  document.getElementById('expanded').classList.add('show');
+  document.getElementById('exp-title').textContent = name;
+}
+function closeExpanded() {
+  document.getElementById('expanded').classList.remove('show');
+  document.getElementById('slots').style.display = 'flex';
+}
+
+function loadPage(page, btn) {
+  document.querySelectorAll('.toolbar .btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  closeExpanded();
+  const root = document.getElementById('slots');
+  root.innerHTML = '';
+  SKINS.filter(s => s.page === page).forEach(s => {
+    const code = String(s.id).padStart(2, '0');
+    const div = document.createElement('div');
+    div.className = 'slot';
+    div.style.backgroundImage = `url(../assets/skins/skin_${code}.png)`;
+    div.innerHTML = `
+      <button class="bypass-btn" onclick="this.classList.toggle('off')">BYPASS</button>
+      <div class="slot-title" style="border-color:${s.color}">
+        <strong>${s.plugin}</strong>
+        <small style="color:${s.color}">${code} • ${s.name}</small>
+      </div>
+      <canvas class="slot-scope" width="204" height="52"></canvas>
+      <div class="slot-right">
+        <button class="enter-btn" style="color:${s.color}" onclick="openExpanded('${s.plugin}')">ENTER</button>
+        <div class="knob-pill"><div class="knob-dot"></div><span>INPUT</span></div>
+        <div class="knob-pill"><div class="knob-dot"></div><span>MIX</span></div>
+        <div class="knob-pill"><div class="knob-dot"></div><span>OUTPUT</span></div>
+      </div>`;
+    root.appendChild(div);
+    const ctx = div.querySelector('canvas').getContext('2d');
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.8; ctx.beginPath();
+    for (let x = 0; x < 204; x++) {
+      const y = 26 + Math.sin(x * 0.08 + s.id) * 14 * Math.sin(x * 0.015);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  });
+}
+loadPage(1);
+</script>
+</body>
+</html>

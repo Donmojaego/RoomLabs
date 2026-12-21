@@ -1,0 +1,176 @@
+{
+  "version": "1.0.0",
+  "manufacturerFilters": [
+    "Room Labs Audio",
+    "Room Labs Audio / ToonToy",
+    "ToonToy",
+    "RLA"
+  ],
+  "skins": [
+    {
+      "id": 1,
+      "code": "01",
+      "page": 1,
+      "name": "Ocean Blue & Water Glass",
+      "accentHex": "#3CB4E5",
+      "plugins": ["Surgical EQ 12-Band", "Surgical EQ", "EQ chirurgical"]
+    },
+    {
+      "id": 2,
+      "code": "02",
+      "page": 1,
+      "name": "Vintage Navy Console & Red Knobs",
+      "accentHex": "#D43F3A",
+      "plugins": ["1073", "EQ Vintage Labs", "Vintage Labs"]
+    },
+    {
+      "id": 3,
+      "code": "03",
+      "page": 1,
+      "name": "Warm Cream & Optical Amber VU",
+      "accentHex": "#D99B4E",
+      "plugins": ["C7", "RLA Opto 7", "Opto 7"]
+    },
+    {
+      "id": 4,
+      "code": "04",
+      "page": 1,
+      "name": "Deep Cobalt Blue & Tube Glow",
+      "accentHex": "#F5A623",
+      "plugins": ["Tube7", "Tube 7", "Maximiser M77", "M77"]
+    },
+    {
+      "id": 5,
+      "code": "05",
+      "page": 1,
+      "name": "Dark Slate Console & RGB EQ Knobs",
+      "accentHex": "#5EC2F2",
+      "plugins": ["SRL 7000", "SRL 7Q", "SRL7000", "SRL7Q"]
+    },
+    {
+      "id": 6,
+      "code": "06",
+      "page": 1,
+      "name": "Brushed Graphite & Warm VU",
+      "accentHex": "#9BB6CC",
+      "plugins": ["SRL G7", "SRLG7", "SIFLOR", "SIFLOR DSR"]
+    },
+    {
+      "id": 7,
+      "code": "07",
+      "page": 1,
+      "name": "Obsidian Spectral & Neon Curve",
+      "accentHex": "#D946EF",
+      "plugins": ["7Q Pro", "EQ7"]
+    },
+    {
+      "id": 8,
+      "code": "08",
+      "page": 1,
+      "name": "Crimson Tube & Industrial Steel",
+      "accentHex": "#E03A3A",
+      "plugins": ["Headshot", "Redshot", "The Don", "The Big Don"]
+    },
+    {
+      "id": 9,
+      "code": "09",
+      "page": 1,
+      "name": "Clean Ice Blue & Platinum",
+      "accentHex": "#7DD3FC",
+      "plugins": ["Spectrum 7", "L7", "L701"]
+    },
+    {
+      "id": 10,
+      "code": "10",
+      "page": 1,
+      "name": "Precision Emerald Green",
+      "accentHex": "#22C55E",
+      "plugins": ["Spectrum Max", "Ampli Solo", "Ampli Rack"]
+    },
+    {
+      "id": 11,
+      "code": "11",
+      "page": 2,
+      "name": "Dark Obsidian Cyan/Orange",
+      "accentHex": "#38BDF8",
+      "plugins": ["Endoscope", "Audio Analyzer", "Rack", "7 Room Rack", "The Holy Rack"]
+    },
+    {
+      "id": 12,
+      "code": "12",
+      "page": 2,
+      "name": "Obsidian Cyan-Purple Glow",
+      "accentHex": "#818CF8",
+      "plugins": ["7th Surgical Labs", "Surgical Labs", "Noise Tools", "Noise"]
+    },
+    {
+      "id": 13,
+      "code": "13",
+      "page": 2,
+      "name": "Cyber Dark & Acid Neon",
+      "accentHex": "#A855F7",
+      "plugins": ["Swingum Gate", "Chewing Gum Gate", "X-Ray", "X-Ray Crystalizer", "Voco Punk"]
+    },
+    {
+      "id": 14,
+      "code": "14",
+      "page": 2,
+      "name": "Titanium & Neon Violet",
+      "accentHex": "#C084FC",
+      "plugins": ["Audio 7 to MIDI", "Audio to MIDI", "Vocoder FX7", "7Tune", "Tune 7", "Weezy Tune"]
+    },
+    {
+      "id": 15,
+      "code": "15",
+      "page": 2,
+      "name": "Vintage Tape Cream & Wood",
+      "accentHex": "#E5C185",
+      "plugins": ["Cassette Player", "Retro Tape", "Sunset Sampler"]
+    },
+    {
+      "id": 16,
+      "code": "16",
+      "page": 2,
+      "name": "Cyber Dark & Gold Hardware",
+      "accentHex": "#F59E0B",
+      "plugins": ["LOOPY", "Chop & Screw", "Tempo Lab", "Key Lab", "Loop Remix Lab", "Twist Lab"]
+    },
+    {
+      "id": 17,
+      "code": "17",
+      "page": 2,
+      "name": "Bronze, Copper & Emerald",
+      "accentHex": "#34D399",
+      "plugins": ["7Reverb", "A7 Chorus / Flanger", "A7 Chorus", "NASA7 Panner", "NASA7 Spatializer"]
+    },
+    {
+      "id": 18,
+      "code": "18",
+      "page": 2,
+      "name": "Bruce Lay Gold & Dragon Black",
+      "accentHex": "#FBBF24",
+      "plugins": ["Bruce Lay", "Kaméhaméha", "Kamehameha", "Tortue Génial", "Tortue Genial", "Zulu Nation"]
+    },
+    {
+      "id": 19,
+      "code": "19",
+      "page": 2,
+      "name": "Pop Gloss Pink & Pastel Neon",
+      "accentHex": "#F472B6",
+      "plugins": ["Lips Gloss", "Twins Doubler", "The Vox", "Shake It", "La Mojance Synth", "La Mojance"]
+    },
+    {
+      "id": 20,
+      "code": "20",
+      "page": 2,
+      "name": "ToonToy Street & FoodPlug Warm",
+      "accentHex": "#FB923C",
+      "plugins": [
+        "Le Juge", "ZigZag", "African Riddim", "Desperado", "Kaleidoscope",
+        "La Bicrave", "Manneken Pis Synth", "Manneken Pis", "Smoke",
+        "Windup Dog", "Windup Dogs", "Burger Tronic", "Candy Shop",
+        "Durum Labs", "Ma Petite Soupe Ouselem", "Mon petit ramen", "Spaghetti 7", "Spaghetti7"
+      ]
+    }
+  ]
+}

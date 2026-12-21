@@ -1,0 +1,12 @@
+THE HOLY RACK — ROOM LABS AUDIO
+Version 0.1.0
+
+Chainer & Rack Modulaire 19" vertical empilable pour l'écosystème
+Room Labs Audio / ToonToy (VST3 / AU / Standalone).
+
+Liens officiels :
+- https://roomlabsaudio.com/
+- https://roomlabsaudio.com/plugins
+
+(C) 2026 Room Labs Audio — (P) 2026 Room Labs Audio
+Auteur : Ghislain Paluku Bwamandege (DonMoja), Room Labs Audio, Bruxelles.

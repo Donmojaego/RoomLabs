@@ -1,0 +1,163 @@
+name: Suite Ampli 7
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'suite-ampli-7/**'
+      - 'common/licensing/**'
+      - 'common/brand/**'
+      - '.github/workflows/suite-ampli-7.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: suite-ampli-7-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: suite-ampli-7
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $c = Get-Content CMakeLists.txt -Raw
+          if ($c -match 'project\(SuiteAmpli7 VERSION ([0-9.]+)') {
+            "version=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Cache JUCE
+        uses: actions/cache@v4
+        with:
+          path: suite-ampli-7/build-vst/_deps
+          key: juce-9.0.7-windows-suite-ampli-7
+
+      - name: CMake & Build Windows
+        shell: pwsh
+        run: |
+          cmake -B build-vst -A x64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build-vst --config Release --target Ampli7EngineTest Ampli7Solo_VST3 Ampli7Solo_Standalone Ampli7RackFX3_VST3 Ampli7RackFX3_Standalone --parallel 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Tests moteur DSP
+        shell: pwsh
+        run: |
+          .\build-vst\Release\Ampli7EngineTest.exe RAPPORT-TESTS.md
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Content RAPPORT-TESTS.md
+
+      - name: pluginval niveau 7
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pv -Force
+          $pv = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          Add-Content RAPPORT-TESTS.md "`n## Validation Hôte VST3 (pluginval niveau 7)`n"
+          $targets = @(
+            "build-vst\Ampli7Solo_artefacts\Release\VST3\Ampli 7 Solo.vst3",
+            "build-vst\Ampli7RackFX3_artefacts\Release\VST3\Ampli 7 Rack FX 3.vst3"
+          )
+          foreach ($rel in $targets) {
+            $vst = (Resolve-Path $rel).Path
+            $name = Split-Path $vst -Leaf
+            $log = Join-Path (Get-Location) "pv-$name.txt"
+            $p = Start-Process -FilePath $pv -ArgumentList "--strictness-level 7 --timeout-ms 300000 --verbose --validate `"$vst`"" -RedirectStandardOutput $log -Wait -PassThru -NoNewWindow
+            Get-Content $log -Tail 30
+            if ($p.ExitCode -ne 0) {
+              Add-Content RAPPORT-TESTS.md "- [ÉCHEC] $name pluginval niveau 7"
+              exit 1
+            }
+            Add-Content RAPPORT-TESTS.md "- [OK] $name pluginval niveau 7"
+          }
+
+      - name: Installeurs Windows Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /DAppVersion=${{ steps.v.outputs.version }} installer\windows\Ampli7Solo.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $iscc /DAppVersion=${{ steps.v.outputs.version }} installer\windows\Ampli7RackFX3.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Publication Release Windows
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "suite-ampli-7-v${{ steps.v.outputs.version }}"
+          gh release view $tag -R $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Suite Ampli 7 ${{ steps.v.outputs.version }}" --notes "Ampli 7 Solo + Ampli 7 Rack FX 3 (Room Labs Audio)"
+          }
+          $exes = (Get-ChildItem dist\*.exe | ForEach-Object { $_.FullName })
+          gh release upload $tag @exes RAPPORT-TESTS.md --clobber -R $env:GITHUB_REPOSITORY
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          echo "version=$(sed -n 's/.*project(SuiteAmpli7 VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: CMake & Build macOS Universal
+        run: |
+          cmake -B build-vst -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build-vst --config Release --target Ampli7EngineTest Ampli7Solo_VST3 Ampli7Solo_AU Ampli7Solo_Standalone Ampli7RackFX3_VST3 Ampli7RackFX3_AU Ampli7RackFX3_Standalone --parallel 2 -- -quiet
+
+      - name: Tests moteur + auval + pluginval niveau 7
+        run: |
+          ./build-vst/Release/Ampli7EngineTest RAPPORT-MAC.md
+          curl -L -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip -d pv
+          PV=$(find pv -name pluginval -type f | head -n1)
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build-vst/Ampli7Solo_artefacts/Release/AU/Ampli 7 Solo.component" ~/Library/Audio/Plug-Ins/Components/
+          cp -R "build-vst/Ampli7RackFX3_artefacts/Release/AU/Ampli 7 Rack FX 3.component" ~/Library/Audio/Plug-Ins/Components/
+          codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/"Ampli 7 Solo.component"
+          codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/"Ampli 7 Rack FX 3.component"
+          killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
+          fail=0
+          for pair in "aufx Am7S Rmlb" "aufx Am7R Rmlb"; do
+            set -- $pair
+            if auval -v "$1" "$2" "$3" > "auval-$2.txt" 2>&1; then echo "- [OK] auval $2" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] auval $2" >> RAPPORT-MAC.md; fi
+          done
+          for T in \
+            "build-vst/Ampli7Solo_artefacts/Release/VST3/Ampli 7 Solo.vst3" \
+            "$HOME/Library/Audio/Plug-Ins/Components/Ampli 7 Solo.component" \
+            "build-vst/Ampli7RackFX3_artefacts/Release/VST3/Ampli 7 Rack FX 3.vst3" \
+            "$HOME/Library/Audio/Plug-Ins/Components/Ampli 7 Rack FX 3.component"; do
+            if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv.txt 2>&1; then echo "- [OK] pluginval $(basename "$T")" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] pluginval $(basename "$T")" >> RAPPORT-MAC.md; fi
+          done
+          cat RAPPORT-MAC.md
+          test "$fail" = 0
+
+      - name: DMG macOS
+        run: |
+          chmod +x installer/macos/build_dmg.sh
+          ./installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build-vst
+
+      - name: Publication Release macOS
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="suite-ampli-7-v${{ steps.v.outputs.version }}"
+          for i in 1 2 3 4 5 6; do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Suite Ampli 7 ${{ steps.v.outputs.version }}" --notes "Ampli 7 Solo + Ampli 7 Rack FX 3 (Room Labs Audio)"
+          gh release upload "$tag" SuiteAmpli7-macOS-*.dmg RAPPORT-MAC.md --clobber -R "$GITHUB_REPOSITORY"

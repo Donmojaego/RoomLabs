@@ -1,0 +1,133 @@
+name: The Holy Rack
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'the-holy-rack/**'
+      - 'common/licensing/**'
+      - 'common/brand/**'
+      - '.github/workflows/the-holy-rack.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: the-holy-rack
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $c = Get-Content CMakeLists.txt -Raw
+          if ($c -match 'project\(TheHolyRack VERSION ([0-9.]+)') {
+            "version=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: CMake & Build Windows
+        shell: pwsh
+        run: |
+          cmake -B build -A x64
+          cmake --build build --config Release --target TheHolyRack_VST3 TheHolyRack_Standalone TheHolyRackEngineTest
+
+      - name: Tests moteur DSP
+        shell: pwsh
+        run: |
+          .\build\Release\TheHolyRackEngineTest.exe RAPPORT-TESTS.md
+          Get-Content RAPPORT-TESTS.md
+
+      - name: pluginval niveau 7
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pv -Force
+          $pv = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $vst = (Resolve-Path "build\TheHolyRack_artefacts\Release\VST3\The Holy Rack.vst3").Path
+          $log = Join-Path (Get-Location) "pv-windows.txt"
+          $p = Start-Process -FilePath $pv -ArgumentList "--strictness-level 7 --timeout-ms 300000 --verbose --validate `"$vst`"" -RedirectStandardOutput $log -Wait -PassThru -NoNewWindow
+          Get-Content $log -Tail 40
+          if ($p.ExitCode -ne 0) {
+            Add-Content RAPPORT-TESTS.md "`n- [ÉCHEC] VST3 pluginval niveau 7"
+            exit 1
+          }
+          Add-Content RAPPORT-TESTS.md "`n- [OK] VST3 pluginval niveau 7"
+
+      - name: Installeur Windows Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.v.outputs.version }} installer\windows\TheHolyRack.iss
+
+      - name: Publication Release Windows
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "theholyrack-v${{ steps.v.outputs.version }}"
+          gh release view $tag -R $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "The Holy Rack ${{ steps.v.outputs.version }}" --notes "Version de test Room Labs Audio"
+          }
+          $exe = (Get-ChildItem dist\*.exe | Select-Object -First 1).FullName
+          gh release upload $tag $exe RAPPORT-TESTS.md --clobber -R $env:GITHUB_REPOSITORY
+
+  macos:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: the-holy-rack
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          echo "version=$(sed -n 's/.*project(TheHolyRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: CMake & Build macOS Universal
+        run: |
+          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build --config Release --target TheHolyRack_VST3 TheHolyRack_AU TheHolyRack_Standalone TheHolyRackEngineTest
+
+      - name: Tests moteur + auval + pluginval niveau 7
+        run: |
+          ./build/Release/TheHolyRackEngineTest RAPPORT-MAC.md
+          curl -L -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip -d pv
+          PV=$(find pv -name pluginval -type f | head -n1)
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          R="build/TheHolyRack_artefacts/Release"
+          cp -R "$R/AU/The Holy Rack.component" ~/Library/Audio/Plug-Ins/Components/
+          codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/"The Holy Rack.component"
+          killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
+          fail=0
+          if auval -v aumf ThRk Rmlb > auval.txt 2>&1; then echo "- [OK] auval" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] auval" >> RAPPORT-MAC.md; fi
+          for F in VST3 AU; do
+            if [ $F = VST3 ]; then T="$R/VST3/The Holy Rack.vst3"; else T="$HOME/Library/Audio/Plug-Ins/Components/The Holy Rack.component"; fi
+            if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv-$F.txt 2>&1; then echo "- [OK] $F pluginval niveau 7" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $F pluginval niveau 7" >> RAPPORT-MAC.md; fi
+          done
+          cat RAPPORT-MAC.md
+          test "$fail" = 0
+
+      - name: DMG macOS
+        run: |
+          chmod +x installer/macos/build_dmg.sh
+          ./installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/TheHolyRack_artefacts/Release
+
+      - name: Publication Release macOS
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="theholyrack-v${{ steps.v.outputs.version }}"
+          for i in 1 2 3 4 5 6; do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "The Holy Rack ${{ steps.v.outputs.version }}" --notes "Version de test Room Labs Audio"
+          gh release upload "$tag" TheHolyRack-macOS-*.dmg RAPPORT-MAC.md --clobber -R "$GITHUB_REPOSITORY"

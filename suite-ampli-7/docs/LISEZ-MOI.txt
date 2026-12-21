@@ -1,0 +1,12 @@
+SUITE AMPLI 7 — ROOM LABS AUDIO
+Ampli 7 Solo & Ampli 7 Rack FX 3
+
+(C) 2026 Room Labs Audio — (P) 2026 Room Labs Audio
+
+Plugins inclus :
+- Ampli 7 Solo : Tête d'ampli VST3 / Standalone (8 modèles commutables, tiroir FX 3 slots, contrôle analogique calibré < -40 dB, chaîne de protection 3 étages : Compresseur doux + Limiteur -0,2 dB + Brickwall -0,1 dB).
+- Ampli 7 Rack FX 3 : Rack 19" 3 vues (Vue 1 Boîte à 5 Pédales parmi 28 pédales + tiroir de réglages 2U dédié, Vue 2 Accordeur chromatique 440 Hz, Vue 3 Amplis 8 modèles + Cabinet & Micro).
+
+Configuration requise :
+- Windows 10 / 11 (64 bits) ou macOS 11+ (Universal arm64/x86_64)
+- Hôte compatible VST3 ou AU, ou utilisation en application Standalone.
