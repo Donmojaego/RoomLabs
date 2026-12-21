@@ -6,474 +6,1156 @@
 namespace {
 using namespace studio;
 using spaghetti::Patch;
-constexpr std::array familyNames{"Bolognese","Carbonara","Pesto","Arrabbiata","Funghi","Tartufo","Salmone","Frutti"};
-constexpr std::array sourceNames{"Voix","OSC A","OSC B","LFO 1","ENV 2","Vélocité"};
-constexpr std::array destinationNames{"Sortie","Entrée filtre","Entrée VCA","Cutoff","Gain VCA","Macro"};
-constexpr std::array portY{188,240,296,350,405,438};
-constexpr unsigned long long defaultRoute=1ull<<1;
-struct Preset{juce::String name;Patch patch;};
 
-const std::array<Preset,160>& bank(){
-    static const auto data=[]{
-        std::array<Preset,160> result{};
-        const auto json=juce::JSON::parse(juce::String::fromUTF8(BinaryData::Presets_json,BinaryData::Presets_jsonSize));
-        const auto* rows=json.getArray();
-        if(rows==nullptr)return result;
-        for(int i=0;i<std::min(160,rows->size());++i){
-            const auto v=rows->getReference(i);
-            auto& row=result[i];
-            row.name=v["id"].toString()+"  "+v["nom"].toString();
-            auto& patch=row.patch;
-            patch.family=i/20;
-            patch.attack=float(v["attaque_ms"])*.001f;patch.decay=float(v["decay_ms"])*.001f;
-            patch.sustain=float(v["sustain_pct"])*.01f;patch.release=float(v["release_ms"])*.001f;
-            patch.cutoff=float(v["cutoff_Hz"]);patch.macro=float(v["macro_pct"])*.01f;
-            patch.division=juce::jlimit(2,32,v["division"].toString().fromLastOccurrenceOf("/",false,false).getIntValue());
-            const int steps=v["pas"].toString().getIntValue();
-            patch.steps=steps>0?juce::jlimit(1,32,steps):16;
-            const int gate=v["gate_pct"].toString().getIntValue();
-            patch.gate=gate>0?juce::jlimit(1,100,gate):70;
-            const auto pattern=v["motif"].toString().retainCharacters("01");
-            if(pattern.isNotEmpty()){
-                patch.pattern=0;
-                for(int k=0;k<std::min(pattern.length(),32);++k)if(pattern[k]=='1')patch.pattern|=1u<<k;
+constexpr std::array familyNames{ "Bolognese", "Carbonara", "Pesto", "Arrabbiata", "Funghi", "Tartufo", "Salmone", "Frutti" };
+constexpr std::array waveNames{ "Sine", "Triangle", "Saw", "Pulse", "Organ", "Fold", "Wavetable" };
+constexpr std::array filterNames{ "LP 12", "BP 12", "HP 12", "LP 24" };
+constexpr std::array syncNames{ "1/4", "1/8", "3/16" };
+constexpr std::array sourceNames{ "Voix (A+B)", "OSC A", "OSC B / WT", "LFO 1", "ENV 2", "Vélocité" };
+constexpr std::array destinationNames{ "Sortie", "Entrée filtre", "Entrée VCA", "Cutoff", "Gain VCA", "Macro" };
+constexpr std::array portY{ 182, 232, 282, 332, 382, 428 };
+constexpr unsigned long long defaultRoute = (1ull << 1) | (1ull << 27);
+
+struct Preset {
+    juce::String name;
+    Patch patch;
+    unsigned long long routes = defaultRoute;
+};
+
+int bitCount64(unsigned long long v) {
+    int c = 0;
+    while (v) {
+        c += int(v & 1ull);
+        v >>= 1;
+    }
+    return c;
+}
+
+const std::array<Preset, 160>& bank() {
+    static const auto data = [] {
+        std::array<Preset, 160> result{};
+        const auto json = juce::JSON::parse(juce::String::fromUTF8(BinaryData::Presets_json, BinaryData::Presets_jsonSize));
+        const auto* rows = json.getArray();
+        if (rows == nullptr) return result;
+        for (int i = 0; i < std::min(160, rows->size()); ++i) {
+            const auto v = rows->getReference(i);
+            auto& row = result[i];
+            row.name = v["id"].toString() + "  " + v["nom"].toString();
+            auto& p = row.patch;
+            p.family = i / 20;
+            p.oscA = juce::jlimit(0, 6, int(v.getProperty("oscA", 0)));
+            p.oscB = juce::jlimit(0, 6, int(v.getProperty("oscB", 6)));
+            p.wtMorph = juce::jlimit(0.f, 1.f, float(v.getProperty("wtMorph", 0.35f)));
+            p.detune = juce::jlimit(-36.f, 36.f, float(v.getProperty("detune", 8.f)));
+            p.oscMix = juce::jlimit(0.f, 1.f, float(v.getProperty("oscMix", 0.5f)));
+            p.sub = juce::jlimit(0.f, 1.f, float(v.getProperty("sub", 0.25f)));
+            p.fm = juce::jlimit(0.f, 1.f, float(v.getProperty("fm", 0.08f)));
+            p.filterType = juce::jlimit(0, 3, int(v.getProperty("filterType", 0)));
+            p.cutoff = juce::jlimit(40.f, 18000.f, float(v.getProperty("cutoff_Hz", 1800.f)));
+            p.res = juce::jlimit(0.f, 0.92f, float(v.getProperty("res", 0.28f)));
+            p.attack = juce::jlimit(0.002f, 2.5f, float(v.getProperty("attaque_ms", 8.f)) * 0.001f);
+            p.decay = juce::jlimit(0.01f, 4.0f, float(v.getProperty("decay_ms", 240.f)) * 0.001f);
+            p.sustain = juce::jlimit(0.f, 1.f, float(v.getProperty("sustain_pct", 65.f)) * 0.01f);
+            p.release = juce::jlimit(0.007f, 5.0f, float(v.getProperty("release_ms", 180.f)) * 0.001f);
+            p.macro = juce::jlimit(0.f, 1.f, float(v.getProperty("macro_pct", 35.f)) * 0.01f);
+            p.fxDrive = juce::jlimit(0.f, 1.f, float(v.getProperty("fxDrive", 0.18f)));
+            p.fxChorus = juce::jlimit(0.f, 1.f, float(v.getProperty("fxChorus", 0.22f)));
+            p.fxDelay = juce::jlimit(0.f, 1.f, float(v.getProperty("fxDelay", 0.20f)));
+            p.fxDelaySync = juce::jlimit(0, 2, int(v.getProperty("fxDelaySync", 0)));
+            p.fxReverb = juce::jlimit(0.f, 1.f, float(v.getProperty("fxReverb", 0.26f)));
+            p.fxWidth = juce::jlimit(0.f, 1.5f, float(v.getProperty("fxWidth", 1.15f)));
+            const auto divStr = v["division"].toString();
+            const int divVal = divStr.fromLastOccurrenceOf("/", false, false).getIntValue();
+            p.division = divVal > 0 ? juce::jlimit(2, 32, divVal) : 4;
+            const int steps = v["pas"].toString().getIntValue();
+            p.steps = steps > 0 ? juce::jlimit(1, 32, steps) : 16;
+            const int gate = v["gate_pct"].toString().getIntValue();
+            p.gate = gate > 0 ? juce::jlimit(1, 100, gate) : 70;
+            const auto pattern = v["motif"].toString().retainCharacters("01");
+            if (pattern.isNotEmpty()) {
+                p.pattern = 0;
+                for (int k = 0; k < std::min(pattern.length(), 32); ++k)
+                    if (pattern[k] == '1') p.pattern |= (1u << k);
             }
+            const auto rVal = v.getProperty("routes", juce::var(juce::int64(defaultRoute)));
+            const auto rMask = static_cast<unsigned long long>(rVal.toString().getLargeIntValue()) & 0xfffffffffull;
+            row.routes = rMask != 0 ? rMask : defaultRoute;
         }
-        for(const auto [target,source]:std::array<std::pair<int,int>,4>{{{156,20},{157,40},{158,80},{159,121}}}){
-            auto& to=result[target].patch;
-            const auto& from=result[source].patch;
-            to.source=from.family;
-            to.attack=from.attack;to.decay=from.decay;to.sustain=from.sustain;to.release=from.release;
+        for (const auto [target, source] : std::array<std::pair<int, int>, 4>{{ {156, 20}, {157, 40}, {158, 80}, {159, 121} }}) {
+            result[target].patch.source = result[source].patch.family;
         }
         return result;
     }();
     return data;
 }
 
-class Processor final:public juce::AudioProcessor {
+class Processor final : public juce::AudioProcessor {
 public:
-    Processor():juce::AudioProcessor(BusesProperties().withOutput("Output",juce::AudioChannelSet::stereo(),true)),
-      state(*this,nullptr,"Spaghetti7",layout()) {bank();}
-    static juce::AudioProcessorValueTreeState::ParameterLayout layout(){
+    Processor()
+        : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+          state(*this, nullptr, "Spaghetti7", layout()) {
+        applyPresetToParameters(0);
+    }
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
         juce::AudioProcessorValueTreeState::ParameterLayout result;
         juce::StringArray names;
-        for(const auto& item:bank())names.add(item.name);
-        result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"program",1},"Program",names,0));
-        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"level",1},"Output",0.f,1.f,.78f));
-        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"macro",1},"Al Dente",0.f,1.f,.15f));
+        for (const auto& item : bank()) names.add(item.name);
+        result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"program", 1}, "Program", names, 0));
+
+        juce::StringArray waves{"Sine", "Triangle", "Saw", "Pulse", "Organ", "Fold", "Wavetable"};
+        juce::StringArray filters{"LP12", "BP12", "HP12", "LP24"};
+        juce::StringArray syncs{"1/4", "1/8", "3/16"};
+
+        result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"oscAWave", 1}, "OSC A Wave", waves, 0));
+        result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"oscBWave", 1}, "OSC B Wave", waves, 6));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"wtMorph", 1}, "WT Morph", 0.f, 1.f, 0.35f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"detune", 1}, "Detune", -36.f, 36.f, 8.f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"oscMix", 1}, "OSC Mix", 0.f, 1.f, 0.50f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"sub", 1}, "Sub Bass", 0.f, 1.f, 0.25f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"fm", 1}, "FM Depth", 0.f, 1.f, 0.08f));
+
+        result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"filterType", 1}, "Filter Mode", filters, 0));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"cutoff", 1}, "Cutoff",
+            juce::NormalisableRange<float>(40.f, 18000.f, 1.f, 0.28f), 1800.f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"res", 1}, "Resonance", 0.f, 0.92f, 0.28f));
+
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"attack", 1}, "Attack",
+            juce::NormalisableRange<float>(0.002f, 2.5f, 0.001f, 0.35f), 0.008f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"decay", 1}, "Decay",
+            juce::NormalisableRange<float>(0.01f, 4.0f, 0.001f, 0.40f), 0.24f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"sustain", 1}, "Sustain", 0.f, 1.f, 0.65f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"release", 1}, "Release",
+            juce::NormalisableRange<float>(0.007f, 5.0f, 0.001f, 0.40f), 0.18f));
+
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"macro", 1}, "Al Dente", 0.f, 1.f, 0.35f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"level", 1}, "Output", 0.f, 1.f, 0.78f));
+
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"fxDrive", 1}, "FX Drive", 0.f, 1.f, 0.18f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"fxChorus", 1}, "FX Chorus", 0.f, 1.f, 0.22f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"fxDelay", 1}, "FX Delay", 0.f, 1.f, 0.20f));
+        result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"fxDelaySync", 1}, "Delay Sync", syncs, 0));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"fxReverb", 1}, "FX Reverb", 0.f, 1.f, 0.26f));
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"fxWidth", 1}, "FX Width", 0.f, 1.5f, 1.15f));
         return result;
     }
-    const juce::String getName()const override{return JucePlugin_Name;}
-    bool acceptsMidi()const override{return true;}
-    bool producesMidi()const override{return false;}
-    bool isMidiEffect()const override{return false;}
-    bool hasEditor()const override{return true;}
-    double getTailLengthSeconds()const override{return 6;}
-    bool isBusesLayoutSupported(const BusesLayout& bus)const override{
-        const auto s=bus.getMainOutputChannelSet();
-        return s==juce::AudioChannelSet::mono()||s==juce::AudioChannelSet::stereo();
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    bool hasEditor() const override { return true; }
+    double getTailLengthSeconds() const override { return 6.0; }
+    bool isBusesLayoutSupported(const BusesLayout& bus) const override {
+        const auto s = bus.getMainOutputChannelSet();
+        return s == juce::AudioChannelSet::mono() || s == juce::AudioChannelSet::stereo();
     }
-    int getNumPrograms()override{return 160;}
-    int getCurrentProgram()override{return int(program->load());}
-    const juce::String getProgramName(int i)override{return bank()[juce::jlimit(0,159,i)].name;}
-    void changeProgramName(int,const juce::String&)override{}
-    void setCurrentProgram(int i)override{
-        i=juce::jlimit(0,159,i);
-        auto* m=state.getParameter("macro");
-        auto* p=state.getParameter("program");
-        m->setValueNotifyingHost(m->convertTo0to1(bank()[i].patch.macro));
-        p->setValueNotifyingHost(p->convertTo0to1(float(i)));
+
+    int getNumPrograms() override { return 160; }
+    int getCurrentProgram() override { return juce::jlimit(0, 159, int(program->load())); }
+    const juce::String getProgramName(int i) override { return bank()[juce::jlimit(0, 159, i)].name; }
+    void changeProgramName(int, const juce::String&) override {}
+
+    void setParamPlain(const char* id, float plainVal) {
+        if (auto* param = state.getParameter(id)) {
+            const float norm = std::clamp(param->convertTo0to1(plainVal), 0.f, 1.f);
+            param->setValueNotifyingHost(norm);
+        }
     }
-    void prepareToPlay(double rate,int)override{sampleRate=float(rate);engine.prepare(sampleRate);wasPlaying=false;clock=0;}
-    void releaseResources()override{reset();}
-    void reset()override{engine.reset();wasPlaying=false;clock=0;}
-    void processBlock(juce::AudioBuffer<float>& out,juce::MidiBuffer& midi)override{
+
+    void applyPresetToParameters(int i) {
+        i = juce::jlimit(0, 159, i);
+        const auto& preset = bank()[i];
+        const auto& pt = preset.patch;
+        setParamPlain("program", float(i));
+        setParamPlain("oscAWave", float(pt.oscA));
+        setParamPlain("oscBWave", float(pt.oscB));
+        setParamPlain("wtMorph", pt.wtMorph);
+        setParamPlain("detune", pt.detune);
+        setParamPlain("oscMix", pt.oscMix);
+        setParamPlain("sub", pt.sub);
+        setParamPlain("fm", pt.fm);
+        setParamPlain("filterType", float(pt.filterType));
+        setParamPlain("cutoff", pt.cutoff);
+        setParamPlain("res", pt.res);
+        setParamPlain("attack", pt.attack);
+        setParamPlain("decay", pt.decay);
+        setParamPlain("sustain", pt.sustain);
+        setParamPlain("release", pt.release);
+        setParamPlain("macro", pt.macro);
+        setParamPlain("fxDrive", pt.fxDrive);
+        setParamPlain("fxChorus", pt.fxChorus);
+        setParamPlain("fxDelay", pt.fxDelay);
+        setParamPlain("fxDelaySync", float(pt.fxDelaySync));
+        setParamPlain("fxReverb", pt.fxReverb);
+        setParamPlain("fxWidth", pt.fxWidth);
+        connections.store(preset.routes, std::memory_order_relaxed);
+    }
+
+    void setCurrentProgram(int i) override {
+        applyPresetToParameters(i);
+    }
+
+    void prepareToPlay(double rate, int) override {
+        sampleRate = float(rate);
+        engine.prepare(sampleRate);
+        wasPlaying = false;
+        clock = 0.0;
+    }
+
+    void releaseResources() override { reset(); }
+    void reset() override { engine.reset(); wasPlaying = false; clock = 0.0; }
+
+    Patch buildLivePatch() const {
+        const int progIdx = juce::jlimit(0, 159, int(program->load()));
+        Patch patch = bank()[progIdx].patch;
+        patch.oscA = juce::jlimit(0, 6, int(oscAWave->load() + 0.5f));
+        patch.oscB = juce::jlimit(0, 6, int(oscBWave->load() + 0.5f));
+        patch.wtMorph = wtMorph->load();
+        patch.detune = detune->load();
+        patch.oscMix = oscMix->load();
+        patch.sub = sub->load();
+        patch.fm = fm->load();
+        patch.filterType = juce::jlimit(0, 3, int(filterType->load() + 0.5f));
+        patch.cutoff = cutoff->load();
+        patch.res = res->load();
+        patch.attack = attack->load();
+        patch.decay = decay->load();
+        patch.sustain = sustain->load();
+        patch.release = release->load();
+        patch.macro = macro->load();
+        patch.fxDrive = fxDrive->load();
+        patch.fxChorus = fxChorus->load();
+        patch.fxDelay = fxDelay->load();
+        patch.fxDelaySync = juce::jlimit(0, 2, int(fxDelaySync->load() + 0.5f));
+        patch.fxReverb = fxReverb->load();
+        patch.fxWidth = fxWidth->load();
+        return patch;
+    }
+
+    void processBlock(juce::AudioBuffer<float>& out, juce::MidiBuffer& midi) override {
         juce::ScopedNoDenormals noDenormals;
         out.clear();
-        if(out.getNumChannels()==0||!license.allowed())return;
-        auto patch=bank()[getCurrentProgram()].patch;
-        patch.macro=macro->load();
-        double tempo=120;
-        if(stopVoices.exchange(false,std::memory_order_relaxed))engine.releaseAll(true);
-        if(auto* host=getPlayHead())if(const auto pos=host->getPosition()){
-            tempo=juce::jlimit(36.,300.,pos->getBpm().orFallback(120.));
-            const bool playing=pos->getIsPlaying();
-            if(wasPlaying&&!playing)engine.releaseAll(false);
-            if(playing)clock=pos->getPpqPosition().orFallback(clock);
-            wasPlaying=playing;
-        }
-        if(clock<0)clock=0;
-        const auto edges=connections.load();
-        engine.configure(patch,float(tempo),float(clock),edges!=0,edges!=0,level->load(),edges);
-        auto event=midi.begin();
-        float amplitude=0;
-        for(int i=0;i<out.getNumSamples();++i){
-            while(event!=midi.end()&&(*event).samplePosition<=i){
-                const auto data=*event++;
-                if(data.numBytes>3)continue;
-                const auto m=data.getMessage();
-                const int ch=m.getChannel();
-                if(m.isNoteOn())engine.noteOn(m.getNoteNumber(),ch,m.getFloatVelocity());
-                else if(m.isNoteOff())engine.noteOff(m.getNoteNumber(),ch);
-                else if(m.isSustainPedalOn()||m.isSustainPedalOff())engine.sustain(ch,m.isSustainPedalOn());
-                else if(m.isAllNotesOff()||m.isAllSoundOff())engine.allOff(ch,m.isAllSoundOff());
-                else if(m.isController()&&m.getControllerNumber()==121)engine.resetControllers(ch);
-                else if(m.isPitchWheel())engine.bend(ch,(m.getPitchWheelValue()-8192)/8192.f);
+        if (out.getNumChannels() == 0 || !license.allowed()) return;
+
+        const Patch patch = buildLivePatch();
+        double tempo = 120.0;
+        if (stopVoices.exchange(false, std::memory_order_relaxed)) engine.releaseAll(true);
+        if (auto* host = getPlayHead()) {
+            if (const auto pos = host->getPosition()) {
+                tempo = juce::jlimit(36.0, 300.0, pos->getBpm().orFallback(120.0));
+                const bool playing = pos->getIsPlaying();
+                if (wasPlaying && !playing) engine.releaseAll(false);
+                if (playing) clock = pos->getPpqPosition().orFallback(clock);
+                wasPlaying = playing;
             }
-            const auto audio=engine.tick();
-            if(out.getNumChannels()==1)out.setSample(0,i,(audio[0]+audio[1])*.5f);
-            else{out.setSample(0,i,audio[0]);out.setSample(1,i,audio[1]);}
-            amplitude=std::max({amplitude,std::abs(audio[0]),std::abs(audio[1])});
         }
-        meter.store(amplitude,std::memory_order_relaxed);
-        clock+=tempo*out.getNumSamples()/(60.*sampleRate);
+        if (clock < 0.0) clock = 0.0;
+        const auto edges = connections.load(std::memory_order_relaxed);
+        engine.configure(patch, float(tempo), float(clock), edges != 0, edges != 0, level->load(), edges);
+
+        auto event = midi.begin();
+        float peakL = 0.f, peakR = 0.f;
+        for (int i = 0; i < out.getNumSamples(); ++i) {
+            while (event != midi.end() && (*event).samplePosition <= i) {
+                const auto data = *event++;
+                if (data.numBytes > 3) continue;
+                const auto m = data.getMessage();
+                const int ch = m.getChannel();
+                if (m.isNoteOn()) engine.noteOn(m.getNoteNumber(), ch, m.getFloatVelocity());
+                else if (m.isNoteOff()) engine.noteOff(m.getNoteNumber(), ch);
+                else if (m.isSustainPedalOn() || m.isSustainPedalOff()) engine.sustain(ch, m.isSustainPedalOn());
+                else if (m.isAllNotesOff() || m.isAllSoundOff()) engine.allOff(ch, m.isAllSoundOff());
+                else if (m.isController() && m.getControllerNumber() == 121) engine.resetControllers(ch);
+                else if (m.isPitchWheel()) engine.bend(ch, (m.getPitchWheelValue() - 8192) / 8192.f);
+            }
+            const auto audio = engine.tick();
+            if (out.getNumChannels() == 1) out.setSample(0, i, (audio[0] + audio[1]) * 0.5f);
+            else {
+                out.setSample(0, i, audio[0]);
+                out.setSample(1, i, audio[1]);
+            }
+            peakL = std::max(peakL, std::abs(audio[0]));
+            peakR = std::max(peakR, std::abs(audio[1]));
+        }
+        if (uiVisible.load(std::memory_order_relaxed)) {
+            meterL.store(peakL, std::memory_order_relaxed);
+            meterR.store(peakR, std::memory_order_relaxed);
+        }
+        clock += tempo * out.getNumSamples() / (60.0 * sampleRate);
         midi.clear();
     }
-    void getStateInformation(juce::MemoryBlock& block)override{
-        auto snapshot=state.copyState();
-        snapshot.setProperty("connections",juce::String(juce::int64(connections.load())),nullptr);
-        if(const auto xml=snapshot.createXml())copyXmlToBinary(*xml,block);
+
+    void getStateInformation(juce::MemoryBlock& block) override {
+        auto snapshot = state.copyState();
+        snapshot.setProperty("connections", juce::String(juce::int64(connections.load())), nullptr);
+        if (const auto xml = snapshot.createXml()) copyXmlToBinary(*xml, block);
     }
-    void setStateInformation(const void* data,int size)override{
-        if(auto xml=getXmlFromBinary(data,size);xml&&xml->hasTagName(state.state.getType())){
-            auto snapshot=juce::ValueTree::fromXml(*xml);
-            connections.store(static_cast<unsigned long long>(snapshot.getProperty("connections","2").toString().getLargeIntValue())&0xfffffffffull);
+
+    void setStateInformation(const void* data, int size) override {
+        if (auto xml = getXmlFromBinary(data, size); xml && xml->hasTagName(state.state.getType())) {
+            auto snapshot = juce::ValueTree::fromXml(*xml);
+            const auto raw = snapshot.getProperty("connections", juce::String(juce::int64(defaultRoute))).toString().getLargeIntValue();
+            connections.store(static_cast<unsigned long long>(raw) & 0xfffffffffull, std::memory_order_relaxed);
+            previewEffectsOpen = bool(snapshot.getProperty("showEffects", false));
             state.replaceState(snapshot);
         }
     }
-    juce::AudioProcessorEditor* createEditor()override;
+
+    float waveSample(int shape, float morph, float phase) const { return displayEngine.displayWave(shape, morph, phase); }
+
+    juce::AudioProcessorEditor* createEditor() override;
+
     juce::AudioProcessorValueTreeState state;
-    std::atomic<unsigned long long> connections{defaultRoute};
-    std::atomic<float> meter{};
-    std::atomic<bool> stopVoices{false};
+    std::atomic<unsigned long long> connections{ defaultRoute };
+    std::atomic<float> meterL{ 0.f }, meterR{ 0.f };
+    std::atomic<bool> stopVoices{ false };
+    std::atomic<bool> uiVisible{ true };
+    bool previewEffectsOpen = false;
+
 private:
-    std::atomic<float>* program=state.getRawParameterValue("program");
-    std::atomic<float>* macro=state.getRawParameterValue("macro");
-    std::atomic<float>* level=state.getRawParameterValue("level");
+    std::atomic<float>* program = state.getRawParameterValue("program");
+    std::atomic<float>* oscAWave = state.getRawParameterValue("oscAWave");
+    std::atomic<float>* oscBWave = state.getRawParameterValue("oscBWave");
+    std::atomic<float>* wtMorph = state.getRawParameterValue("wtMorph");
+    std::atomic<float>* detune = state.getRawParameterValue("detune");
+    std::atomic<float>* oscMix = state.getRawParameterValue("oscMix");
+    std::atomic<float>* sub = state.getRawParameterValue("sub");
+    std::atomic<float>* fm = state.getRawParameterValue("fm");
+    std::atomic<float>* filterType = state.getRawParameterValue("filterType");
+    std::atomic<float>* cutoff = state.getRawParameterValue("cutoff");
+    std::atomic<float>* res = state.getRawParameterValue("res");
+    std::atomic<float>* attack = state.getRawParameterValue("attack");
+    std::atomic<float>* decay = state.getRawParameterValue("decay");
+    std::atomic<float>* sustain = state.getRawParameterValue("sustain");
+    std::atomic<float>* release = state.getRawParameterValue("release");
+    std::atomic<float>* macro = state.getRawParameterValue("macro");
+    std::atomic<float>* level = state.getRawParameterValue("level");
+    std::atomic<float>* fxDrive = state.getRawParameterValue("fxDrive");
+    std::atomic<float>* fxChorus = state.getRawParameterValue("fxChorus");
+    std::atomic<float>* fxDelay = state.getRawParameterValue("fxDelay");
+    std::atomic<float>* fxDelaySync = state.getRawParameterValue("fxDelaySync");
+    std::atomic<float>* fxReverb = state.getRawParameterValue("fxReverb");
+    std::atomic<float>* fxWidth = state.getRawParameterValue("fxWidth");
+
     spaghetti::Engine engine;
+    spaghetti::Engine displayEngine;
     rl::License license;
-    double clock=0;
-    bool wasPlaying=false;
-    float sampleRate=48000;
+    double clock = 0.0;
+    bool wasPlaying = false;
+    float sampleRate = 48000.f;
 };
 
 class SpriteButton final : public juce::Button {
 public:
-    explicit SpriteButton(juce::String title={}):juce::Button(title),caption(std::move(title)){}
-    void setSprites(juce::Image rest,juce::Image active,Colour inkColour){
-        offImg=std::move(rest);onImg=std::move(active);ink=inkColour;repaint();
+    explicit SpriteButton(juce::String title = {}) : juce::Button(title), caption(std::move(title)) {}
+    void setSprites(juce::Image rest, juce::Image active, Colour inkColour) {
+        offImg = std::move(rest);
+        onImg = std::move(active);
+        ink = inkColour;
+        repaint();
     }
-    void setToggleVisual(bool v){toggled=v;repaint();}
-    void paintButton(Graphics& g,bool hover,bool down)override{
+    void setToggleVisual(bool v) { toggled = v; repaint(); }
+    void setCaption(juce::String t) { caption = std::move(t); repaint(); }
+    void paintButton(Graphics& g, bool hover, bool down) override {
         g.setImageResamplingQuality(Graphics::highResamplingQuality);
-        const bool lit=down||hover||toggled;
-        const auto& img=(lit&&onImg.isValid())?onImg:offImg;
-        const auto b=getLocalBounds().toFloat();
-        if(caption.isEmpty()){
-            if(img.isValid())g.drawImage(img,b.reduced(1.f),juce::RectanglePlacement::centred);
+        const bool lit = down || hover || toggled;
+        const auto& img = (lit && onImg.isValid()) ? onImg : offImg;
+        const auto b = getLocalBounds().toFloat();
+        if (caption.isEmpty()) {
+            if (img.isValid()) g.drawImage(img, b.reduced(1.f), juce::RectanglePlacement::centred);
             return;
         }
-        g.setColour(lit?Colour(0xee3b2516):Colour(0xdd20150e));
-        g.fillRoundedRectangle(b,6.f);
-        g.setColour(lit?ink:ink.withAlpha(.58f));
-        g.drawRoundedRectangle(b.reduced(.5f),6.f,1.2f);
-        const float iconSize=std::min(b.getHeight()-6.f,24.f);
-        if(img.isValid())g.drawImage(img,{b.getX()+7.f,b.getCentreY()-iconSize*.5f,iconSize,iconSize},juce::RectanglePlacement::centred);
-        g.setColour(lit?Colour(0xfffff2d4):ink);
-        g.setFont(juce::Font(juce::FontOptions(std::max(12.f,b.getHeight()*.42f),juce::Font::bold)));
-        g.drawFittedText(caption,{int(b.getX()+iconSize+10),int(b.getY()),int(b.getWidth()-iconSize-14),int(b.getHeight())},
-                         juce::Justification::centredLeft,1);
+        g.setColour(toggled ? Colour(0xf25b3112) : (lit ? Colour(0xee3b2516) : Colour(0xdd20150e)));
+        g.fillRoundedRectangle(b, 6.f);
+        g.setColour(toggled ? Colour(0xffffdf9e) : (lit ? ink : ink.withAlpha(0.60f)));
+        g.drawRoundedRectangle(b.reduced(0.5f), 6.f, toggled ? 1.7f : 1.2f);
+        const float iconSize = std::min(b.getHeight() - 6.f, 22.f);
+        if (img.isValid())
+            g.drawImage(img, { b.getX() + 7.f, b.getCentreY() - iconSize * 0.5f, iconSize, iconSize }, juce::RectanglePlacement::centred);
+        g.setColour(lit ? Colour(0xfffff5dc) : ink);
+        g.setFont(juce::Font(juce::FontOptions(std::max(11.f, b.getHeight() * 0.40f), juce::Font::bold)));
+        g.drawFittedText(caption, { int(b.getX() + iconSize + 10), int(b.getY()), int(b.getWidth() - iconSize - 14), int(b.getHeight()) },
+                         juce::Justification::centredLeft, 1);
     }
 private:
-    juce::Image offImg,onImg;
+    juce::Image offImg, onImg;
     juce::String caption;
-    Colour ink{0xffffd78d};
-    bool toggled=false;
+    Colour ink{ 0xffffd78d };
+    bool toggled = false;
+};
+
+class PillButton final : public juce::Button {
+public:
+    explicit PillButton(juce::String label = {}) : juce::Button(label), text(std::move(label)) {}
+    void setText(juce::String t) { if (text != t) { text = std::move(t); repaint(); } }
+    void setAccent(Colour c) { accent = c; repaint(); }
+    void paintButton(Graphics& g, bool hover, bool down) override {
+        const auto b = getLocalBounds().toFloat().reduced(0.5f);
+        g.setColour((hover || down) ? Colour(0xee3b2514) : Colour(0xe0160f0b));
+        g.fillRoundedRectangle(b, 4.f);
+        g.setColour((hover || down) ? accent : accent.withAlpha(0.55f));
+        g.drawRoundedRectangle(b, 4.f, 1.0f);
+        g.setColour(Colour(0xfffff0cd));
+        g.setFont(juce::Font(juce::FontOptions(std::max(9.5f, b.getHeight() * 0.58f), juce::Font::bold)));
+        g.drawFittedText(text, getLocalBounds().reduced(4, 0), juce::Justification::centred, 1);
+    }
+private:
+    juce::String text;
+    Colour accent{ 0xffffd78d };
 };
 
 class SpaghettiLook final : public juce::LookAndFeel_V4 {
 public:
-    juce::Image base,needle;
-    void drawRotarySlider(Graphics& g,int x,int y,int w,int h,float pos,float lo,float hi,juce::Slider& slider) override {
-        if(!base.isValid()&&!needle.isValid()){juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,lo,hi,slider);return;}
-        const auto bounds=Rectangle<float>(float(x),float(y),float(w),float(h));
-        const auto centre=bounds.getCentre();
-        const float side=std::min(bounds.getWidth(),bounds.getHeight());
-        g.setImageResamplingQuality(Graphics::highResamplingQuality);
-        if(base.isValid()){
-            const auto dialRect=Rectangle<float>(side,side).withCentre(centre);
-            g.drawImage(base,dialRect,juce::RectanglePlacement::stretchToFit);
+    juce::Image base, needle;
+    void drawRotarySlider(Graphics& g, int x, int y, int w, int h, float pos, float lo, float hi, juce::Slider& slider) override {
+        if (!base.isValid() && !needle.isValid()) {
+            juce::LookAndFeel_V4::drawRotarySlider(g, x, y, w, h, pos, lo, hi, slider);
+            return;
         }
-        if(needle.isValid()){
-            const float angle=juce::jmap(pos,lo,hi)-juce::MathConstants<float>::twoPi;
-            g.drawImageTransformed(needle,juce::AffineTransform::translation(-needle.getWidth()*.5f,-needle.getHeight()*.5f)
-                                   .scaled(side/needle.getWidth(),side/needle.getHeight())
-                                   .rotated(angle)
-                                   .translated(centre.x,centre.y));
+        const auto bounds = Rectangle<float>(float(x), float(y), float(w), float(h));
+        const auto centre = bounds.getCentre();
+        const float side = std::min(bounds.getWidth(), bounds.getHeight());
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
+        if (base.isValid()) {
+            const auto dialRect = Rectangle<float>(side, side).withCentre(centre);
+            g.drawImage(base, dialRect, juce::RectanglePlacement::stretchToFit);
+        }
+        if (needle.isValid()) {
+            const float angle = juce::jmap(pos, lo, hi) - juce::MathConstants<float>::twoPi;
+            g.drawImageTransformed(needle,
+                juce::AffineTransform::translation(-needle.getWidth() * 0.5f, -needle.getHeight() * 0.5f)
+                    .scaled(side / needle.getWidth(), side / needle.getHeight())
+                    .rotated(angle)
+                    .translated(centre.x, centre.y));
         }
     }
 };
 
-class Editor final:public LabEditor,private juce::Timer {
+class Editor final : public LabEditor, private juce::Timer {
 public:
-    explicit Editor(Processor& processor):LabEditor(processor,2),p(processor){
-        design(1200,600);
+    explicit Editor(Processor& processor) : LabEditor(processor, 2.f), p(processor) {
+        design(1200.f, 600.f);
         setOpaque(true);
-        setResizeLimits(640,320,1920,960);
-        frame=studio::image("Cadre.png"); chrome=studio::image("Cadre_Chrome.png");
-        header=studio::image("Bandeau.png"); armor=studio::image("Armature.png");
-        screen=studio::image("Ecran.png"); plug=studio::image("Fiche.png");
-        fork=studio::image("Fourchette.png"); spoon=studio::image("Cuillere.png");
-        help.setSprites(studio::image("Info_0.png"),studio::image("Info_1.png"),gold);
-        repair.setSprites(studio::image("Check_0.png"),studio::image("Check_1.png"),gold);
-        undo.setSprites(studio::image("Undo_0.png"),studio::image("Undo_1.png"),gold);
-        stop.setSprites(studio::image("Stop_0.png"),studio::image("Stop_1.png"),gold);
-        prevPreset.setSprites(studio::image("Prev_0.png"),studio::image("Prev_1.png"),gold);
-        nextPreset.setSprites(studio::image("Next_0.png"),studio::image("Next_1.png"),gold);
-        prevFamily.setSprites(studio::image("Prev_0.png"),studio::image("Prev_1.png"),gold);
-        nextFamily.setSprites(studio::image("Next_0.png"),studio::image("Next_1.png"),gold);
-        for(int i=0;i<8;++i)family.addItem(familyNames[i],i+1);
-        for(int i=0;i<160;++i)presets.addItem(p.getProgramName(i),i+1);
-        family.onChange=[this]{p.setCurrentProgram(family.getSelectedItemIndex()*20);};
-        presets.onChange=[this]{p.setCurrentProgram(presets.getSelectedItemIndex());};
-        prevPreset.onClick=[this]{const int n=p.getCurrentProgram();p.setCurrentProgram((n+159)%160);};
-        nextPreset.onClick=[this]{const int n=p.getCurrentProgram();p.setCurrentProgram((n+1)%160);};
-        prevFamily.onClick=[this]{const int f=(p.getCurrentProgram()/20+7)%8;p.setCurrentProgram(f*20);};
-        nextFamily.onClick=[this]{const int f=(p.getCurrentProgram()/20+1)%8;p.setCurrentProgram(f*20);};
-        repair.onClick=[this]{previous=p.connections.exchange(defaultRoute|p.connections.load());};
-        undo.onClick=[this]{previous=p.connections.exchange(previous);};
-        stop.onClick=[this]{p.stopVoices.store(true,std::memory_order_relaxed);};
+        setResizeLimits(640, 320, 1920, 960);
+
+        frame = studio::image("Cadre.png");
+        chrome = studio::image("Cadre_Chrome.png");
+        header = studio::image("Bandeau.png");
+        armor = studio::image("Armature.png");
+        screen = studio::image("Ecran.png");
+        plug = studio::image("Fiche.png");
+        fork = studio::image("Fourchette.png");
+        spoon = studio::image("Cuillere.png");
+
+        help.setSprites(studio::image("Info_0.png"), studio::image("Info_1.png"), gold);
+        repair.setSprites(studio::image("Check_0.png"), studio::image("Check_1.png"), gold);
+        undo.setSprites(studio::image("Undo_0.png"), studio::image("Undo_1.png"), gold);
+        stop.setSprites(studio::image("Stop_0.png"), studio::image("Stop_1.png"), gold);
+        fxBtn.setSprites(studio::image("Settings_0.png"), studio::image("Settings_1.png"), gold);
+        prevPreset.setSprites(studio::image("Prev_0.png"), studio::image("Prev_1.png"), gold);
+        nextPreset.setSprites(studio::image("Next_0.png"), studio::image("Next_1.png"), gold);
+        prevFamily.setSprites(studio::image("Prev_0.png"), studio::image("Prev_1.png"), gold);
+        nextFamily.setSprites(studio::image("Next_0.png"), studio::image("Next_1.png"), gold);
+
+        for (int i = 0; i < 8; ++i) family.addItem(familyNames[i], i + 1);
+        for (int i = 0; i < 160; ++i) presets.addItem(p.getProgramName(i), i + 1);
+
+        family.onChange = [this] { p.setCurrentProgram(family.getSelectedItemIndex() * 20); syncSelectors(); repaint(); };
+        presets.onChange = [this] { p.setCurrentProgram(presets.getSelectedItemIndex()); syncSelectors(); repaint(); };
+        prevPreset.onClick = [this] { p.setCurrentProgram((p.getCurrentProgram() + 159) % 160); syncSelectors(); repaint(); };
+        nextPreset.onClick = [this] { p.setCurrentProgram((p.getCurrentProgram() + 1) % 160); syncSelectors(); repaint(); };
+        prevFamily.onClick = [this] { p.setCurrentProgram(((p.getCurrentProgram() / 20 + 7) % 8) * 20); syncSelectors(); repaint(); };
+        nextFamily.onClick = [this] { p.setCurrentProgram(((p.getCurrentProgram() / 20 + 1) % 8) * 20); syncSelectors(); repaint(); };
+
+        repair.onClick = [this] { previous = p.connections.exchange(defaultRoute | p.connections.load()); repaint(); };
+        undo.onClick = [this] { previous = p.connections.exchange(previous); repaint(); };
+        stop.onClick = [this] { p.stopVoices.store(true, std::memory_order_relaxed); };
+        fxBtn.onClick = [this] { setEffectsVisible(!showEffects); };
+        fxBackBtn.onClick = [this] { setEffectsVisible(false); };
+        help.onClick = [this] { showHelp = !showHelp; help.setToggleVisual(showHelp); repaint(); };
+
         stop.setTooltip(u("Couper les notes en cours"));
-        help.setTooltip(u("Aide câblage"));
-        help.onClick=[this]{showHelp=!showHelp;help.setToggleVisual(showHelp);repaint();};
-        for(auto* c:std::array<juce::Component*,12>{&family,&presets,&prevPreset,&nextPreset,&prevFamily,&nextFamily,&repair,&undo,&help,&macro,&level,&stop})
+        fxBtn.setTooltip(u("Ouvrir la chaîne d'effets"));
+        help.setTooltip(u("Aide câblage & synthèse"));
+
+        oscAPill.onClick = [this] { cycleChoice("oscAWave", 7); };
+        oscBPill.onClick = [this] { cycleChoice("oscBWave", 7); };
+        filterPill.onClick = [this] { cycleChoice("filterType", 4); };
+        fxSyncPill.onClick = [this] { cycleChoice("fxDelaySync", 3); };
+
+        for (auto* c : std::array<juce::Component*, 14>{
+            &family, &presets, &prevPreset, &nextPreset, &prevFamily, &nextFamily,
+            &repair, &undo, &help, &stop, &fxBtn, &oscAPill, &oscBPill, &filterPill })
             addAndMakeVisible(c);
-        macro.setLookAndFeel(&macroLook);
-        level.setLookAndFeel(&levelLook);
-        for(auto* dial:{&macro,&level}){
-            dial->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-            dial->setTextBoxStyle(juce::Slider::TextBoxBelow,false,76,18);
-            dial->setColour(juce::Slider::textBoxBackgroundColourId,Colour(0xdd120c09));
-            dial->setColour(juce::Slider::textBoxOutlineColourId,Colour(0xff8c6637));
-            dial->setColour(juce::Slider::textBoxTextColourId,Colour(0xffffe5b4));
+
+        addChildComponent(fxBackBtn);
+        addChildComponent(fxSyncPill);
+
+        auto setupKnob = [this](juce::Slider& s, SpaghettiLook& lf, const char* paramId, std::unique_ptr<Attachment>& att, bool showText) {
+            s.setLookAndFeel(&lf);
+            s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+            if (showText) s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 15);
+            else s.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+            s.setColour(juce::Slider::textBoxBackgroundColourId, Colour(0xdd120c09));
+            s.setColour(juce::Slider::textBoxOutlineColourId, Colour(0xff8c6637));
+            s.setColour(juce::Slider::textBoxTextColourId, Colour(0xffffe5b4));
+            att = std::make_unique<Attachment>(p.state, paramId, s);
+            addAndMakeVisible(s);
+        };
+
+        setupKnob(oscMixKnob, potLook, "oscMix", oscMixBind, false);
+        setupKnob(subKnob, potLook, "sub", subBind, false);
+        setupKnob(morphKnob, potLook, "wtMorph", morphBind, false);
+        setupKnob(detuneKnob, potLook, "detune", detuneBind, false);
+        setupKnob(cutoffKnob, potLook, "cutoff", cutoffBind, false);
+        setupKnob(resKnob, potLook, "res", resBind, false);
+        setupKnob(atkKnob, potLook, "attack", atkBind, false);
+        setupKnob(decKnob, potLook, "decay", decBind, false);
+        setupKnob(susKnob, potLook, "sustain", susBind, false);
+        setupKnob(relKnob, potLook, "release", relBind, false);
+        setupKnob(fmKnob, potLook, "fm", fmBind, false);
+        setupKnob(macroKnob, macroLook, "macro", macroBind, true);
+        setupKnob(levelKnob, potLook, "level", levelBind, true);
+
+        auto setupFxKnob = [this](juce::Slider& s, const char* paramId, std::unique_ptr<Attachment>& att) {
+            s.setLookAndFeel(&potLook);
+            s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+            s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 68, 16);
+            s.setColour(juce::Slider::textBoxBackgroundColourId, Colour(0xdd120c09));
+            s.setColour(juce::Slider::textBoxOutlineColourId, Colour(0xff8c6637));
+            s.setColour(juce::Slider::textBoxTextColourId, Colour(0xffffe5b4));
+            att = std::make_unique<Attachment>(p.state, paramId, s);
+            addChildComponent(s);
+        };
+        setupFxKnob(fxDriveKnob, "fxDrive", fxDriveBind);
+        setupFxKnob(fxChorusKnob, "fxChorus", fxChorusBind);
+        setupFxKnob(fxDelayKnob, "fxDelay", fxDelayBind);
+        setupFxKnob(fxReverbKnob, "fxReverb", fxReverbBind);
+        setupFxKnob(fxWidthKnob, "fxWidth", fxWidthBind);
+
+        for (auto* menu : { &family, &presets }) {
+            menu->setColour(juce::ComboBox::backgroundColourId, Colour(0xff231710));
+            menu->setColour(juce::ComboBox::outlineColourId, Colour(0xff8c6637));
+            menu->setColour(juce::ComboBox::textColourId, Colour(0xffffe5b4));
+            menu->setColour(juce::ComboBox::arrowColourId, gold);
         }
-        for(auto* menu:{&family,&presets}){
-            menu->setColour(juce::ComboBox::backgroundColourId,Colour(0xff231710));
-            menu->setColour(juce::ComboBox::outlineColourId,Colour(0xff8c6637));
-            menu->setColour(juce::ComboBox::textColourId,Colour(0xffffe5b4));
-            menu->setColour(juce::ComboBox::arrowColourId,gold);
-        }
-        macroBinding=std::make_unique<Attachment>(p.state,"macro",macro);
-        levelBinding=std::make_unique<Attachment>(p.state,"level",level);
+
+        if (p.previewEffectsOpen) showEffects = true;
+        loadSkin(p.getCurrentProgram() / 20);
         startSize();
-        timerCallback();
+        syncSelectors();
+        setEffectsVisible(showEffects);
         updateTimer();
     }
-    ~Editor()override{stopTimer();macro.setLookAndFeel(nullptr);level.setLookAndFeel(nullptr);}
-    void resized()override{
-        place(help,282,16,30,30);
-        place(prevPreset,322,16,28,30);place(presets,354,16,276,30);place(nextPreset,634,16,28,30);
-        place(prevFamily,676,16,28,30);place(family,708,16,196,30);place(nextFamily,908,16,28,30);
-        place(repair,368,514,138,34);place(undo,531,514,138,34);place(stop,694,514,138,34);
-        place(macro,544,306,120,96);place(level,819,306,120,96);
+
+    ~Editor() override {
+        stopTimer();
+        p.uiVisible.store(false, std::memory_order_relaxed);
+        for (auto* s : { &oscMixKnob, &subKnob, &morphKnob, &detuneKnob, &cutoffKnob, &resKnob,
+                         &atkKnob, &decKnob, &susKnob, &relKnob, &fmKnob, &macroKnob, &levelKnob,
+                         &fxDriveKnob, &fxChorusKnob, &fxDelayKnob, &fxReverbKnob, &fxWidthKnob })
+            s->setLookAndFeel(nullptr);
     }
-    void paint(Graphics& g)override{
+
+    void resized() override {
+        place(help, 276, 16, 30, 30);
+        place(prevPreset, 314, 16, 28, 30);
+        place(presets, 346, 16, 274, 30);
+        place(nextPreset, 624, 16, 28, 30);
+        place(prevFamily, 666, 16, 28, 30);
+        place(family, 698, 16, 196, 30);
+        place(nextFamily, 898, 16, 28, 30);
+
+        // Bottom 4-button action bar: Réparer | Annuler | Stop MIDI | EFFETS
+        place(repair, 286, 514, 138, 34);
+        place(undo, 442, 514, 138, 34);
+        place(stop, 598, 514, 138, 34);
+        place(fxBtn, 754, 514, 152, 34);
+
+        // Module layout coordinates (3 cols x 2 rows)
+        // Row 0: y=104 (h=158), Row 1: y=272 (h=158); Col x = 196, 469, 742 (w=262)
+        place(oscAPill, 290, 112, 126, 20);
+        place(oscMixKnob, 232, 198, 44, 42);
+        place(subKnob, 356, 198, 44, 42);
+
+        place(oscBPill, 563, 112, 126, 20);
+        place(morphKnob, 505, 198, 44, 42);
+        place(detuneKnob, 629, 198, 44, 42);
+
+        place(filterPill, 836, 112, 126, 20);
+        place(cutoffKnob, 778, 198, 44, 42);
+        place(resKnob, 902, 198, 44, 42);
+
+        // ADSR mini knobs at bottom of Module 3 (y=272)
+        place(atkKnob, 214, 368, 42, 40);
+        place(decKnob, 274, 368, 42, 40);
+        place(susKnob, 334, 368, 42, 40);
+        place(relKnob, 394, 368, 42, 40);
+
+        // Macro (Module 4) & Output (Module 5)
+        place(macroKnob, 498, 314, 108, 94);
+        place(fmKnob, 634, 330, 56, 56);
+        place(levelKnob, 804, 314, 120, 94);
+
+        // Effects Rack View (central bay when EFFETS is open)
+        place(fxBackBtn, 868, 112, 122, 24);
+        place(fxSyncPill, 540, 198, 52, 20);
+        place(fxDriveKnob, 224, 244, 102, 110);
+        place(fxChorusKnob, 384, 244, 102, 110);
+        place(fxDelayKnob, 544, 244, 102, 110);
+        place(fxReverbKnob, 704, 244, 102, 110);
+        place(fxWidthKnob, 864, 244, 102, 110);
+    }
+
+    void paint(Graphics& g) override {
         g.fillAll(Colour(0xff140f0c));
         g.setImageResamplingQuality(Graphics::highResamplingQuality);
-        if(backdrop.isValid())g.drawImage(backdrop,at(10,56,1180,534),juce::RectanglePlacement::fillDestination);
-        g.setColour(Colour(0x52120b07));g.fillRect(at(10,56,1180,534));
-        drawArt(g,header,at(12,8,1176,46));
-        drawArt(g,lastFamily==1||lastFamily==6?chrome:frame,at(3,3,1194,594));
-        write(g,"SPAGHETTI 7",at(30,10,235,28),font(23),gold,juce::Justification::centredLeft);
-        write(g,u("SYNTHÉ MODULAIRE"),at(32,34,235,15),font(10.5f),gold.withAlpha(.78f),juce::Justification::centredLeft);
-        const auto route=p.connections.load();
-        const int patchIdx=p.getCurrentProgram();
-        const int recipe=patchIdx/20;
-        const auto& currentPatch=bank()[patchIdx].patch;
-        write(g,juce::String(patchIdx+1)+juce::String::fromUTF8("/160 • ")+familyNames[recipe],at(950,18,214,26),font(12.5f),gold.withAlpha(.88f),juce::Justification::centredRight);
-        const char* const modules[]{"OSC A","OSC B","FILTRE","ENVELOPPE","AL DENTE","SORTIE"};
-        for(int i=0;i<6;++i){
-            const int x=202+(i%3)*275,y=114+(i/3)*162;
-            drawArt(g,plate,at(x,y,254,134));
-            card(g,at(x+14,y+8,226,22),Colour(0xd817100b),gold.withAlpha(.42f),4);
-            write(g,modules[i],at(x+18,y+8,196,22),font(13.5f),Colour(0xffffecc8),juce::Justification::centredLeft);
-            if(led.isValid())g.drawImage(led,at(x+218,y+11,16,16),juce::RectanglePlacement::centred);
-            if(i<4){
-                const auto scr=at(x+16,y+34,222,84);
-                drawArt(g,screen,scr);
-                if(i==2){
-                    for(int cell=0;cell<16;++cell){
-                        const float cutoffNorm=std::clamp(std::log2(std::max(100.f,currentPatch.cutoff)/80.f)/7.f,.15f,1.f);
-                        const float barLevel=cell<int(cutoffNorm*16.f)?(.35f+smoothed*2.5f):0.08f;
-                        g.setColour(gold.withAlpha(std::clamp(barLevel,.12f,.95f)));
-                        const float barH=font(10.f+((cell*5)%4)*7.f)*(cell<int(cutoffNorm*16.f)?1.f:.45f);
-                        g.fillRoundedRectangle(Rectangle<float>(at(x+32+cell*12,y+96,8,0).getX(),at(0,y+96,0,0).getY()-barH,font(7.5f),barH),1.5f);
-                    }
-                }else{
-                    juce::Path trace;
-                    for(int n=0;n<100;++n){
-                        const float t=n/99.f;
-                        float value=0.f;
-                        if(i==3){
-                            const float a=std::clamp(currentPatch.attack*2.5f,.05f,.28f);
-                            const float d=std::clamp(currentPatch.decay*.6f,.12f,.36f);
-                            const float s=std::clamp(currentPatch.sustain,.15f,.9f);
-                            if(t<a)value=t/a;
-                            else if(t<a+d)value=1.f-(1.f-s)*((t-a)/d);
-                            else if(t<.78f)value=s;
-                            else value=s*std::max(0.f,1.f-(t-.78f)/.22f);
-                            value=(value-.5f)*1.3f;
-                        }else{
-                            value=std::sin(t*(i==0?12.56f:18.85f)+phase)*(.62f+recipe*.03f);
-                        }
-                        auto point=at(x+28+t*198,y+76-value*22,0,0).getPosition();
-                        if(n==0)trace.startNewSubPath(point);else trace.lineTo(point);
-                    }
-                    g.setColour(gold);g.strokePath(trace,juce::PathStrokeType(font(2.1f)));
-                }
-            }
+        if (backdrop.isValid()) g.drawImage(backdrop, at(10, 56, 1180, 534), juce::RectanglePlacement::fillDestination);
+        g.setColour(Colour(0x56120b07));
+        g.fillRect(at(10, 56, 1180, 534));
+        drawArt(g, header, at(12, 8, 1176, 46));
+        drawArt(g, (lastFamily == 1 || lastFamily == 6) ? chrome : frame, at(3, 3, 1194, 594));
+        write(g, "SPAGHETTI 7", at(30, 10, 235, 28), font(23), gold, juce::Justification::centredLeft);
+        write(g, u("SYNTHÉ MODULAIRE WAVETABLE"), at(32, 34, 235, 15), font(10.f), gold.withAlpha(0.80f), juce::Justification::centredLeft);
+
+        const int patchIdx = p.getCurrentProgram();
+        const int recipe = patchIdx / 20;
+        write(g, juce::String(patchIdx + 1) + "/160 • " + familyNames[recipe], at(940, 18, 224, 26), font(12.5f), gold.withAlpha(0.90f), juce::Justification::centredRight);
+
+        if (showEffects) paintEffectsRack(g);
+        else paintSynthModules(g);
+
+        paintUtensilsAndCables(g);
+
+        // Useful clean status bar (NO "En attente de MIDI")
+        const auto route = p.connections.load(std::memory_order_relaxed);
+        const int routeCount = bitCount64(route);
+        const auto pName = p.getProgramName(patchIdx);
+        const juce::String status = route == 0
+            ? u("Aucune liaison • Cliquer sur Réparer pour câbler le signal")
+            : (pName + u("  •  ") + juce::String(routeCount) + (routeCount > 1 ? u(" câbles actifs") : u(" câble actif"))
+               + (smoothed > 0.003f ? u("  •  Signal audio") : ""));
+        drawArt(g, screen, at(286, 446, 628, 38));
+        write(g, status, at(296, 446, 608, 38), font(13.5f), smoothed > 0.003f ? Colour(0xfffff2c6) : gold);
+        drawArt(g, armor, at(260, 492, 680, 14));
+
+        if (showHelp) {
+            card(g, at(230, 62, 740, 44), Colour(0xf61b120d), gold, 8);
+            write(g, u("Câblez la fourchette (gauche) vers la cuillère (droite). Glissez les points A/D/S/R sur l'écran Enveloppe. Bouton EFFETS pour le rack FX."),
+                  at(242, 64, 716, 40), font(12.5f), gold);
         }
-        drawUtensil(g,0);drawUtensil(g,1);
-        for(int s=0;s<6;++s)for(int d=0;d<6;++d)if(route&(1ull<<(s*6+d)))
-            drawCable(g,portPoint(s),portPoint(d+6),s>=3?Colour(0xffe69150):gold,smoothed);
-        if(drag>=0)drawCable(g,portPoint(drag),pointer,Colour(0xfff8d795),0);
-        for(int i=0;i<12;++i){
-            const auto pos=portPoint(i);
-            const auto jackArea=Rectangle<float>(font(24),font(24)).withCentre(pos);
-            const bool valid=drag<0||acceptable(drag,i);
-            const bool linked=i<6?((route&(0x3full<<(i*6)))!=0):((route&(0x041041041ull<<(i-6)))!=0);
-            if(jack.isValid()){
-                g.setColour(juce::Colours::white.withAlpha(valid?1.f:.38f));
-                g.drawImage(jack,jackArea,juce::RectanglePlacement::centred);
-            }else{
-                g.setColour(valid?gold:gold.withAlpha(.26f));g.fillEllipse(jackArea);
-            }
-            if(linked){
-                if(plug.isValid()){
-                    const auto plugArea=Rectangle<float>(font(26),font(11)).withCentre(pos.translated(i<6?font(10):-font(10),0.f));
-                    g.setColour(juce::Colours::white);
-                    g.drawImage(plug,plugArea,juce::RectanglePlacement::stretchToFit);
-                }
-                if(led.isValid()){
-                    const auto ledArea=Rectangle<float>(font(10),font(10)).withCentre(pos.translated(i<6?-font(16):font(16),0.f));
-                    g.drawImage(led,ledArea,juce::RectanglePlacement::centred);
-                }
-            }
-            if(i==hover&&hoverFrames>=3){
-                const auto label=i<6?sourceNames[i]:destinationNames[i-6];
-                const auto bounds=at(i<6?108:924,portY[i%6]-15,168,30);
-                card(g,bounds,Colour(0xee1a120d),gold,6);
-                write(g,u(label),bounds,font(13.5f),gold);
-            }
-        }
-        const juce::String status=route==0?"No input • No output":((route&7u)==0?u("Liaison automatique • OSC vers filtre"):smoothed<.002f?"En attente de MIDI":"Trajet audio actif");
-        drawArt(g,screen,at(340,446,520,40));
-        write(g,status,at(346,446,508,40),font(14.5f),gold);
-        drawArt(g,armor,at(260,492,680,14));
-        if(showHelp){
-            card(g,at(260,64,680,48),Colour(0xf620150e),gold,8);
-            write(g,u("Relie une prise de la fourchette (gauche) à la cuillère (droite). Clic droit sur une prise pour débrancher."),
-                  at(272,66,656,44),font(13.5f),gold);
-        }
-        rl::paintBadge(g,at(936,550,232,24),gold,BinaryData::rl_eprouvette_mask_png,BinaryData::rl_eprouvette_mask_pngSize);
+
+        rl::paintBadge(g, at(940, 554, 224, 22), gold, BinaryData::rl_eprouvette_mask_png, BinaryData::rl_eprouvette_mask_pngSize);
     }
-    void mouseMove(const juce::MouseEvent& e)override{
-        const int next=portAt(e.position);
-        if(next!=hover){hover=next;hoverFrames=0;repaint();}
+
+    void mouseMove(const juce::MouseEvent& e) override {
+        const int next = portAt(e.position);
+        if (next != hover) { hover = next; hoverFrames = 0; repaint(); }
+        if (!showEffects) {
+            const int node = envNodeAt(e.position);
+            setMouseCursor(node >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor);
+        }
     }
-    void mouseExit(const juce::MouseEvent&)override{hover=-1;hoverFrames=0;repaint();}
-    void mouseDown(const juce::MouseEvent& e)override{
-        const int hit=portAt(e.position);
-        if(hit<0)return;
-        if(e.mods.isPopupMenu()){
-            const auto edges=p.connections.load();auto trimmed=edges;
-            for(int other=0;other<6;++other)trimmed&=~(1ull<<(hit<6?hit*6+other:other*6+hit-6));
-            previous=p.connections.exchange(trimmed);
-        }else{drag=hit;pointer=e.position;}
+
+    void mouseExit(const juce::MouseEvent&) override { hover = -1; hoverFrames = 0; dragEnvNode = -1; repaint(); }
+
+    void mouseDown(const juce::MouseEvent& e) override {
+        if (!showEffects) {
+            const int node = envNodeAt(e.position);
+            if (node >= 0) {
+                dragEnvNode = node;
+                return;
+            }
+        }
+        const int hit = portAt(e.position);
+        if (hit < 0) return;
+        if (e.mods.isPopupMenu()) {
+            const auto edges = p.connections.load();
+            auto trimmed = edges;
+            for (int other = 0; other < 6; ++other)
+                trimmed &= ~(1ull << (hit < 6 ? hit * 6 + other : other * 6 + hit - 6));
+            previous = p.connections.exchange(trimmed);
+        } else {
+            drag = hit;
+            pointer = e.position;
+        }
         repaint();
     }
-    void mouseDrag(const juce::MouseEvent& e)override{pointer=e.position;mouseMove(e);repaint();}
-    void mouseUp(const juce::MouseEvent& e)override{
-        const int end=portAt(e.position);
-        if(acceptable(drag,end)){
-            const int a=std::min(drag,end),b=std::max(drag,end)-6;
-            previous=p.connections.fetch_or(1ull<<(a*6+b));
+
+    void mouseDrag(const juce::MouseEvent& e) override {
+        if (dragEnvNode >= 0) {
+            applyEnvDrag(e.position);
+            return;
         }
-        drag=-1;repaint();
+        pointer = e.position;
+        mouseMove(e);
+        repaint();
     }
+
+    void mouseUp(const juce::MouseEvent& e) override {
+        if (dragEnvNode >= 0) {
+            dragEnvNode = -1;
+            repaint();
+            return;
+        }
+        const int end = portAt(e.position);
+        if (acceptable(drag, end)) {
+            const int a = std::min(drag, end), b = std::max(drag, end) - 6;
+            previous = p.connections.fetch_or(1ull << (a * 6 + b));
+        }
+        drag = -1;
+        repaint();
+    }
+
 private:
-    void visibilityChanged()override{updateTimer();}
-    void parentHierarchyChanged()override{updateTimer();}
-    void updateTimer(){if(isShowing())startTimerHz(24);else stopTimer();}
-    static void drawArt(Graphics& g,const juce::Image& image,Rectangle<float> area){
-        if(image.isValid())g.drawImage(image,area,juce::RectanglePlacement::stretchToFit);
+    void visibilityChanged() override {
+        p.uiVisible.store(isShowing(), std::memory_order_relaxed);
+        updateTimer();
     }
-    bool acceptable(int a,int b)const{
-        return a>=0&&b>=0&&(a<6)!=(b<6)&&spaghetti::compatible(std::min(a,b),std::max(a,b)-6);
+    void parentHierarchyChanged() override {
+        p.uiVisible.store(isShowing(), std::memory_order_relaxed);
+        updateTimer();
     }
-    juce::Point<float> portPoint(int i)const{return at(i<6?90:1110,portY[i%6],0,0).getPosition();}
-    int portAt(juce::Point<float> pos)const{
-        const float x=pos.x*1200/getWidth(),y=pos.y*600/getHeight();
-        for(int i=0;i<12;++i){
-            const float dx=x-(i<6?90:1110),dy=y-portY[i%6];
-            if(dx*dx+dy*dy<=100.f)return i;
+    void updateTimer() {
+        if (isShowing()) startTimerHz(30);
+        else stopTimer();
+    }
+
+    void cycleChoice(const char* paramId, int count) {
+        if (auto* param = p.state.getParameter(paramId)) {
+            const int cur = juce::jlimit(0, count - 1, int(param->convertFrom0to1(param->getValue()) + 0.5f));
+            const int next = (cur + 1) % count;
+            param->setValueNotifyingHost(param->convertTo0to1(float(next)));
+            syncSelectors();
+            repaint();
+        }
+    }
+
+    void setEffectsVisible(bool open) {
+        showEffects = open;
+        p.previewEffectsOpen = open;
+        fxBtn.setToggleVisual(open);
+
+        for (auto* c : std::array<juce::Component*, 16>{
+            &oscAPill, &oscBPill, &filterPill, &oscMixKnob, &subKnob, &morphKnob, &detuneKnob,
+            &cutoffKnob, &resKnob, &atkKnob, &decKnob, &susKnob, &relKnob, &fmKnob, &macroKnob, &levelKnob })
+            c->setVisible(!open);
+
+        for (auto* c : std::array<juce::Component*, 7>{
+            &fxBackBtn, &fxSyncPill, &fxDriveKnob, &fxChorusKnob, &fxDelayKnob, &fxReverbKnob, &fxWidthKnob })
+            c->setVisible(open);
+
+        repaint();
+    }
+
+    void syncSelectors() {
+        const int idx = p.getCurrentProgram();
+        const int fam = idx / 20;
+        family.setSelectedItemIndex(fam, juce::dontSendNotification);
+        presets.setSelectedItemIndex(idx, juce::dontSendNotification);
+        const auto patch = p.buildLivePatch();
+        oscAPill.setText("< " + juce::String(waveNames[patch.oscA]) + " >");
+        oscBPill.setText("< " + juce::String(waveNames[patch.oscB]) + " >");
+        filterPill.setText(filterNames[patch.filterType]);
+        fxSyncPill.setText(syncNames[patch.fxDelaySync]);
+    }
+
+    void loadSkin(int recipe) {
+        recipe = juce::jlimit(0, 7, recipe);
+        const auto prefix = std::string(1, static_cast<char>('A' + recipe));
+        backdrop = studio::image("recipe" + std::to_string(recipe) + ".jpg");
+        plate = studio::image(prefix + "_Module.png");
+        jack = studio::image(prefix + "_Jack.png");
+        led = studio::image(prefix + "_LED.png");
+        macroLook.base = studio::image(prefix + "_Macro_Base.png");
+        macroLook.needle = studio::image(prefix + "_Macro_Needle.png");
+        potLook.base = studio::image(prefix + "_Potard_Base.png");
+        potLook.needle = studio::image(prefix + "_Potard_Needle.png");
+        lastFamily = recipe;
+    }
+
+    static void drawArt(Graphics& g, const juce::Image& image, Rectangle<float> area) {
+        if (image.isValid()) g.drawImage(image, area, juce::RectanglePlacement::stretchToFit);
+    }
+
+    void drawSmallKnobLabel(Graphics& g, float cx, float y, const juce::String& lbl) {
+        const auto pill = at(cx - 34.f, y - 1.f, 68.f, 14.f);
+        g.setColour(Colour(0xdc140d09));
+        g.fillRoundedRectangle(pill, 3.5f);
+        g.setColour(gold.withAlpha(0.32f));
+        g.drawRoundedRectangle(pill, 3.5f, 0.8f);
+        write(g, lbl, pill, font(9.0f), Colour(0xffffecc8));
+    }
+
+    void paintSynthModules(Graphics& g) {
+        const auto live = p.buildLivePatch();
+        const std::array<juce::String, 6> titles{ "OSC A", u("OSC B • WT"), "FILTRE", "ENVELOPPE ADSR", "AL DENTE", "SORTIE" };
+        for (int i = 0; i < 6; ++i) {
+            const float x = 196.f + (i % 3) * 273.f;
+            const float y = 104.f + (i / 3) * 168.f;
+            drawArt(g, plate, at(x, y, 262.f, 158.f));
+            card(g, at(x + 12.f, y + 7.f, 238.f, 22.f), Colour(0xdc17100b), gold.withAlpha(0.42f), 4.f);
+            write(g, titles[i], at(x + 18.f, y + 7.f, 110.f, 22.f), font(12.2f), Colour(0xffffecc8), juce::Justification::centredLeft);
+            if (led.isValid()) g.drawImage(led, at(x + 228.f, y + 10.f, 16.f, 16.f), juce::RectanglePlacement::centred);
+
+            if (i < 4) {
+                const auto scr = at(x + 14.f, y + 32.f, 234.f, 64.f);
+                drawArt(g, screen, scr);
+
+                if (i == 0) {
+                    paintWaveScope(g, scr, live.oscA, live.wtMorph, Colour(0xffffd78d), false);
+                    drawSmallKnobLabel(g, x + 58.f, y + 138.f, "MIX A/B");
+                    drawSmallKnobLabel(g, x + 182.f, y + 138.f, "SUB BASS");
+                } else if (i == 1) {
+                    paintWaveScope(g, scr, live.oscB, live.wtMorph, Colour(0xff7ce8ff), true);
+                    drawSmallKnobLabel(g, x + 58.f, y + 138.f, "WT MORPH");
+                    drawSmallKnobLabel(g, x + 182.f, y + 138.f, "DETUNE");
+                } else if (i == 2) {
+                    paintFilterScreen(g, scr, live);
+                    drawSmallKnobLabel(g, x + 58.f, y + 138.f, juce::String(int(live.cutoff)) + " Hz");
+                    drawSmallKnobLabel(g, x + 182.f, y + 138.f, "RESO " + juce::String(int(live.res * 100.f)) + "%");
+                } else {
+                    paintAdsrScreen(g, scr, live);
+                    drawSmallKnobLabel(g, 235.f, 412.f, "ATK");
+                    drawSmallKnobLabel(g, 295.f, 412.f, "DEC");
+                    drawSmallKnobLabel(g, 355.f, 412.f, "SUS");
+                    drawSmallKnobLabel(g, 415.f, 412.f, "REL");
+                }
+            } else if (i == 4) {
+                drawSmallKnobLabel(g, x + 82.f, y + 29.f, "MACRO");
+                drawSmallKnobLabel(g, x + 194.f, y + 40.f, "FM DEPTH");
+                const auto arcB = at(x + 162.f, y + 124.f, 64.f, 16.f);
+                g.setColour(Colour(0xff231710));
+                g.fillRoundedRectangle(arcB, 4.f);
+                g.setColour(gold.withAlpha(0.8f));
+                g.fillRoundedRectangle(arcB.withWidth(arcB.getWidth() * live.macro), 4.f);
+            } else {
+                // Output module: stereo LED meters
+                drawSmallKnobLabel(g, x + 126.f, y + 29.f, "MASTER");
+                for (int ch = 0; ch < 2; ++ch) {
+                    const float lvl = ch == 0 ? smoothedL : smoothedR;
+                    const float mx = x + 206.f + ch * 16.f;
+                    const auto mb = at(mx, y + 42.f, 10.f, 100.f);
+                    g.setColour(Colour(0xff100b08));
+                    g.fillRoundedRectangle(mb, 3.f);
+                    const int litSegs = int(std::clamp(lvl * 1.4f, 0.f, 1.f) * 10.f);
+                    for (int s = 0; s < 10; ++s) {
+                        const float sy = mb.getBottom() - (s + 1) * (mb.getHeight() * 0.095f);
+                        const Colour sc = s >= 8 ? Colour(0xffff5a3c) : (s >= 6 ? Colour(0xffffc44d) : Colour(0xff74e27a));
+                        g.setColour(s < litSegs ? sc : sc.withAlpha(0.14f));
+                        g.fillRoundedRectangle(mb.getX() + 1.5f, sy, mb.getWidth() - 3.f, mb.getHeight() * 0.068f, 1.5f);
+                    }
+                }
+            }
+        }
+    }
+
+    void paintWaveScope(Graphics& g, Rectangle<float> scr, int waveIdx, float morph, Colour col, bool wavetableLayers) {
+        const auto inner = scr.reduced(font(10), font(8));
+        g.setColour(col.withAlpha(0.12f));
+        g.drawHorizontalLine(int(inner.getCentreY()), inner.getX(), inner.getRight());
+        if (wavetableLayers) {
+            for (int layer = -2; layer <= 2; ++layer) {
+                if (layer == 0) continue;
+                const float lm = std::clamp(morph + layer * 0.14f, 0.f, 1.f);
+                juce::Path lp;
+                for (int n = 0; n < 72; ++n) {
+                    const float u = n / 71.f;
+                    const float v = p.waveSample(waveIdx, lm, u + phase * 0.06f);
+                    const auto pt = juce::Point<float>(inner.getX() + u * inner.getWidth(),
+                                                       inner.getCentreY() - v * inner.getHeight() * 0.34f + layer * font(2.4f));
+                    if (n == 0) lp.startNewSubPath(pt); else lp.lineTo(pt);
+                }
+                g.setColour(col.withAlpha(0.24f));
+                g.strokePath(lp, juce::PathStrokeType(font(1.1f)));
+            }
+        }
+        juce::Path trace;
+        for (int n = 0; n < 90; ++n) {
+            const float u = n / 89.f;
+            const float v = p.waveSample(waveIdx, morph, u + phase * 0.12f);
+            const auto pt = juce::Point<float>(inner.getX() + u * inner.getWidth(), inner.getCentreY() - v * inner.getHeight() * 0.40f);
+            if (n == 0) trace.startNewSubPath(pt); else trace.lineTo(pt);
+        }
+        g.setColour(col.withAlpha(0.30f));
+        g.strokePath(trace, juce::PathStrokeType(font(4.0f)));
+        g.setColour(col);
+        g.strokePath(trace, juce::PathStrokeType(font(1.9f)));
+    }
+
+    void paintFilterScreen(Graphics& g, Rectangle<float> scr, const Patch& live) {
+        const auto inner = scr.reduced(font(10), font(8));
+        const float cutNorm = std::clamp(std::log2(std::max(40.f, live.cutoff) / 40.f) / 8.8f, 0.06f, 0.94f);
+        for (int b = 0; b < 16; ++b) {
+            const float bn = b / 15.f;
+            const bool pass = live.filterType == 2 ? (bn >= cutNorm) : (live.filterType == 1 ? std::abs(bn - cutNorm) < 0.18f : (bn <= cutNorm));
+            const float hFrac = pass ? (0.38f + smoothed * 0.6f + 0.18f * std::sin(phase + b * 0.5f)) : 0.10f;
+            const float bh = inner.getHeight() * std::clamp(hFrac, 0.08f, 0.92f);
+            const float bx = inner.getX() + bn * (inner.getWidth() - font(8));
+            g.setColour(gold.withAlpha(pass ? 0.34f : 0.10f));
+            g.fillRoundedRectangle(bx, inner.getBottom() - bh, font(7), bh, 1.5f);
+        }
+        juce::Path curve;
+        for (int n = 0; n < 72; ++n) {
+            const float x = n / 71.f;
+            const float dist = x - cutNorm;
+            float mag = 0.72f;
+            if (live.filterType == 0 || live.filterType == 3) {
+                const float slope = live.filterType == 3 ? 28.f : 14.f;
+                const float lp = 1.f / (1.f + std::exp(slope * dist));
+                const float bump = live.res * 0.55f * std::exp(-dist * dist * 95.f);
+                mag = lp * 0.68f + bump;
+            } else if (live.filterType == 2) {
+                const float hp = 1.f / (1.f + std::exp(-16.f * dist));
+                const float bump = live.res * 0.55f * std::exp(-dist * dist * 95.f);
+                mag = hp * 0.68f + bump;
+            } else {
+                mag = 0.15f + (0.55f + live.res * 0.40f) * std::exp(-dist * dist * 42.f);
+            }
+            const auto pt = juce::Point<float>(inner.getX() + x * inner.getWidth(),
+                                               inner.getBottom() - std::clamp(mag, 0.05f, 0.95f) * inner.getHeight());
+            if (n == 0) curve.startNewSubPath(pt); else curve.lineTo(pt);
+        }
+        g.setColour(gold);
+        g.strokePath(curve, juce::PathStrokeType(font(2.1f)));
+    }
+
+    std::array<juce::Point<float>, 4> envHandles(Rectangle<float> inner, const Patch& live) const {
+        const float aNorm = std::clamp(live.attack / 2.5f, 0.03f, 0.30f);
+        const float dNorm = std::clamp(live.decay / 4.0f, 0.06f, 0.32f);
+        const float sNorm = std::clamp(live.sustain, 0.05f, 0.98f);
+        const float rNorm = std::clamp(live.release / 5.0f, 0.05f, 0.28f);
+        const float xA = inner.getX() + aNorm * inner.getWidth();
+        const float xD = xA + dNorm * inner.getWidth();
+        const float xS = inner.getRight() - rNorm * inner.getWidth();
+        const float yTop = inner.getY() + inner.getHeight() * 0.12f;
+        const float yBot = inner.getBottom() - inner.getHeight() * 0.10f;
+        const float ySus = juce::jmap(sNorm, yBot, yTop);
+        return { { {xA, yTop}, {xD, ySus}, {xS, ySus}, {inner.getRight(), yBot} } };
+    }
+
+    void paintAdsrScreen(Graphics& g, Rectangle<float> scr, const Patch& live) {
+        const auto inner = scr.reduced(font(10), font(8));
+        const auto pts = envHandles(inner, live);
+        const float yBot = inner.getBottom() - inner.getHeight() * 0.10f;
+        juce::Path env;
+        env.startNewSubPath(inner.getX(), yBot);
+        for (const auto& pt : pts) env.lineTo(pt);
+        juce::Path fill = env;
+        fill.lineTo(inner.getX(), yBot);
+        fill.closeSubPath();
+        g.setColour(gold.withAlpha(0.18f));
+        g.fillPath(fill);
+        g.setColour(gold);
+        g.strokePath(env, juce::PathStrokeType(font(2.0f)));
+        for (int i = 0; i < 4; ++i) {
+            const bool active = (dragEnvNode == i);
+            g.setColour(active ? Colour(0xff7ce8ff) : Colour(0xfffff2c6));
+            g.fillEllipse(Rectangle<float>(font(active ? 9.f : 7.f), font(active ? 9.f : 7.f)).withCentre(pts[i]));
+        }
+    }
+
+    int envNodeAt(juce::Point<float> pos) const {
+        const auto scr = at(196.f + 14.f, 104.f + 168.f + 32.f, 234.f, 68.f);
+        if (!scr.expanded(font(6)).contains(pos)) return -1;
+        const auto pts = envHandles(scr.reduced(font(10), font(8)), p.buildLivePatch());
+        for (int i = 0; i < 4; ++i)
+            if (pts[i].getDistanceFrom(pos) <= font(12.f)) return i;
+        return -1;
+    }
+
+    void applyEnvDrag(juce::Point<float> pos) {
+        const auto inner = at(196.f + 14.f, 104.f + 168.f + 32.f, 234.f, 68.f).reduced(font(10), font(8));
+        const float xn = std::clamp((pos.x - inner.getX()) / std::max(1.f, inner.getWidth()), 0.f, 1.f);
+        const float yn = std::clamp(1.f - (pos.y - inner.getY()) / std::max(1.f, inner.getHeight()), 0.f, 1.f);
+        if (dragEnvNode == 0) p.setParamPlain("attack", std::clamp(xn / 0.30f, 0.002f, 1.f) * 2.5f);
+        else if (dragEnvNode == 1) { p.setParamPlain("decay", std::clamp(xn * 2.0f, 0.01f, 4.f)); p.setParamPlain("sustain", yn); }
+        else if (dragEnvNode == 2) p.setParamPlain("sustain", yn);
+        else if (dragEnvNode == 3) p.setParamPlain("release", std::clamp((1.05f - xn) * 4.0f, 0.007f, 5.f));
+        repaint();
+    }
+
+    void paintEffectsRack(Graphics& g) {
+        const auto live = p.buildLivePatch();
+        drawArt(g, plate, at(196, 104, 808, 42));
+        card(g, at(204, 110, 650, 30), Colour(0xd817100b), gold.withAlpha(0.4f), 4.f);
+        write(g, u("CHAÎNE D'EFFETS  •  DRIVE  →  CHORUS  →  DELAY  →  REVERB  →  LARGEUR"),
+              at(214, 110, 636, 30), font(13.0f), gold, juce::Justification::centredLeft);
+
+        struct FxCol { const char* name; float val; const char* sub; };
+        const FxCol cols[5]{
+            { "DRIVE", live.fxDrive, "Saturation lampe" },
+            { "CHORUS", live.fxChorus, "Modulation stéréo" },
+            { "DELAY", live.fxDelay, "Écho tempo sync" },
+            { "REVERB", live.fxReverb, "Espace salle" },
+            { "LARGEUR", live.fxWidth / 1.5f, "Image M/S" }
+        };
+        for (int i = 0; i < 5; ++i) {
+            const float x = 198.f + i * 162.f;
+            drawArt(g, plate, at(x, 154, 154, 276));
+            card(g, at(x + 10, 162, 134, 24), Colour(0xd817100b), gold.withAlpha(0.45f), 4.f);
+            write(g, cols[i].name, at(x + 14, 162, 104, 24), font(12.5f), Colour(0xffffecc8), juce::Justification::centredLeft);
+            if (led.isValid() && cols[i].val > 0.02f)
+                g.drawImage(led, at(x + 124, 166, 16, 16), juce::RectanglePlacement::centred);
+
+            const auto scr = at(x + 14, 192, 126, 46);
+            drawArt(g, screen, scr);
+            // Animated effect level bar / curve inside mini screen
+            juce::Path fxCurve;
+            for (int n = 0; n < 36; ++n) {
+                const float u = n / 35.f;
+                const float yVal = (i == 0) ? std::tanh((u - 0.5f) * (2.f + cols[i].val * 6.f)) * 0.42f
+                    : std::sin(u * (8.f + i * 3.f) + phase * (1.f + i * 0.3f)) * 0.38f * cols[i].val;
+                const auto pt = juce::Point<float>(scr.getX() + font(8) + u * (scr.getWidth() - font(16)),
+                                                   scr.getCentreY() - yVal * scr.getHeight());
+                if (n == 0) fxCurve.startNewSubPath(pt); else fxCurve.lineTo(pt);
+            }
+            g.setColour(cols[i].val > 0.02f ? gold : gold.withAlpha(0.28f));
+            g.strokePath(fxCurve, juce::PathStrokeType(font(1.8f)));
+            card(g, at(x + 14, 364, 126, 20), Colour(0xdc140d09), gold.withAlpha(0.32f), 4.f);
+            write(g, u(cols[i].sub), at(x + 16, 364, 122, 20), font(10.2f), Colour(0xffffecc8));
+
+            const auto bar = at(x + 22, 392, 110, 8);
+            g.setColour(Colour(0xff120c08));
+            g.fillRoundedRectangle(bar, 3.f);
+            g.setColour(gold.withAlpha(0.85f));
+            g.fillRoundedRectangle(bar.withWidth(bar.getWidth() * std::clamp(cols[i].val, 0.f, 1.f)), 3.f);
+        }
+    }
+
+    void paintUtensilsAndCables(Graphics& g) {
+        drawUtensil(g, 0);
+        drawUtensil(g, 1);
+        const auto route = p.connections.load(std::memory_order_relaxed);
+        const float activity = std::max(smoothed, 0.015f);
+        for (int s = 0; s < 6; ++s)
+            for (int d = 0; d < 6; ++d)
+                if (route & (1ull << (s * 6 + d)))
+                    drawCable(g, portPoint(s), portPoint(d + 6), s >= 3 ? Colour(0xffe69150) : gold, activity, s * 0.7f + d * 0.4f);
+
+        if (drag >= 0) drawCable(g, portPoint(drag), pointer, Colour(0xfff8d795), 0.f, 0.f);
+
+        for (int i = 0; i < 12; ++i) {
+            const auto pos = portPoint(i);
+            const auto jackArea = Rectangle<float>(font(24), font(24)).withCentre(pos);
+            const bool valid = drag < 0 || acceptable(drag, i);
+            const bool linked = i < 6 ? ((route & (0x3full << (i * 6))) != 0) : ((route & (0x041041041ull << (i - 6))) != 0);
+            if (jack.isValid()) {
+                g.setColour(juce::Colours::white.withAlpha(valid ? 1.f : 0.38f));
+                g.drawImage(jack, jackArea, juce::RectanglePlacement::centred);
+            } else {
+                g.setColour(valid ? gold : gold.withAlpha(0.26f));
+                g.fillEllipse(jackArea);
+            }
+            if (linked) {
+                if (plug.isValid()) {
+                    const auto plugArea = Rectangle<float>(font(26), font(11)).withCentre(pos.translated(i < 6 ? font(10) : -font(10), 0.f));
+                    g.setColour(juce::Colours::white);
+                    g.drawImage(plug, plugArea, juce::RectanglePlacement::stretchToFit);
+                }
+                if (led.isValid()) {
+                    const auto ledArea = Rectangle<float>(font(10), font(10)).withCentre(pos.translated(i < 6 ? -font(16) : font(16), 0.f));
+                    g.drawImage(led, ledArea, juce::RectanglePlacement::centred);
+                }
+            }
+            if (i == hover && hoverFrames >= 2) {
+                const auto label = i < 6 ? sourceNames[i] : destinationNames[i - 6];
+                const auto bounds = at(i < 6 ? 108.f : 924.f, float(portY[i % 6]) - 15.f, 168.f, 30.f);
+                card(g, bounds, Colour(0xee1a120d), gold, 6.f);
+                write(g, u(label), bounds, font(13.f), gold);
+            }
+        }
+    }
+
+    bool acceptable(int a, int b) const {
+        return a >= 0 && b >= 0 && (a < 6) != (b < 6) && spaghetti::compatible(std::min(a, b), std::max(a, b) - 6);
+    }
+
+    juce::Point<float> portPoint(int i) const {
+        return at(i < 6 ? 90.f : 1110.f, float(portY[i % 6]), 0.f, 0.f).getPosition();
+    }
+
+    int portAt(juce::Point<float> pos) const {
+        const float x = pos.x * 1200.f / getWidth(), y = pos.y * 600.f / getHeight();
+        for (int i = 0; i < 12; ++i) {
+            const float dx = x - (i < 6 ? 90.f : 1110.f), dy = y - portY[i % 6];
+            if (dx * dx + dy * dy <= 115.f) return i;
         }
         return -1;
     }
-    void drawUtensil(Graphics& g,int side){
-        const int x=side==0?40:1060;
-        const auto& image=side==0?fork:spoon;
-        if(image.isValid())g.drawImage(image,at(x,70,100,400),juce::RectanglePlacement::centred);
+
+    void drawUtensil(Graphics& g, int side) {
+        const int x = side == 0 ? 40 : 1060;
+        const auto& image = side == 0 ? fork : spoon;
+        if (image.isValid()) g.drawImage(image, at(float(x), 70.f, 100.f, 400.f), juce::RectanglePlacement::centred);
     }
-    void drawCable(Graphics& g,juce::Point<float> a,juce::Point<float> b,Colour colour,float intensity){
-        juce::Path path;path.startNewSubPath(a);
-        const float sag=font(42),distance=(b.x-a.x)*.34f;
-        path.cubicTo(a.translated(distance,sag),b.translated(-distance,sag),b);
-        g.setColour(Colour(0xaa1b0e05));g.strokePath(path,juce::PathStrokeType(font(7)));
-        g.setColour(colour.withAlpha(.54f));g.strokePath(path,juce::PathStrokeType(font(3)));
-        if(intensity>.003f){
-            const auto point=path.getPointAlongPath(path.getLength()*(.5f+.45f*std::sin(phase)));
-            g.setColour(colour.brighter().withAlpha(std::min(1.f,.48f+intensity*4.f)));
-            g.fillEllipse(Rectangle<float>(font(10),font(10)).withCentre(point));
+
+    void drawCable(Graphics& g, juce::Point<float> a, juce::Point<float> b, Colour colour, float intensity, float seedOffset) {
+        juce::Path path;
+        path.startNewSubPath(a);
+        const float sag = font(14), distance = (b.x - a.x) * 0.34f;
+        path.cubicTo(a.translated(distance, sag), b.translated(-distance, sag), b);
+        g.setColour(Colour(0x881b0e05));
+        g.strokePath(path, juce::PathStrokeType(font(5.6f)));
+        g.setColour(colour.withAlpha(0.58f));
+        g.strokePath(path, juce::PathStrokeType(font(2.5f)));
+        if (intensity > 0.004f) {
+            const float len = path.getLength();
+            for (int k = 0; k < 2; ++k) {
+                const float t = std::fmod((phase * 0.16f + seedOffset + k * 0.5f), 1.0f);
+                const auto pt = path.getPointAlongPath(len * t);
+                g.setColour(colour.brighter().withAlpha(std::min(1.f, 0.42f + intensity * 3.5f)));
+                g.fillEllipse(Rectangle<float>(font(8.f), font(8.f)).withCentre(pt));
+            }
         }
     }
-    void timerCallback()override{
-        const int patch=p.getCurrentProgram(),recipe=patch/20;
-        if(lastFamily!=recipe){
-            const auto prefix=std::string(1,static_cast<char>('A'+recipe));
-            backdrop=studio::image("recipe"+std::to_string(recipe)+".jpg");
-            plate=studio::image(prefix+"_Module.png");
-            jack=studio::image(prefix+"_Jack.png");
-            led=studio::image(prefix+"_LED.png");
-            macroLook.base=studio::image(prefix+"_Macro_Base.png");
-            macroLook.needle=studio::image(prefix+"_Macro_Needle.png");
-            levelLook.base=studio::image(prefix+"_Potard_Base.png");
-            levelLook.needle=studio::image(prefix+"_Potard_Needle.png");
-            lastFamily=recipe;family.setSelectedItemIndex(recipe,juce::dontSendNotification);
-            macro.repaint();level.repaint();
+
+    void timerCallback() override {
+        if (!isShowing()) return;
+        const int patch = p.getCurrentProgram(), recipe = patch / 20;
+        if (lastFamily != recipe) {
+            loadSkin(recipe);
+            family.setSelectedItemIndex(recipe, juce::dontSendNotification);
+            for (auto* s : { &oscMixKnob, &subKnob, &morphKnob, &detuneKnob, &cutoffKnob, &resKnob,
+                             &atkKnob, &decKnob, &susKnob, &relKnob, &fmKnob, &macroKnob, &levelKnob,
+                             &fxDriveKnob, &fxChorusKnob, &fxDelayKnob, &fxReverbKnob, &fxWidthKnob })
+                s->repaint();
         }
-        presets.setSelectedItemIndex(patch,juce::dontSendNotification);
-        smoothed=std::max(p.meter.load(),smoothed*.91f);
-        phase=std::fmod(phase+.047f,juce::MathConstants<float>::twoPi);
-        if(hover>=0)hoverFrames=std::min(3,hoverFrames+1);
-        if(isShowing())repaint();
+        presets.setSelectedItemIndex(patch, juce::dontSendNotification);
+        syncSelectors();
+        const float ml = p.meterL.load(std::memory_order_relaxed);
+        const float mr = p.meterR.load(std::memory_order_relaxed);
+        smoothedL = std::max(ml, smoothedL * 0.88f);
+        smoothedR = std::max(mr, smoothedR * 0.88f);
+        smoothed = std::max(smoothedL, smoothedR);
+        phase = std::fmod(phase + 0.075f, juce::MathConstants<float>::twoPi * 8.f);
+        if (hover >= 0) hoverFrames = std::min(3, hoverFrames + 1);
+        repaint();
     }
-    using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
+
+    using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     Processor& p;
-    SpaghettiLook macroLook,levelLook;
-    juce::ComboBox family,presets;
-    SpriteButton help,repair{u("Réparer")},undo{"Annuler"},stop{"Stop MIDI"},prevPreset,nextPreset,prevFamily,nextFamily;
-    juce::Slider macro,level;
-    std::unique_ptr<Attachment> macroBinding,levelBinding;
-    juce::Image backdrop,frame,chrome,header,armor,screen,plug,fork,spoon,plate,jack,led;
+    SpaghettiLook macroLook, potLook;
+    juce::ComboBox family, presets;
+    SpriteButton help, repair{ u("Réparer") }, undo{ "Annuler" }, stop{ "Stop MIDI" }, fxBtn{ "EFFETS" };
+    SpriteButton prevPreset, nextPreset, prevFamily, nextFamily;
+    PillButton oscAPill{ "Sine" }, oscBPill{ "Wavetable" }, filterPill{ "LP 12" }, fxSyncPill{ "1/4" }, fxBackBtn{ u("Retour Synthé") };
+    juce::Slider oscMixKnob, subKnob, morphKnob, detuneKnob, cutoffKnob, resKnob, atkKnob, decKnob, susKnob, relKnob, fmKnob, macroKnob, levelKnob;
+    juce::Slider fxDriveKnob, fxChorusKnob, fxDelayKnob, fxReverbKnob, fxWidthKnob;
+    std::unique_ptr<Attachment> oscMixBind, subBind, morphBind, detuneBind, cutoffBind, resBind, atkBind, decBind, susBind, relBind, fmBind, macroBind, levelBind;
+    std::unique_ptr<Attachment> fxDriveBind, fxChorusBind, fxDelayBind, fxReverbBind, fxWidthBind;
+    juce::Image backdrop, frame, chrome, header, armor, screen, plug, fork, spoon, plate, jack, led;
     juce::Point<float> pointer;
-    unsigned long long previous=defaultRoute;
-    int drag=-1,hover=-1,hoverFrames=0,lastFamily=-1;
-    float phase=0,smoothed=0;
-    bool showHelp=false;
-    Colour gold{0xffffd78d};
+    unsigned long long previous = defaultRoute;
+    int drag = -1, dragEnvNode = -1, hover = -1, hoverFrames = 0, lastFamily = -1;
+    float phase = 0.f, smoothed = 0.f, smoothedL = 0.f, smoothedR = 0.f;
+    bool showHelp = false, showEffects = false;
+    Colour gold{ 0xffffd78d };
 };
 
-juce::AudioProcessorEditor* Processor::createEditor(){return new Editor(*this);}
+juce::AudioProcessorEditor* Processor::createEditor() { return new Editor(*this); }
+
 }
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Processor;}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new Processor; }

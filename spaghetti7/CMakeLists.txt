@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Spaghetti7 VERSION 0.1.0 LANGUAGES C CXX)
+project(Spaghetti7 VERSION 0.2.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(CTest)
@@ -26,7 +26,7 @@ juce_add_binary_data(Spaghetti7Art SOURCES art/recipe0.jpg art/recipe1.jpg art/r
   art/A_Macro_Needle.png art/B_Macro_Needle.png art/C_Macro_Needle.png art/D_Macro_Needle.png art/E_Macro_Needle.png art/F_Macro_Needle.png art/G_Macro_Needle.png art/H_Macro_Needle.png
   art/A_Jack.png art/B_Jack.png art/C_Jack.png art/D_Jack.png art/E_Jack.png art/F_Jack.png art/G_Jack.png art/H_Jack.png
   art/A_LED.png art/B_LED.png art/C_LED.png art/D_LED.png art/E_LED.png art/F_LED.png art/G_LED.png art/H_LED.png
-  art/Info_0.png art/Info_1.png art/Undo_0.png art/Undo_1.png art/Check_0.png art/Check_1.png art/Stop_0.png art/Stop_1.png art/Prev_0.png art/Prev_1.png art/Next_0.png art/Next_1.png)
+  art/Info_0.png art/Info_1.png art/Undo_0.png art/Undo_1.png art/Check_0.png art/Check_1.png art/Stop_0.png art/Stop_1.png art/Prev_0.png art/Prev_1.png art/Next_0.png art/Next_1.png art/Settings_0.png art/Settings_1.png art/Random_0.png art/Random_1.png art/Lock_0.png art/Lock_1.png art/Plus_0.png art/Plus_1.png)
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(Spaghetti7 "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
 target_sources(Spaghetti7 PRIVATE Plugin.cpp)
