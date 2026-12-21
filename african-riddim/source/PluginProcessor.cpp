@@ -71,6 +71,10 @@ void AfricanProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     afr::Params p;
     p.instrument = (int) rp[0]->load(); p.volumeDb = rp[1]->load(); p.attackMs = rp[2]->load(); p.releaseMs = rp[3]->load();
     p.octave = (int) rp[4]->load(); p.tune = std::round (rp[5]->load()); p.tone = rp[6]->load(); p.space = rp[7]->load(); p.velSens = rp[8]->load();
+    p.multi = multiMode.load (std::memory_order_relaxed);
+    p.multiCount = std::clamp (multiCount.load (std::memory_order_relaxed), 3, 4);
+    p.multiInst[0] = p.instrument;
+    for (int k = 1; k < 4; ++k) p.multiInst[(size_t) k] = multiInst[(size_t) k].load (std::memory_order_relaxed);
     if (p.instrument != lastInstrument) { if (lastInstrument >= 0) engine.allNotesOff(); lastInstrument = p.instrument; }
     if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) if (guard.transportStopped (pos->getIsPlaying())) engine.allNotesOff();
     engine.setParams (p);
@@ -119,11 +123,33 @@ juce::var AfricanProcessor::getProjectUi() const
 }
 void AfricanProcessor::setProjectUi (const juce::String& key, const juce::var& value) { const juce::ScopedLock sl (uiLock); projectUi.set (key, value); }
 
+void AfricanProcessor::setMultiPerc (bool on, int count, const std::array<int, 4>& slots)
+{
+    multiMode.store (on, std::memory_order_relaxed);
+    multiCount.store (juce::jlimit (3, 4, count), std::memory_order_relaxed);
+    for (int k = 0; k < 4; ++k) multiInst[(size_t) k].store (juce::jlimit (0, afr::kNumInst - 1, slots[(size_t) k]), std::memory_order_relaxed);
+}
+
+juce::var AfricanProcessor::getMultiPerc() const
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("on", multiMode.load (std::memory_order_relaxed));
+    o->setProperty ("count", juce::jlimit (3, 4, multiCount.load (std::memory_order_relaxed)));
+    juce::Array<juce::var> arr;
+    arr.add ((int) rp[0]->load());
+    for (int k = 1; k < 4; ++k) arr.add (multiInst[(size_t) k].load (std::memory_order_relaxed));
+    o->setProperty ("slots", arr);
+    return juce::var (o);
+}
+
 void AfricanProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto tree = state.copyState();
     tree.setProperty ("version", AFR_VERSION_STRING, nullptr);
     tree.setProperty ("ui", juce::JSON::toString (getProjectUi(), true), nullptr);
+    tree.setProperty ("multiOn", multiMode.load (std::memory_order_relaxed), nullptr);
+    tree.setProperty ("multiCount", multiCount.load (std::memory_order_relaxed), nullptr);
+    for (int k = 0; k < 4; ++k) tree.setProperty ("multi" + juce::String (k), multiInst[(size_t) k].load (std::memory_order_relaxed), nullptr);
     if (auto xml = tree.createXml()) copyXmlToBinary (*xml, destData);
 }
 
@@ -135,7 +161,14 @@ void AfricanProcessor::setStateInformation (const void* data, int sizeInBytes)
         if (! tree.hasType (state.state.getType())) return;
         const auto ui = juce::JSON::parse (tree.getProperty ("ui", "{}").toString());
         if (auto* o = ui.getDynamicObject()) { const juce::ScopedLock sl (uiLock); projectUi = o->getProperties(); }
+        multiMode.store ((bool) tree.getProperty ("multiOn", false), std::memory_order_relaxed);
+        multiCount.store (juce::jlimit (3, 4, (int) tree.getProperty ("multiCount", 3)), std::memory_order_relaxed);
+        const int defSlots[4] = { 8, 10, 20, 24 };
+        for (int k = 0; k < 4; ++k)
+            multiInst[(size_t) k].store (juce::jlimit (0, afr::kNumInst - 1, (int) tree.getProperty ("multi" + juce::String (k), defSlots[k])), std::memory_order_relaxed);
         tree.removeProperty ("version", nullptr); tree.removeProperty ("ui", nullptr);
+        tree.removeProperty ("multiOn", nullptr); tree.removeProperty ("multiCount", nullptr);
+        for (int k = 0; k < 4; ++k) tree.removeProperty ("multi" + juce::String (k), nullptr);
         state.replaceState (tree);
     }
 }

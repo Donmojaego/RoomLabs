@@ -25,8 +25,8 @@ int main (int argc, char** argv)
             }
             ok += (fin && pk > 0.01f && pk < 1.f); worst = std::max (worst, pk);
         }
-        line (ok == avail && avail >= 81, juce::String (ok) + "/" + juce::String (avail) + " instruments disponibles sonnent (crête max " + juce::String (worst, 2) + ", volume par défaut 0 dB ; banque CC0 intégrée"
-              + (avail > 81 ? juce::String (" + banque de test)") : juce::String (", banque de test absente)")));
+        line (ok == avail && avail >= 135, juce::String (ok) + "/" + juce::String (avail) + " instruments disponibles sonnent (crête max " + juce::String (worst, 2) + ", volume par défaut 0 dB ; banque CC0 intégrée"
+              + (avail > 135 ? juce::String (" + banque de test)") : juce::String (", banque de test absente)")));
     }
     // 2. état : sauvegarde puis rechargement dans une nouvelle instance
     {
@@ -42,9 +42,12 @@ int main (int argc, char** argv)
     // 2b. nouvel instrument (0.2) : l'index est conservé au rechargement
     {
         AfricanProcessor a; a.setCurrentProgram (60);
+        a.setMultiPerc (true, 4, { 8, 10, 20, 24 });
         juce::MemoryBlock mb; a.getStateInformation (mb);
         AfricanProcessor b; b.setStateInformation (mb.getData(), (int) mb.getSize());
-        line (b.getCurrentProgram() == 60 && b.getProgramName (60).contains ("coup"), "état : nouvel instrument « " + b.getProgramName (60) + " » rechargé à l'identique");
+        const auto m = b.getMultiPerc();
+        const bool mOk = (bool) m.getProperty ("on", false) && (int) m.getProperty ("count", 0) == 4;
+        line (b.getCurrentProgram() == 60 && mOk && b.getProgramName (60).contains ("coup"), "état : nouvel instrument « " + b.getProgramName (60) + " » + mode Multiple rechargés à l'identique");
     }
     // 3. fréquences d'échantillonnage et tailles de bloc
     {

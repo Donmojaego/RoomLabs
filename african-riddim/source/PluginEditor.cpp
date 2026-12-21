@@ -132,6 +132,17 @@ AfricanEditor::AfricanEditor (AfricanProcessor& p)
             if (perProject.contains (key)) proc.setProjectUi (key, a[1]);   // et mémorisée dans le projet
             if (key == "zoom") applyZoom ((int) a[1]);
             done ({});
+        })
+        .withNativeFunction ("setMulti", [this] (const juce::Array<juce::var>& a, WBC::NativeFunctionCompletion done)
+        {
+            if (a.size() >= 3)
+            {
+                std::array<int, 4> slots { 8, 10, 20, 24 };
+                if (auto* arr = a[2].getArray())
+                    for (int k = 0; k < std::min (4, arr->size()); ++k) slots[(size_t) k] = (int) arr->getReference (k);
+                proc.setMultiPerc ((bool) a[0], (int) a[1], slots);
+            }
+            done (proc.getMultiPerc());
         });
 
     web = std::make_unique<WBC> (opts);
@@ -144,7 +155,7 @@ AfricanEditor::AfricanEditor (AfricanProcessor& p)
     applyZoom ((int) mergedPrefs().getProperty ("zoom", 60));
 
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (60);
+    updateTimer();
 }
 
 AfricanEditor::~AfricanEditor()
@@ -156,12 +167,14 @@ AfricanEditor::~AfricanEditor()
         if (auto* prm = proc.state.getParameter (id)) prm->endChangeGesture();
 }
 
-void AfricanEditor::visibilityChanged()
+void AfricanEditor::updateTimer()
 {
-    // rendu suspendu quand la fenêtre est cachée
-    if (isShowing()) { if (! isTimerRunning()) startTimerHz (60); }
+    if (isShowing()) { if (! isTimerRunning()) startTimerHz (30); }
     else stopTimer();
 }
+
+void AfricanEditor::visibilityChanged() { updateTimer(); }
+void AfricanEditor::parentHierarchyChanged() { updateTimer(); }
 
 void AfricanEditor::applyZoom (int percent)
 {
@@ -201,6 +214,7 @@ juce::var AfricanEditor::stateForUi (bool full) const
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (p))
             params->setProperty (r->getParameterID(), r->convertFrom0to1 (r->getValue()));
     o->setProperty ("params", juce::var (params));
+    o->setProperty ("multi", proc.getMultiPerc());
     if (full)
     {
         o->setProperty ("version", AFR_VERSION_STRING);
@@ -213,6 +227,7 @@ juce::var AfricanEditor::stateForUi (bool full) const
 // 60 Hz : mouvement (seulement quand il se passe quelque chose), paramètres à 30 Hz.
 void AfricanEditor::timerCallback()
 {
+    if (! isShowing()) return;
     ++tick;
 
     // 1) valeurs changées par l'hôte (automation, preset de projet…) → interface

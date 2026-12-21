@@ -218,6 +218,32 @@ int main (int argc, char** argv)
             }
         line (ok && pkx <= 0.9, F ("valeurs extrêmes (%d instruments, notes 0 et 127, octave ±3, transposition ±12, 96 kHz, changement d'instrument en jeu) : aucun NaN, crête %.2f", N, pkx));
     }
+    // coupe-bas 200 Hz sur les shakers et maracas
+    {
+        Engine e; attach (e); e.prepare (sr); Params p; p.instrument = 80; p.space = 0; e.setParams (p);
+        if (e.instrumentAvailable (80))
+        {
+            auto o = play (e, 48, 0.9f, sr, 0.4, 0.6);
+            double lowE = 0, highE = 0; float lp = 0; const float a = (float) std::exp (-2 * 3.14159265 * 140.0 / sr);
+            for (float x : o.l) { lp = a * lp + (1 - a) * x; lowE += (double) lp * lp; highE += (double) (x - lp) * (x - lp); }
+            const double ratioDb = 10.0 * std::log10 ((lowE + 1e-20) / (highE + 1e-20));
+            line (ratioDb < -15.0, F ("shakers (coupe-bas 200 Hz) : énergie < 140 Hz à %.1f dB sous le haut spectre", ratioDb));
+        }
+    }
+    // mode Multiple percussions : 3 percussions (4 touches/octave) et 4 percussions (3 touches/octave)
+    {
+        bool ok = true; double pk = 0;
+        for (int cnt : { 3, 4 })
+        {
+            Engine e; attach (e); e.prepare (sr); Params p; p.instrument = 8; p.multi = true; p.multiCount = cnt; p.multiInst = { 8, 10, 20, 24 }; e.setParams (p);
+            for (int pc = 0; pc < 12; ++pc)
+            {
+                auto o = play (e, 60 + pc, 0.85f, sr, 0.15, 0.3);
+                const double pkn = peak (o); ok &= pkn > 0.005 && pkn < 1.0; pk = std::max (pk, pkn);
+            }
+        }
+        line (ok, F ("mode Multiple percussions (3x4 et 4x3 touches/octave) : toutes les tranches sonnent, crête %.2f", pk));
+    }
     // banque invalide : refusée proprement
     {
         SampleLib bad; const char junk[] = "AFRB\x01\0\0\0garbage";

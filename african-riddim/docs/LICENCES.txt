@@ -7,7 +7,13 @@ SONS
    https://github.com/sgossner/VCSL — licence Creative Commons CC0 1.0 (domaine public) :
    usage commercial et redistribution autorisés, attribution non obligatoire (citée ici par courtoisie).
    Sons utilisés : Kalimba (Kenya, Tanzanie), Mbira dzaVadzimu Nyamaropa (Zimbabwe), Nyunga nyunga (Mozambique),
-   Balafon, Agogo, Slit drum, Darbuka, Frame drum, Conga, Bongos, Tenor saxophone, Marimba, Shaker, Cabasa.
+   Balafon, Agogo, Slit drum, Darbuka, Frame drum, Conga, Bongos, Tenor saxophone, Marimba, Shaker, Cabasa,
+   Baroque Alto & Bass Recorder (flûtes), Psaltery Bowed (vièle frottée), Folk Harp (harpe-luth), Strumstick (luth).
+   Complément flûtes, violons, vièles et harpes (54 nouveaux instruments par pays, marqués « (CC0) ») :
+   Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE) — Sam Gossner / Versilian Studios
+   https://github.com/sgossner/VSCO-2-CE — licence Creative Commons CC0 1.0 Universal (domaine public) :
+   usage commercial et redistribution autorisés sans restriction.
+   Sons utilisés : Flute (susvib), Piccolo (Sus), Solo Violin (Arco Vib & Pizzicato), Viola Section (susvib), Cello Section (susvib), Concert Harp.
 3. Banque de test (instruments « (test) ») : samples fournis par DonMoja (archives sample_pour_african et
    ONE SHOTS AFRO PERCU). HORS du dépôt public, mais incluse dans l'installeur. Droits de redistribution À CONFIRMER
    avant toute version commerciale (voir docs/RAPPORT-0.2.md) — sons provisoires.

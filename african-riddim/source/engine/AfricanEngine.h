@@ -48,6 +48,9 @@ struct Params
     float tone = 0.5f;            // couleur 0 sombre .. 1 brillant
     float space = 0.25f;          // réverbération
     float velSens = 0.7f;         // sensibilité au toucher
+    bool multi = false;           // mode Multiple percussions
+    int multiCount = 3;           // 3 ou 4 percussions par octave
+    std::array<int, 4> multiInst { 8, 10, 20, 24 };
 };
 
 struct Feedback
@@ -110,11 +113,12 @@ private:
         float fm = 0, fmDec = 0, filt = 0, filtEnv = 0, sus = 1;
         Biquad body, body2, res, buzzBp;
         float buzzEnv = 0;
+        bool hp200 = false;
         uint32_t rng = 1;
         inline float noise() { rng = rng * 1664525u + 1013904223u; return (float) (int32_t) rng * (1.f / 2147483648.f); }
     };
 
-    void startVoice (Voice& v, int note, float vel);
+    void startVoice (Voice& v, int note, float vel, int instIdx);
     float renderVoice (Voice& v, float vibLfo);
     float stringStep (Voice& v, float* buf, int& w, float delay, float& apC, float& apZ, float& lpZ, float input);
     double sr = 48000;

@@ -40,6 +40,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 .city::after{content:"";width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--acc),0 0 0 5px rgba(0,0,0,.45),0 0 14px var(--glow);transition:transform .2s}
 .city:hover::after{transform:scale(1.35)}
 .city.on::after{background:var(--acc);box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(0,0,0,.5),0 0 18px var(--glow);transform:scale(1.45)}
+.city.multi::after{background:var(--mc,var(--acc));box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(0,0,0,.55),0 0 16px var(--mc,var(--glow));transform:scale(1.4)}
+.city i{position:absolute;top:-11px;right:-11px;width:20px;height:20px;border-radius:50%;background:var(--mc,var(--acc));color:#111;font:800 12px/20px var(--ui);text-align:center;font-style:normal;box-shadow:0 2px 5px rgba(0,0,0,.6)}
 .lbl.cty{font-size:20px;font-weight:700}
 #fusionBtn{top:532px;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;font:800 11px var(--ui);letter-spacing:.5px;color:var(--acc2)}
 [data-l=bronze] #fusionBtn{background:linear-gradient(180deg,#2a2f3b,#171b24);box-shadow:inset 0 0 0 1.5px rgba(222,150,96,.55),0 6px 14px rgba(0,0,0,.5)}
@@ -99,20 +101,53 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 #gear{position:absolute;right:18px;top:15px;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1.5px var(--edge);display:flex;align-items:center;justify-content:center;z-index:2;transition:transform .3s}
 #gear:hover{transform:rotate(35deg)}
 #gear svg{width:26px;height:26px;fill:var(--acc2)}
-#tabs{position:absolute;left:22px;right:22px;top:98px;height:56px;display:flex;gap:12px}
-.tab{flex:1;min-width:0;height:56px;border:0;border-radius:28px;cursor:pointer;font:600 17px var(--ui);position:relative;transition:transform .12s,filter .2s,opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+#percBar{position:absolute;left:22px;right:22px;top:90px;height:44px;display:none;align-items:center;gap:10px;z-index:5}
+#percBar.on{display:flex}
+#cityBadge{flex:1;min-width:0;height:42px;border-radius:21px;padding:0 16px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--ink);font:700 17px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cityBadge small{font-weight:600;font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.8px}
+#soloMultiBtn{height:42px;padding:0 18px;border-radius:21px;border:0;cursor:pointer;font:800 15px var(--ui);letter-spacing:1px;color:var(--ink);background:linear-gradient(180deg,#2c313d,#1c2029);box-shadow:inset 0 0 0 1.5px var(--edge),0 4px 10px rgba(0,0,0,.4);transition:transform .12s,box-shadow .2s}
+[data-l=uno] #soloMultiBtn{background:linear-gradient(180deg,#235e63,#174347)}
+#soloMultiBtn.on{background:linear-gradient(180deg,#f0b07c,#c37944);color:#1f1108;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 16px var(--glow)}
+[data-l=uno] #soloMultiBtn.on{background:linear-gradient(180deg,#ffe07a,#f2c230);color:#201604}
+#multiSeg{display:none;gap:5px;align-items:center}
+#multiSeg.on{display:flex}
+#multiSeg button{height:38px;padding:0 12px;border-radius:19px;border:0;cursor:pointer;font:700 14px var(--ui);color:var(--ink);background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+#multiSeg button.on{background:var(--acc);color:#1d1208}
+#multiSlots{position:absolute;left:22px;top:142px;width:440px;display:none;flex-direction:column;gap:7px;z-index:6}
+#multiSlots.on{display:flex}
+.mslot{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14);cursor:pointer;color:var(--ink);transition:background .15s}
+.mslot:hover{background:rgba(255,255,255,.09)}
+.mslot .num{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:800 14px var(--ui);color:#111}
+.mslot .inf{flex:1;min-width:0;display:flex;flex-direction:column}
+.mslot .inf b{font:700 15px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mslot .inf small{font:600 12px var(--ui);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mslot .rng{font:700 11px var(--ui);padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.10);color:var(--ink);flex:none}
+#multiPick{position:absolute;left:22px;top:142px;width:440px;max-height:510px;overflow:auto;z-index:12;border-radius:16px;background:var(--pn2);box-shadow:inset 0 0 0 2px var(--edge),0 18px 34px rgba(0,0,0,.7);display:none}
+#multiPick.on{display:block;animation:pop .18s}
+#multiPick .mph{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--pn2);border-bottom:1px solid rgba(255,255,255,.12);font:700 15px var(--ui);color:var(--acc2)}
+#multiPick .mph button{width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--ink);font:700 16px var(--ui);cursor:pointer}
+#multiPick .mpit{padding:10px 14px;display:flex;justify-content:space-between;gap:10px;cursor:pointer;font:600 15px var(--ui);color:var(--ink)}
+#multiPick .mpit:hover{background:rgba(255,255,255,.09)}
+#multiPick .mpit.cur{background:rgba(255,255,255,.15);box-shadow:inset 4px 0 0 var(--acc)}
+#multiPick .mpit span{font:500 13px var(--ui);color:var(--ink2);text-align:right}
+#tabs{position:absolute;left:22px;right:22px;top:140px;height:42px;display:none;gap:10px}
+#tabs.on{display:flex}
+.tab{flex:1;min-width:0;height:42px;border:0;border-radius:21px;cursor:pointer;font:600 15px var(--ui);position:relative;transition:transform .12s,filter .2s,opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
 .tab:active{transform:scale(.97)}
 [data-l=bronze] .tab{background:linear-gradient(180deg,#2c313d,#1c2029);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.10),0 4px 10px rgba(0,0,0,.4)}
 [data-l=bronze] .tab.on{background:linear-gradient(180deg,#f0b07c,#c37944);color:#221309;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 18px var(--glow),0 4px 10px rgba(0,0,0,.4)}
 [data-l=uno] .tab{background:var(--spr) center/100% 100% no-repeat;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);filter:saturate(.55) brightness(.82);opacity:.88}
 [data-l=uno] .tab.on{filter:none;opacity:1;box-shadow:0 0 18px var(--tg)}
-#drop{position:absolute;left:22px;top:178px;width:418px;height:64px;border:0;cursor:pointer;display:flex;align-items:center;padding:0 60px 0 28px;font:700 26px var(--ui);color:var(--ink);text-align:left;border-radius:16px;transition:filter .15s}
+#drop{position:absolute;left:22px;top:192px;width:418px;height:62px;border:0;cursor:pointer;display:flex;align-items:center;padding:0 60px 0 24px;font:700 24px var(--ui);color:var(--ink);text-align:left;border-radius:16px;transition:filter .15s,top .18s}
+#panel.melodic #drop{top:106px}
+#panel.multi #drop{display:none}
 #drop:hover{filter:brightness(1.12)}
-#drop .chev{position:absolute;right:24px;top:22px;width:20px;height:20px;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg) scale(.8)}
+#drop .chev{position:absolute;right:24px;top:21px;width:20px;height:20px;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg) scale(.8)}
 [data-l=bronze] #drop{background:linear-gradient(180deg,#262b36,#191d26);box-shadow:inset 0 0 0 1.5px rgba(222,150,96,.45),0 6px 14px rgba(0,0,0,.4)}
 [data-l=uno] #drop{background:url(ctl_uno_04.webp) center/100% 100% no-repeat;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 [data-l=uno] #drop .chev{border-color:#ffd23a}
-#list{position:absolute;left:22px;top:248px;width:418px;max-height:470px;overflow:auto;z-index:9;border-radius:16px;background:var(--pn2);box-shadow:inset 0 0 0 1.5px var(--edge),0 16px 30px rgba(0,0,0,.6);display:none}
+#list{position:absolute;left:22px;top:260px;width:418px;max-height:460px;overflow:auto;z-index:9;border-radius:16px;background:var(--pn2);box-shadow:inset 0 0 0 1.5px var(--edge),0 16px 30px rgba(0,0,0,.6);display:none}
+#panel.melodic #list{top:174px}
 #list.on{display:block;animation:pop .18s}
 #list div{padding:12px 22px;font:600 19px var(--ui);color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;gap:14px}
 #list div span{color:var(--ink2);font-weight:500;font-size:16px;text-align:right}
@@ -128,7 +163,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 #artCard i{font:600 15px var(--ui);font-style:normal;color:var(--ink2);max-width:330px}
 #bankNote{position:absolute;left:28px;top:614px;width:430px;text-align:center;font:600 13px var(--ui);color:#ffb37a;display:none}
 #bankNote.on{display:block}
-#art{position:absolute;left:28px;top:258px;width:430px;height:384px;display:flex;align-items:center;justify-content:center}
+#art{position:absolute;left:28px;top:266px;width:430px;height:376px;display:flex;align-items:center;justify-content:center;transition:top .18s,height .18s}
+#panel.melodic #art{top:186px;height:448px}
+#panel.multi #art{top:418px;height:224px}
 #artImg{max-width:100%;max-height:100%;filter:drop-shadow(0 16px 22px rgba(0,0,0,.6));transition:opacity .25s,transform .18s cubic-bezier(.3,1.6,.5,1);cursor:pointer}
 #artImg.fade{opacity:0;transform:scale(.96)}
 #artImg.hit{transform:scale(1.035)}
@@ -156,6 +193,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
 .wk.on{background:linear-gradient(180deg,var(--acc2),var(--acc))}
 .bk.on{background:linear-gradient(180deg,var(--acc),#6b3c18)}
 .wk.c::after{content:attr(data-n);position:absolute;bottom:8px;left:0;right:0;text-align:center;font:600 12px var(--ui);color:#7a6a55}
+.wk .mz,.bk .mz{position:absolute;left:2px;right:2px;bottom:3px;height:5px;border-radius:3px;display:none;pointer-events:none}
+#kbd.multi .wk .mz,#kbd.multi .bk .mz{display:block}
 
 /* ------------------------------------------------ paramètres */
 #prefs{color:var(--ink);position:absolute;right:30px;top:120px;width:460px;max-height:880px;overflow:auto;z-index:20;border-radius:20px;background:var(--pn2);box-shadow:inset 0 0 0 2px var(--edge),0 22px 44px rgba(0,0,0,.6);padding:22px 26px;display:none}
@@ -194,7 +233,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111722;font-family:
       <div id="cname">—</div>
       <div id="zig"></div>
     </div>
+    <div id="percBar">
+      <div id="cityBadge"><small>VILLE</small><span id="cityName">—</span></div>
+      <button id="soloMultiBtn" title="Basculer entre Solo (1 percussion) et Multiple (3 ou 4 percussions sur le clavier)">SOLO</button>
+      <div id="multiSeg"><button data-n="3" class="on">3 percus</button><button data-n="4">4 percus</button></div>
+    </div>
     <div id="tabs"></div>
+    <div id="multiSlots"></div>
+    <div id="multiPick"></div>
     <button id="drop"><span id="dropT">—</span><i class="chev"></i></button>
     <div id="list"></div>
     <div id="art"><img id="artImg" alt="" draggable="false"><div id="artCard"><svg viewBox="0 0 64 64" id="artIco"></svg><b id="artName"></b><i id="artSub"></i></div></div>
@@ -232,6 +278,21 @@ const TAB_SPR = [["ctl_uno_03.webp", "rgba(40,200,255,.7)"], ["ctl_uno_02.webp",
 // sélection : pays (index, ou -2 = banque Fusion), ville (0-2, ou -1 = tout le pays) ; mapOpen = noms et villes visibles sur la carte
 const sel = { c: 25, city: -1 }; let mapOpen = false;
 let missing = new Set();                   // instruments dont la banque de samples n'est pas installée
+const MULTI_COLS = ["#ffb347", "#38d9ff", "#68e67e", "#ff6b8b"];
+const multi = { on: false, count: 3, slots: [8, 10, 20, 24], pickSlot: -1 };
+const isPerc = i => IN[i] && IN[i].cat === "Percussions";
+const activeMulti = () => multi.on && isPerc(P.instrument);
+function instCountryCity(idx) {
+  const c = CS.find(x => x.cities.some(ct => ct.inst.includes(idx))) || CS.find(x => x.bank.includes(idx));
+  if (!c) return { c: null, cityIdx: -1, cityName: "" };
+  const k = c.cities.findIndex(ct => ct.inst.includes(idx));
+  return { c, cityIdx: k, cityName: k >= 0 ? c.cities[k].name : c.short };
+}
+function syncMultiToHost() {
+  multi.slots[0] = P.instrument;
+  if (NATIVE) call("setMulti", multi.on, multi.count, multi.slots);
+  refreshKbdZones();
+}
 
 // ---------------------------------------------------------------- pont natif (JUCE) ou aperçu
 const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
@@ -350,18 +411,31 @@ function tinted(mask, color, blur) {
 let pulse = 0;
 function drawFx() {
   const cv = $("#mapfx"), x = cv.getContext("2d"); x.clearRect(0, 0, 1000, 1000);
-  const A = D.anchors[layout]; const selReg = mapOpen && sel.c >= 0 && A[CS[sel.c].id] ? A[CS[sel.c].id][2] : 0;
-  if (hover >= 0 && hover !== sel.c) { const hr = A[CS[hover].id][2]; const m = regionMask(hr); if (m) { x.globalAlpha = .35; x.drawImage(tinted(m, layout === "uno" ? "#ffffff" : "#ffd2a0"), 0, 0); x.globalAlpha = 1; } }
-  const m = regionMask(selReg);
-  if (m) {
-    const glowCol = layout === "uno" ? "#ffe14a" : "#ff9c4a";
-    x.save(); x.shadowColor = glowCol; x.shadowBlur = 26 + 8 * pulse; x.globalAlpha = .95; x.drawImage(tinted(m, layout === "uno" ? "rgba(255,214,40,.88)" : "rgba(214,118,52,.80)"), 0, 0); x.restore();
-    x.save(); x.globalCompositeOperation = "source-atop"; x.globalAlpha = .25; x.drawImage($("#mapimg"), 0, 0, 1000, 1000); x.restore();
+  const A = D.anchors[layout];
+  if (activeMulti()) {
+    const slots = [P.instrument, ...multi.slots.slice(1, multi.count)];
+    slots.forEach((instIdx, sIdx) => {
+      const info = instCountryCity(instIdx);
+      if (!info.c || !A[info.c.id]) return;
+      const m = regionMask(A[info.c.id][2]);
+      if (m) {
+        const col = MULTI_COLS[sIdx % MULTI_COLS.length];
+        x.save(); x.shadowColor = col; x.shadowBlur = 18 + 6 * pulse; x.globalAlpha = .72;
+        x.drawImage(tinted(m, col), 0, 0); x.restore();
+      }
+    });
+  } else {
+    const selReg = mapOpen && sel.c >= 0 && A[CS[sel.c].id] ? A[CS[sel.c].id][2] : 0;
+    if (hover >= 0 && hover !== sel.c) { const hr = A[CS[hover].id][2]; const m = regionMask(hr); if (m) { x.globalAlpha = .35; x.drawImage(tinted(m, layout === "uno" ? "#ffffff" : "#ffd2a0"), 0, 0); x.globalAlpha = 1; } }
+    const m = regionMask(selReg);
+    if (m) {
+      const glowCol = layout === "uno" ? "#ffe14a" : "#ff9c4a";
+      x.save(); x.shadowColor = glowCol; x.shadowBlur = 26 + 8 * pulse; x.globalAlpha = .95; x.drawImage(tinted(m, layout === "uno" ? "rgba(255,214,40,.88)" : "rgba(214,118,52,.80)"), 0, 0); x.restore();
+      x.save(); x.globalCompositeOperation = "source-atop"; x.globalAlpha = .25; x.drawImage($("#mapimg"), 0, 0, 1000, 1000); x.restore();
+    }
   }
   document.querySelectorAll(".isle").forEach(e => e.classList.toggle("on", mapOpen && +e.dataset.i === sel.c));
 }
-// noms sur la carte : rien au repos ; à la sélection, le pays choisi, ses villes (points) et le nom de la ville choisie.
-// Changer de pays ou de ville retire les anciens noms ; un clic hors de la carte ferme la sélection.
 function placeLabels() {
   const box = $("#labels"); const A = D.anchors[layout]; if (!A) return;
   if (!box.querySelector(".isle"))
@@ -369,13 +443,35 @@ function placeLabels() {
   box.querySelectorAll(".lbl,.city").forEach(e => e.remove());
   const s = MP[2] / 1000 * view.z, inv = 1 / s;
   box.querySelectorAll(".isle").forEach(e => { const a = A[CS[+e.dataset.i].id]; e.style.left = a[0] + "px"; e.style.top = a[1] + "px"; e.style.transform = `scale(${(inv).toFixed(3)})`; });
-  $("#hint").style.opacity = mapOpen ? 0 : .85;
+  const percMode = isPerc(P.instrument);
+  const multiMode = activeMulti();
+  $("#hint").style.opacity = (mapOpen || multiMode) ? 0 : .85;
+  const lab = (txt, x, y, cls) => { const e = document.createElement("div"); e.className = "lbl " + cls; e.textContent = txt; e.style.left = x + "px"; e.style.top = y + "px"; e.style.transform = `translate(-50%,-50%) scale(${(inv * .9).toFixed(3)})`; box.appendChild(e); };
+  if (multiMode) {
+    const slots = [P.instrument, ...multi.slots.slice(1, multi.count)];
+    slots.forEach((instIdx, sIdx) => {
+      const info = instCountryCity(instIdx);
+      if (!info.c || !A[info.c.id]) return;
+      const c = info.c, a = A[c.id], pos = D.cityPos[layout][c.id];
+      const pt = info.cityIdx >= 0 ? pos[info.cityIdx] : [a[0], a[1]];
+      const d = document.createElement("div"); d.className = "city multi";
+      d.style.setProperty("--mc", MULTI_COLS[sIdx % MULTI_COLS.length]);
+      d.style.left = pt[0] + "px"; d.style.top = pt[1] + "px"; d.style.transform = `scale(${inv.toFixed(3)})`;
+      d.innerHTML = `<i>${sIdx + 1}</i>`;
+      d.onpointerdown = ev => ev.stopPropagation();
+      d.onclick = ev => { ev.stopPropagation(); openMultiPicker(sIdx); };
+      box.appendChild(d);
+      const cname = info.cityIdx >= 0 ? c.cities[info.cityIdx].name : c.short;
+      lab(`${sIdx + 1}. ${cname}`, pt[0], pt[1] + 28 * inv, "cty");
+    });
+    return;
+  }
   if (!mapOpen || sel.c < 0) return;
   const c = CS[sel.c], a = A[c.id], pos = D.cityPos[layout][c.id];
-  const lab = (txt, x, y, cls) => { const e = document.createElement("div"); e.className = "lbl " + cls; e.textContent = txt; e.style.left = x + "px"; e.style.top = y + "px"; e.style.transform = `translate(-50%,-50%) scale(${(inv * .9).toFixed(3)})`; box.appendChild(e); };
-  // nom du pays au-dessus de ses villes
-  const top = Math.min(a[1], ...pos.map(p => p[1]));
+  const top = percMode ? Math.min(a[1], ...pos.map(p => p[1])) : a[1];
   lab(c.name.length > 22 ? c.short : c.name, a[0], top - 34 * inv, "sel");
+  // Le choix des villes n'apparaît que si l'instrument choisi est une percussion.
+  if (!percMode) return;
   c.cities.forEach((ct, k) => {
     const d = document.createElement("div"); d.className = "city" + (k === sel.city ? " on" : ""); d.title = ct.name;
     d.style.left = pos[k][0] + "px"; d.style.top = pos[k][1] + "px"; d.style.transform = `scale(${inv.toFixed(3)})`;
@@ -393,13 +489,87 @@ function tabsDef() {   // onglets : les 3 villes + tout le pays (ou la banque Fu
 }
 function buildTabs() {
   const t = $("#tabs"); t.innerHTML = "";
+  const percMode = isPerc(P.instrument);
+  const multiMode = activeMulti();
+  t.classList.toggle("on", percMode && !multiMode);
+  if (!percMode || multiMode) return;
   tabsDef().forEach((d, j) => { const b = document.createElement("button"); b.className = "tab" + (d.k === sel.city ? " on" : ""); b.textContent = d.name; b.title = d.k >= 0 ? `Instruments de ${d.name}` : "Tous les instruments";
     b.style.setProperty("--spr", `url(${TAB_SPR[j % 4][0]})`); b.style.setProperty("--tg", TAB_SPR[j % 4][1]);
     b.onclick = () => { selectCity(d.k, true); openList(true); }; t.appendChild(b); });
 }
+const NOTE_NAMES = ["Do", "Do#", "Ré", "Ré#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
+function slotRangeLabel(sIdx, count) {
+  const w = 12 / count, a = sIdx * w, b = a + w - 1;
+  return `${NOTE_NAMES[a]}–${NOTE_NAMES[b]}`;
+}
+function renderMultiUi() {
+  const percMode = isPerc(P.instrument), multiMode = activeMulti();
+  $("#panel").classList.toggle("melodic", !percMode);
+  $("#panel").classList.toggle("multi", multiMode);
+  $("#percBar").classList.toggle("on", percMode);
+  if (!percMode) { $("#multiSlots").classList.remove("on"); $("#multiPick").classList.remove("on"); return; }
+  const info = instCountryCity(P.instrument);
+  const cName = sel.c >= 0 && sel.city >= 0 ? CS[sel.c].cities[sel.city].name : (info.cityName || (sel.c === -2 ? "Fusion" : CS[sel.c].short));
+  $("#cityName").textContent = cName;
+  $("#soloMultiBtn").textContent = multi.on ? "MULTIPLE" : "SOLO";
+  $("#soloMultiBtn").classList.toggle("on", multi.on);
+  $("#multiSeg").classList.toggle("on", multi.on);
+  document.querySelectorAll("#multiSeg button").forEach(b => b.classList.toggle("on", +b.dataset.n === multi.count));
+  const ms = $("#multiSlots"); ms.classList.toggle("on", multiMode);
+  if (!multiMode) { $("#multiPick").classList.remove("on"); return; }
+  multi.slots[0] = P.instrument;
+  ms.innerHTML = "";
+  for (let k = 0; k < multi.count; k++) {
+    const instIdx = multi.slots[k], it = IN[instIdx], inf = instCountryCity(instIdx);
+    const cityTxt = inf.c ? `${inf.cityName} (${inf.c.short})` : it.origin;
+    const row = document.createElement("div"); row.className = "mslot";
+    row.innerHTML = `<i class="num" style="background:${MULTI_COLS[k]}">${k + 1}</i><div class="inf"><b>${it.name}</b><small>${cityTxt}</small></div><span class="rng">${slotRangeLabel(k, multi.count)}</span>`;
+    row.onclick = e => { e.stopPropagation(); openMultiPicker(k); };
+    ms.appendChild(row);
+  }
+}
+function openMultiPicker(slotIdx) {
+  multi.pickSlot = slotIdx;
+  const pk = $("#multiPick");
+  pk.innerHTML = `<div class="mph"><span>Percussion ${slotIdx + 1} (${slotRangeLabel(slotIdx, multi.count)})</span><button id="mpClose">×</button></div>`;
+  $("#mpClose").onclick = () => pk.classList.remove("on");
+  const percInsts = IN.filter(it => it.cat === "Percussions" && !missing.has(it.i));
+  percInsts.forEach(it => {
+    const inf = instCountryCity(it.i);
+    const loc = inf.c ? `${inf.cityName} · ${inf.c.short}` : it.origin;
+    const d = document.createElement("div");
+    d.className = "mpit" + (it.i === multi.slots[slotIdx] ? " cur" : "");
+    d.innerHTML = `<b>${it.name}</b><span>${loc}</span>`;
+    d.onclick = () => {
+      if (slotIdx === 0) setInstrument(it.i);
+      else { multi.slots[slotIdx] = it.i; syncMultiToHost(); showPanel(); }
+      pk.classList.remove("on");
+    };
+    pk.appendChild(d);
+  });
+  pk.classList.add("on");
+}
+$("#soloMultiBtn").onclick = e => {
+  e.stopPropagation();
+  multi.on = !multi.on;
+  if (multi.on) {
+    // Préremplir avec d'autres percussions/villes disponibles si nécessaire
+    const availPerc = IN.filter(x => x.cat === "Percussions" && !missing.has(x.i) && x.i !== P.instrument).map(x => x.i);
+    for (let k = 1; k < 4; k++) if (!isPerc(multi.slots[k]) || missing.has(multi.slots[k]) || multi.slots[k] === P.instrument)
+      multi.slots[k] = availPerc[(k * 5) % availPerc.length] ?? P.instrument;
+  }
+  syncMultiToHost(); showPanel();
+};
+document.querySelectorAll("#multiSeg button").forEach(b => b.onclick = e => {
+  e.stopPropagation();
+  multi.count = +b.dataset.n;
+  syncMultiToHost(); showPanel();
+});
 function currentList() {
   if (sel.c === -2) return D.fusion;
-  const c = CS[sel.c]; return sel.city >= 0 ? c.cities[sel.city].inst : c.bank;
+  const c = CS[sel.c];
+  if (!isPerc(P.instrument)) return c.bank;
+  return sel.city >= 0 ? c.cities[sel.city].inst : c.bank;
 }
 const instLabel = i => IN[i].name;
 function openList(on) {
@@ -415,7 +585,7 @@ function openList(on) {
   L.classList.add("on"); const cur = L.querySelector(".cur"); if (cur) cur.scrollIntoView({block: "nearest"});
 }
 $("#drop").onclick = e => { e.stopPropagation(); openList(!$("#list").classList.contains("on")); };
-document.addEventListener("pointerdown", e => { if (!e.target.closest("#list,#drop")) openList(false); if (!e.target.closest("#prefs,#gear")) $("#prefs").classList.remove("on"); if (!e.target.closest("#search,#searchBtn")) $("#search").classList.remove("on");
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#list,#drop")) openList(false); if (!e.target.closest("#multiPick,#multiSlots")) $("#multiPick").classList.remove("on"); if (!e.target.closest("#prefs,#gear")) $("#prefs").classList.remove("on"); if (!e.target.closest("#search,#searchBtn")) $("#search").classList.remove("on");
   if (!e.target.closest("#mapvp,#panel,#prefs,#gear,#search,#searchBtn,#fusionBtn,#zoomCtl")) closeMap(); });
 
 const ICO = { Cordes: '<path d="M14 50c8-2 14-8 18-18M20 54c8-2 14-8 18-18M44 12l8 8-22 22-8-8z"/><circle cx="18" cy="48" r="8"/>', Percussions: '<ellipse cx="32" cy="18" rx="18" ry="7"/><path d="M14 18v26c0 4 8 8 18 8s18-4 18-8V18"/><path d="M18 28l28 14M46 28L18 42"/>',
@@ -424,17 +594,17 @@ function showPanel() {
   const i = P.instrument, it = IN[i];
   const n = $("#cname"); const nm = sel.c === -2 ? "Fusion" : (CS[sel.c].name.length > 22 ? CS[sel.c].short : CS[sel.c].name); n.textContent = nm; n.title = sel.c === -2 ? "Banque Fusion" : CS[sel.c].name; n.classList.toggle("small", nm.length > 16);
   $("#dropT").textContent = it.name;
-  const where = sel.c === -2 ? "Fusion" : (sel.city >= 0 ? CS[sel.c].cities[sel.city].name + ", " : "") + CS[sel.c].name;
-  $("#cap").textContent = `${it.name} · ${where} — ${it.smp === "cc0" ? "échantillons CC0 (VCSL)" : it.smp === "test" ? "échantillons de la banque de test" : "une interprétation, l'instrument se joue aussi ailleurs"}`;
+  const where = sel.c === -2 ? "Fusion" : (isPerc(i) && sel.city >= 0 ? CS[sel.c].cities[sel.city].name + ", " : "") + CS[sel.c].name;
+  $("#cap").textContent = `${it.name} · ${where} — ${it.smp === "cc0" ? "échantillons CC0 (VCSL / VSCO-2-CE)" : it.smp === "test" ? "échantillons de la banque de test" : "une interprétation, l'instrument se joue aussi ailleurs"}`;
   const img = $("#artImg"), card = $("#artCard");
   if (it.img >= 0) { card.classList.remove("on"); img.style.display = ""; img.classList.add("fade");
     setTimeout(() => { img.src = `inst_${String(it.img).padStart(2, "0")}.webp`; img.alt = it.name; img.onload = () => img.classList.remove("fade"); }, 140); }
   else { img.style.display = "none"; card.classList.add("on"); $("#artIco").innerHTML = ICO[it.cat] || ICO.Cordes; $("#artName").textContent = it.name; $("#artSub").textContent = it.origin; }
   const bn = $("#bankNote"); bn.classList.toggle("on", missing.has(i)); bn.textContent = missing.has(i) ? "Banque de test non installée : réinstalle African Riddim en gardant le composant « Banque de test »." : "";
   $("#fusionBtn").classList.toggle("on", sel.c === -2);
-  buildTabs(); placeLabels(); drawFx();
+  buildTabs(); renderMultiUi(); refreshKbdZones(); placeLabels(); drawFx();
 }
-function setInstrument(i) { setParam("instrument", i); showPanel(); }
+function setInstrument(i) { setParam("instrument", i); syncMultiToHost(); showPanel(); }
 function selectCountry(i, user) {
   const changed = i !== sel.c; sel.c = i; if (changed) sel.city = -1; mapOpen = i >= 0;
   if (user) { setPref("country", i); setPref("city", sel.city); }
@@ -512,8 +682,9 @@ const keyEls = {};
 function buildKeys() {
   const box = $("#keys"); const whites = []; for (let n = LOW; n <= HIGH; n++) if (KEYS[n % 12]) whites.push(n);
   const W = 100 / whites.length;
-  whites.forEach((n, k) => { const e = document.createElement("div"); e.className = "wk" + (n % 12 === 0 ? " c" : ""); e.dataset.n = "C" + (Math.floor(n / 12) - 1); e.style.left = (k * W) + "%"; e.style.width = W + "%"; keyEls[n] = e; box.appendChild(e); });
-  for (let n = LOW; n <= HIGH; n++) if (!KEYS[n % 12]) { const k = whites.indexOf(n - 1); const e = document.createElement("div"); e.className = "bk"; e.style.left = ((k + 1) * W - W * .32) + "%"; e.style.width = (W * .64) + "%"; keyEls[n] = e; box.appendChild(e); }
+  whites.forEach((n, k) => { const e = document.createElement("div"); e.className = "wk" + (n % 12 === 0 ? " c" : ""); e.dataset.n = "C" + (Math.floor(n / 12) - 1); e.dataset.midi = n; e.style.left = (k * W) + "%"; e.style.width = W + "%"; e.innerHTML = '<span class="mz"></span>'; keyEls[n] = e; box.appendChild(e); });
+  for (let n = LOW; n <= HIGH; n++) if (!KEYS[n % 12]) { const k = whites.indexOf(n - 1); const e = document.createElement("div"); e.className = "bk"; e.dataset.midi = n; e.style.left = ((k + 1) * W - W * .32) + "%"; e.style.width = (W * .64) + "%"; e.innerHTML = '<span class="mz"></span>'; keyEls[n] = e; box.appendChild(e); }
+  refreshKbdZones();
   const playing = new Map();
   const noteAt = ev => { const el = document.elementFromPoint(ev.clientX, ev.clientY); if (!el) return null; for (const n in keyEls) if (keyEls[n] === el) return +n; return null; };
   const kb = $("#kbd");
@@ -521,6 +692,18 @@ function buildKeys() {
   kb.addEventListener("pointermove", ev => { if (!playing.has(ev.pointerId)) return; const n = noteAt(ev); const o = playing.get(ev.pointerId); if (n != null && n !== o) { noteOff(o); noteOn(n, .75); playing.set(ev.pointerId, n); } });
   const end = ev => { if (!playing.has(ev.pointerId)) return; noteOff(playing.get(ev.pointerId)); playing.delete(ev.pointerId); };
   kb.addEventListener("pointerup", end); kb.addEventListener("pointercancel", end);
+}
+function refreshKbdZones() {
+  const kbd = $("#kbd"), on = activeMulti();
+  kbd.classList.toggle("multi", on);
+  if (!on) return;
+  const w = 12 / multi.count;
+  for (let n = LOW; n <= HIGH; n++) {
+    const el = keyEls[n]; if (!el) continue;
+    const mz = el.querySelector(".mz"); if (!mz) continue;
+    const s = Math.min(multi.count - 1, Math.floor((n % 12) / w));
+    mz.style.background = MULTI_COLS[s % MULTI_COLS.length];
+  }
 }
 function noteOn(n, v) { keyEls[n] && keyEls[n].classList.add("on"); if (NATIVE) call("noteOn", n, v); else { preview.noteOn(n, v); onHit(v); } }
 function noteOff(n) { keyEls[n] && keyEls[n].classList.remove("on"); if (NATIVE) call("noteOff", n); else preview.noteOff(n); }
@@ -553,7 +736,7 @@ const preview = (() => {
   let ac = null, out = null; const voices = new Map();
   const ensure = () => { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination); } if (ac.state === "suspended") ac.resume(); };
   function noteOn(n, v) {
-    ensure(); const c = IN[P.instrument]; const f = 440 * Math.pow(2, (n + 12 * P.octave + P.tune - 69) / 12) * (c.cat === "Percussions" ? .5 : 1);
+    ensure(); const w = 12 / multi.count; const slot = activeMulti() ? Math.min(multi.count - 1, Math.floor(((n % 12) + 12) % 12 / w)) : 0; const c = IN[activeMulti() ? multi.slots[slot] : P.instrument]; const f = 440 * Math.pow(2, (n + 12 * P.octave + P.tune - 69) / 12) * (c.cat === "Percussions" ? .5 : 1);
     const t = ac.currentTime, g = ac.createGain(), o = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter();
     o.type = c.cat === "Vents" || c.cat === "Claviers" ? "sawtooth" : c.cat === "Percussions" ? "sine" : "triangle"; o2.type = "sine"; o.frequency.value = f; o2.frequency.value = f * (c.cat === "Lamellophones" ? 5.4 : 2.01);
     if (c.cat === "Percussions") { o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .06); }
@@ -577,6 +760,7 @@ mapTransform(false);
 (async () => {
   if (NATIVE) {
     const st = await call("getState"); if (st && st.params) for (const k in st.params) setParam(k, st.params[k], true);
+    if (st && st.multi) { multi.on = !!st.multi.on; multi.count = st.multi.count || 3; if (Array.isArray(st.multi.slots)) multi.slots = st.multi.slots.slice(0, 4); }
     window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) setParam(k, o[k], true); });
     window.__JUCE__.backend.addEventListener("fb", onFb);
     const bi = await call("bankInfo"); if (bi && bi.missing) missing = new Set(bi.missing);

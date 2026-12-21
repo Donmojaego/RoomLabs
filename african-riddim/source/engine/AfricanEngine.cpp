@@ -110,20 +110,33 @@ void Engine::noteOff (int note)
 void Engine::noteOn (int note, float vel)
 {
     if (vel <= 0) { noteOff (note); return; }
-    if (! instrumentAvailable (prm.instrument)) return;      // instrument échantillonné sans sa banque : silence
+    int instIdx = prm.instrument;
+    if (prm.multi && kInst[prm.instrument].cat == Cat::Percussions)
+    {
+        const int slots = std::clamp (prm.multiCount, 3, 4);
+        const int pc = ((note % 12) + 12) % 12;
+        const int width = 12 / slots;
+        const int slot = std::clamp (pc / width, 0, slots - 1);
+        if (slot > 0)
+        {
+            const int candidate = std::clamp (prm.multiInst[(size_t) slot], 0, kNumInst - 1);
+            if (instrumentAvailable (candidate)) instIdx = candidate;
+        }
+    }
+    if (! instrumentAvailable (instIdx)) return;      // instrument échantillonné sans sa banque : silence
     Voice* best = nullptr;
     // même note encore tenue sur un instrument à son continu : on la réutilise
     for (auto& v : voices) if (! v.active) { best = &v; break; }
     if (! best) { float oldest = -1; for (auto& v : voices) { const float sc = v.age + (v.held ? 0 : 100.f); if (sc > oldest) { oldest = sc; best = &v; } } }
-    startVoice (*best, note, vel);
+    startVoice (*best, note, vel, instIdx);
     fb.held[(size_t) (note & 127)].store (1);
     fb.hits.fetch_add (1); fb.lastVel.store (vel);
 }
 
-void Engine::startVoice (Voice& v, int note, float vel)
+void Engine::startVoice (Voice& v, int note, float vel, int instIdx)
 {
-    const Inst& I = kInst[prm.instrument];
-    v.active = true; v.held = true; v.releasing = false; v.note = note; v.inst = prm.instrument; v.vel = vel; v.age = 0;
+    const Inst& I = kInst[instIdx];
+    v.active = true; v.held = true; v.releasing = false; v.note = note; v.inst = instIdx; v.vel = vel; v.age = 0;
     v.rng = 0x9E3779B9u ^ (uint32_t) (note * 7919 + ++stamp * 104729);
     const float n = (float) note + 12.f * (float) (I.octave + prm.octave) + prm.tune;
     v.freq = (float) std::clamp (440.0 * std::pow (2.0, (n - 69.0) / 12.0), 16.0, sr * 0.2);   // registre jouable (pas d'aliasing aux extrêmes)
@@ -140,6 +153,9 @@ void Engine::startVoice (Voice& v, int note, float vel)
     if (I.body > 0) v.body.bandpass (sr, I.body, I.bodyQ);
     v.buzzBp.bandpass (sr, std::min (5000.0, std::max (1800.0, v.freq * 6.0)), 1.2);
     v.nModes = 0; v.zone = nullptr; v.kit = false; v.fm = 0; v.fmDec = 0; v.filt = 0; v.filtEnv = 0; v.sus = 1;
+    v.hp200 = (std::strstr (I.id, "shaker") != nullptr || std::strstr (I.name, "Shaker") != nullptr
+            || std::strstr (I.name, "shaker") != nullptr || std::strstr (I.name, "maraca") != nullptr
+            || std::strstr (I.name, "Maraca") != nullptr);
 
     auto setModes = [&] (const float* ratios, const float* amps, const float* decs, int count, float baseF, float decay)
     {
@@ -279,6 +295,7 @@ void Engine::startVoice (Voice& v, int note, float vel)
             v.sinc = lib->rate / sr * std::pow (2.0, semis / 12.0);
             v.spos = 0;
             v.gain *= kit ? (0.55f + 0.45f * vel) : 1.f;     // les kits ont des couches de vélocité : on garde un peu de toucher
+            if (v.hp200) { v.body.highpass (sr, 200.0, 0.707); v.res.highpass (sr, 200.0, 0.707); }
             break;
         }
         case Model::Keys:
@@ -458,6 +475,7 @@ float Engine::renderVoice (Voice& v, float vibLfo)
         out = ((c3 * t + c2) * t + c1) * t + y1;
         v.spos += v.sinc * (v.kit ? 1.0 : (double) bendMul);
         out *= 0.5f;
+        if (v.hp200) out = v.res.run (v.body.run (out));
     }
     else if (I.model == Model::Keys)
     {

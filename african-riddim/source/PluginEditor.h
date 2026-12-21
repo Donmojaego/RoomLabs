@@ -25,10 +25,12 @@ public:
     void resized() override;
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff121826)); }
     void visibilityChanged() override;
+    void parentHierarchyChanged() override;
 
     static constexpr int baseW = 1536, baseH = 1024;
 
 private:
+    void updateTimer();
     void timerCallback() override;
     juce::var stateForUi (bool full) const;
     juce::var mergedPrefs() const;

@@ -40,6 +40,8 @@ public:
     rl::License license;                        // Moonbase (réglages : licensing.json)
     juce::var getProjectUi() const;
     void setProjectUi (const juce::String& key, const juce::var& value);
+    void setMultiPerc (bool on, int count, const std::array<int, 4>& slots);
+    juce::var getMultiPerc() const;
     // banques de samples : CC0 intégrée + banque de test installée à part
     juce::var bankInfo() const;
     bool instrumentAvailable (int i) const { return engine.instrumentAvailable (i); }
@@ -53,6 +55,9 @@ private:
     int lastInstrument = -1;
     NoteGuard guard;
     bool wasLicensed = true;
+    std::atomic<bool> multiMode { false };
+    std::atomic<int> multiCount { 3 };
+    std::array<std::atomic<int>, 4> multiInst { 8, 10, 20, 24 };
     juce::CriticalSection uiLock;
     juce::NamedValueSet projectUi;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AfricanProcessor)
