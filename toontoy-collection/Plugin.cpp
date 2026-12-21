@@ -16,6 +16,7 @@ constexpr bool multi=product==Type::spectrum||product==Type::mastering;
 constexpr bool analog=product==Type::bus||product==Type::tube||product==Type::optical;
 constexpr bool heads=product==Type::headshot;
 constexpr bool panelSwitch=product==Type::optical||product==Type::preamp||product==Type::tube;
+constexpr bool srl=product==Type::strip||product==Type::console||product==Type::bus;
 constexpr bool paged=product==Type::parametric||product==Type::mastering;
 constexpr std::array modeNames{"Tube","British","Tape","Extreme"};
 constexpr std::array multiModes{"Comp","Exp","EQ","Sat"};
@@ -36,19 +37,17 @@ constexpr auto positions(){
         {"band_gain_1",488.f/817,365.f/833,43.f/817},{"f1",672.f/817,365.f/833,43.f/817},
         {"band_gain_0",584.f/817,531.f/833,43.f/817},{"highpass",584.f/817,697.f/833,43.f/817},
         {"drive",207.f/817,568.f/833,35.f/817},{"output",207.f/817,701.f/833,35.f/817}};
-    else if constexpr(product==Type::strip)return std::array<Position,10>{
-        Position{"highpass",.13f,.285f,.044f},{"lowpass",.13f,.474f,.044f},
-        {"threshold",.126f,.722f,.043f},{"ratio",.259f,.743f,.04f},{"attack",.125f,.891f,.045f},
-        {"release",.256f,.889f,.045f},{"band_gain_3",.582f,.259f,.051f},{"band_gain_2",.582f,.45f,.051f},
-        {"band_gain_1",.582f,.649f,.051f},{"band_gain_0",.582f,.839f,.051f}};
-    else if constexpr(product==Type::console)return std::array<Position,10>{
-        Position{"highpass",.119f,.389f,.046f},{"lowpass",.119f,.785f,.046f},
-        {"f0",.299f,.52f,.039f},{"f1",.465f,.52f,.039f},{"f2",.623f,.52f,.039f},{"f3",.785f,.52f,.039f},
-        {"band_gain_0",.299f,.795f,.039f},{"band_gain_1",.465f,.795f,.039f},{"band_gain_2",.623f,.795f,.039f},{"band_gain_3",.785f,.795f,.039f}};
-    else if constexpr(product==Type::bus)return std::array<Position,7>{
-        Position{"threshold",.185f,.478f,.055f},{"output",.816f,.478f,.055f},
-        {"attack",.185f,.683f,.055f},{"release",.816f,.683f,.055f},
-        {"ratio",.185f,.885f,.051f},{"mix",.566f,.885f,.051f},{"sidechain",.816f,.885f,.051f}};
+    else if constexpr(product==Type::strip)return std::array<Position,10>{Position{"highpass",.137f,.272f,.048f},{"lowpass",.137f,.461f,.048f},
+        {"ratio",.127f,.699f,.044f},{"threshold",.258f,.721f,.044f},{"attack",.127f,.869f,.045f},
+        {"release",.257f,.869f,.045f},{"band_gain_3",.580f,.250f,.054f},{"band_gain_2",.580f,.448f,.054f},
+        {"band_gain_1",.580f,.641f,.054f},{"band_gain_0",.580f,.836f,.054f}};
+    else if constexpr(product==Type::console)return std::array<Position,10>{Position{"highpass",.133f,.397f,.048f},{"lowpass",.133f,.786f,.048f},
+        {"f0",.317f,.506f,.043f},{"f1",.479f,.506f,.043f},{"f2",.639f,.506f,.043f},{"f3",.799f,.506f,.043f},
+        {"band_gain_0",.317f,.784f,.043f},{"band_gain_1",.479f,.784f,.043f},
+        {"band_gain_2",.639f,.784f,.043f},{"band_gain_3",.799f,.784f,.043f}};
+    else if constexpr(product==Type::bus)return std::array<Position,7>{Position{"threshold",.210f,.477f,.056f},{"output",.811f,.477f,.056f},
+        {"attack",.210f,.683f,.056f},{"release",.811f,.683f,.056f},
+        {"ratio",.210f,.888f,.056f},{"mix",.577f,.888f,.056f},{"sidechain",.811f,.888f,.056f}};
     else if constexpr(product==Type::optical)return std::array<Position,2>{
         Position{"threshold",.20f,.704f,.108f},{"output",.804f,.704f,.108f}};
     else if constexpr(product==Type::tube)return std::array<Position,5>{
@@ -214,6 +213,32 @@ public:
         const float radius=box.getWidth()*.48f;
         const auto cap=box.reduced(radius*.22f);
         const float angle=juce::jmap(pos,lo,hi);
+        if constexpr(srl){
+            const auto size=static_cast<size_t>(slider.getComponentID().getIntValue());
+            const auto id=std::string_view(parameters[size].id);
+            Colour finish(0xff9d9485);
+            const char band=id.starts_with("band_gain_")||id.starts_with("f")?id.back():' ';
+            if constexpr(product==Type::console){
+                if(band=='0')finish=Colour(0xff1477ac);
+                if(band=='1'||band=='2')finish=Colour(0xff198456);
+                if(band=='3')finish=Colour(0xffa11d62);
+            }
+            if constexpr(product==Type::strip){
+                if(band=='0'||band=='1')finish=Colour(0xff1279ad);
+                if(band=='2')finish=Colour(0xff198456);
+                if(band=='3')finish=Colour(0xffb8271d);
+            }
+            // Cover the baked cap while keeping the original chassis engravings.
+            const auto disk=box.reduced(box.getWidth()*.045f);
+            g.setColour(Colour(0xff171413));g.fillEllipse(box.expanded(1.0f));
+            g.setGradientFill(juce::ColourGradient(finish.brighter(.52f),disk.getTopLeft(),
+                                                   finish.darker(.70f),disk.getBottomRight(),false));
+            g.fillEllipse(disk);
+            g.setColour(finish.brighter(.8f));g.drawEllipse(disk,1.1f);
+            const juce::Point<float> axis(std::sin(angle),-std::cos(angle));
+            g.setColour(Colour(0xfff9eee1));g.drawLine({center+axis*radius*.39f,center+axis*radius*.82f},1.6f);
+            return;
+        }
         if constexpr(product==Type::preamp){
             const auto id=static_cast<size_t>(slider.getComponentID().getIntValue());
             const auto& image=preampCaps[id];
@@ -382,6 +407,11 @@ public:
         auto& bypassControl=product==Type::preamp?static_cast<juce::Button&>(faceBypass):static_cast<juce::Button&>(bypass);
         addAndMakeVisible(bypassControl);
         bypassLink=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypassControl);
+        if constexpr(product==Type::strip||product==Type::console){
+            mountSrlSwitch(srlEq,"EQ IN","eq",srlEqLink);
+            if constexpr(product==Type::strip)
+                mountSrlSwitch(srlDynamics,"COMP","dynamics",srlDynamicsLink);
+        }
         addAndMakeVisible(reset);
         reset.onClick=[this]{p.setDefault();};
         addChildComponent(license);
@@ -490,6 +520,8 @@ public:
                 const bool perBand=num>='0'&&num<='5'&&id.front()!='x';
                 visible=selected==6?!perBand:perBand&&num==static_cast<char>('0'+selected);
             }
+            if constexpr(product==Type::strip)if(id=="eq"||id=="dynamics")visible=false;
+            if constexpr(product==Type::console)if(id=="eq")visible=false;
             controls[i].setVisible(visible);
             const bool inside=std::any_of(mounted.begin(),mounted.end(),[&](const Position& pos){return id==pos.id;});
             if(visible&&!inside)activeControls.push_back(static_cast<int>(i));
@@ -499,6 +531,15 @@ public:
         const int rowHeight=76,rack=rows*rowHeight;
         art=Rectangle<float>(15,82,float(width-30),float(getHeight()-114-rack-(paged?26:0)));
         placeMounted();
+        if constexpr(product==Type::strip||product==Type::console){
+            const auto face=physicalPanel();
+            if constexpr(product==Type::strip){
+                srlEq.setBounds(relative(face,.429f,.109f,.055f,.065f).toNearestInt());
+                srlDynamics.setBounds(relative(face,.209f,.590f,.087f,.067f).toNearestInt());
+            }else{
+                srlEq.setBounds(relative(face,.897f,.177f,.082f,.139f).toNearestInt());
+            }
+        }
         if constexpr(paged)for(auto& tab:tabs)tab.setTopLeftPosition(tab.getX(),static_cast<int>(art.getBottom()+3));
         if(n==0)return;
         for(int i=0;i<n;++i){
@@ -541,6 +582,20 @@ public:
         label(g,JucePlugin_Name,header,27,Colour(0xfff5e5d4),juce::Justification::centredLeft);
         rl::paintBadge(g,header.withSizeKeepingCentre(header.getWidth(),29),accent,
                        BinaryData::prestige_eprouvette_png,BinaryData::prestige_eprouvette_pngSize);
+        if constexpr(srl){
+            const auto brand=relative(display,.142f,.018f,.366f,.102f);
+            g.setGradientFill(juce::ColourGradient(Colour(0xff363532),brand.getTopLeft(),
+                                                   Colour(0xff222321),brand.getBottomRight(),false));
+            g.fillRoundedRectangle(brand,3.f);
+            rl::paintBadge(g,brand.reduced(5.f,1.f),Colour(0xffeee0c8),
+                           BinaryData::prestige_eprouvette_png,BinaryData::prestige_eprouvette_pngSize);
+            if constexpr(product==Type::strip){
+                const auto title=relative(display,.623f,.003f,.295f,.085f);
+                g.setColour(Colour(0xff292a27));g.fillRoundedRectangle(title,3.f);
+                label(g,"SRL 7000",title.withHeight(title.getHeight()*.56f),title.getHeight()*.43f,Colour(0xffeee0c8));
+                label(g,"CHANNEL STRIP",title.withTrimmedTop(title.getHeight()*.57f),title.getHeight()*.27f,Colour(0xffeee0c8));
+            }
+        }
         if constexpr(spectral)paintGraph(g,screen(),accent);
         if constexpr(analog||heads)paintNeedle(g,meterArea(),accent);
         if constexpr(heads)paintHeadshot(g,display,accent);
@@ -552,8 +607,8 @@ public:
             g.fillEllipse(glow);
         }
         if constexpr(product==Type::strip||product==Type::console){
-            const auto bar=product==Type::strip?relative(display,.794f,.196f,.034f,.481f):
-                                                relative(display,.926f,.339f,.048f,.527f);
+            const auto bar=product==Type::strip?relative(display,.772f,.176f,.037f,.500f):
+                                                relative(display,.905f,.344f,.066f,.531f);
             paintOutput(g,bar);
         }
         if constexpr(!analog&&!heads&&product!=Type::strip&&product!=Type::console){
@@ -630,6 +685,15 @@ private:
         const float ratio=float(selectedPlate.getWidth())/selectedPlate.getHeight();
         const float w=std::min(art.getWidth(),art.getHeight()*ratio);
         return Rectangle<float>(w,w/ratio).withCentre(art.getCentre());
+    }
+    void mountSrlSwitch(FaceKey& key,const char* text,const char* parameter,
+                        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>& attachment){
+        key.setButtonText(text);
+        key.setClickingTogglesState(true);
+        key.setColour(juce::TextButton::buttonColourId,Colour(0xff41372a));
+        key.setColour(juce::TextButton::buttonOnColourId,Colour(0xffbb7c34));
+        addAndMakeVisible(key);
+        attachment=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,parameter,key);
     }
     void placeMounted(){
         const auto panel=physicalPanel();
@@ -946,10 +1010,12 @@ private:
     std::array<juce::TextButton,4> headModes;
     std::array<FaceKey,2> switches;
     FaceKey reset{juce::String::fromUTF8("Défaut")},faceBypass;
+    FaceKey srlEq,srlDynamics;
     juce::TextButton license{"Licence"},compare{"A/B"},copy{"Copier"};
     juce::ToggleButton bypass{"Bypass"},analyzer{"FFT"};
     juce::ComboBox bank;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassLink;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> srlEqLink,srlDynamicsLink;
     std::optional<Values> alt;
     juce::dsp::FFT fft{fftOrder};
     juce::dsp::WindowingFunction<float> window{fftSize,juce::dsp::WindowingFunction<float>::hann};
