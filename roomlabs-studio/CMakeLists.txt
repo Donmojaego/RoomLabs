@@ -45,7 +45,7 @@ juce_add_plugin(StudioPlugin COMPANY_NAME "Room Labs Audio" COMPANY_WEBSITE "htt
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE ${code} BUNDLE_ID com.roomlabsaudio.${STUDIO_PLUGIN}
   PRODUCT_NAME "${binary}" PLUGIN_NAME "${label}" ${configuration} FORMATS ${formats})
 file(GLOB art CONFIGURE_DEPENDS "art/${STUDIO_PLUGIN}/*.png")
-juce_add_binary_data(StudioArt SOURCES art/RL_Prestige.png art/rl_eprouvette_mask.png ${art})
+juce_add_binary_data(StudioArt SOURCES art/RL_Prestige.png ../common/brand/rl_eprouvette_mask.png ${art})
 include(../common/licensing/RoomLabsLicensing.cmake)
 rl_add_licensing(StudioPlugin "${CMAKE_CURRENT_SOURCE_DIR}/licensing.json")
 if(id LESS 2)
