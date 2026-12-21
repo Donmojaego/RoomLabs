@@ -65,9 +65,9 @@ private:
     std::vector<FactoryPreset> presets;
     juce::var info;
     wd::WindupEngine engine;
-    static constexpr std::array<const char*, 20> kIds { "inst", "tone", "meca", "wobble", "echo", "space", "level", "attack", "decay",
-        "sustain", "release", "bright", "tune", "tickOn", "tickDiv", "tickLevel", "swing", "springOn", "springTime", "mecaSync" };
-    std::array<std::atomic<float>*, 20> rp {};
+    static constexpr std::array<const char*, 21> kIds { "inst", "tone", "meca", "wobble", "echo", "space", "level", "attack", "decay",
+        "sustain", "release", "bright", "tune", "tickOn", "tickDiv", "tickLevel", "swing", "springOn", "springTime", "mecaSync", "detune" };
+    std::array<std::atomic<float>*, 21> rp {};
 
     std::atomic<int> windRequests { 0 }; int windsDone = 0;
     std::atomic<int> pokeMask { 0 };

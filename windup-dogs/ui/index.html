@@ -161,7 +161,7 @@ const img = n => { const i = new Image(); i.src = ASSET(n); i.onload = () => ani
 // ---- paramètres (mêmes identifiants et plages que source/Params.h)
 const pct = v => Math.round(v * 100) + " %", ms = v => v < 1000 ? Math.round(v) + " ms" : (v / 1000).toFixed(2) + " s";
 const PDEF = {
-  tone:{min:0,max:1,def:.75,skew:1,fmt:pct,label:"Tone"}, meca:{min:0,max:1,def:.35,skew:1,fmt:pct,label:"Méca"}, wobble:{min:0,max:1,def:.15,skew:1,fmt:pct,label:"Wobble"},
+  tone:{min:0,max:1,def:.75,skew:1,fmt:pct,label:"Tone"}, meca:{min:0,max:1,def:.35,skew:1,fmt:pct,label:"Méca"}, wobble:{min:0,max:1,def:.04,skew:1,fmt:pct,label:"Wobble"}, detune:{min:0,max:1,def:0,skew:1,fmt:pct,label:"Désaccord"},
   echo:{min:0,max:1,def:.15,skew:1,fmt:pct,label:"Écho"}, space:{min:0,max:1,def:.3,skew:1,fmt:pct,label:"Espace"},
   level:{min:-30,max:12,def:-6,skew:1,fmt:v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB",label:"Niveau"},
   attack:{min:0,max:5000,def:1,skew:.3,fmt:ms,label:"Attaque"}, decay:{min:5,max:8000,def:2500,skew:.3,fmt:ms,label:"Résonance"},
@@ -284,7 +284,7 @@ function build() {
   buildKeys();
   // panneaux
   const sr = $("#soundRows");
-  ["decay","attack","sustain","release","bright","tune","swing","springTime"].forEach(k => slider(sr, k));
+  ["decay","attack","sustain","release","bright","tune","detune","swing","springTime"].forEach(k => slider(sr, k));
   const updSync = segment(sr, "Bruits méca", ["Libres","Au tempo"], () => Math.round(P.mecaSync || 0), i => { gesture("mecaSync", true); setParam("mecaSync", i); gesture("mecaSync", false); toast(i ? "Bruits mécaniques calés sur le tempo (avec un peu de hasard)" : "Bruits mécaniques libres"); });
   addUi("mecaSync", () => updSync());
   const updVis = segment(sr, "Animation", ["Animé","Réduit","Statique"], () => ["anime","reduit","statique"].indexOf(prefs.visual), i => setPref("visual", ["anime","reduit","statique"][i]));

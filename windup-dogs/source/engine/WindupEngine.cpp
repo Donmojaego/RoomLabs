@@ -173,7 +173,7 @@ void WindupEngine::startVoice (int note, int key, float vel)
     v->hz = 440.0 * std::pow (2.0, (note + prm.tune - 69.0) / 12.0);
     v->pan = std::clamp ((note - 60) / 40.f, -0.6f, 0.6f) + (noise() * 0.12f);
     // jeu mécanique : chaque frappe est un peu différente (hauteur ±2 cents, niveau ±0,7 dB, durée ±5 %)
-    v->hz *= std::pow (2.0, noise() * 2.0 / 1200.0);
+    v->hz *= std::pow (2.0, noise() * 2.0 * prm.detune / 1200.0);
     v->vel = std::clamp (vel * (1.f + 0.08f * noise()), 0.f, 1.f);
     const double br = std::clamp ((double) prm.bright, 0.0, 1.0), vb = 0.4 + 0.6 * vel;
     const double base = std::clamp (prm.decayMs * 0.001 * std::pow (440.0 / v->hz, 0.35) * (1.0 + 0.05 * noise()), 0.05, 14.0);
@@ -190,7 +190,7 @@ void WindupEngine::startVoice (int note, int key, float vel)
             part (8.93, 0.1 * br * vb, 0.05); part (0.5, 0.06, 0.35); break;
         case Inst::Bells:        // clochettes : partiels de cloche, longues queues, battements
             // 0.2.1 : moins agressives — partiels aigus plus doux et plus courts, second partiel allégé
-            part (1.0, 1.0, 1.6); part (1.0035, 0.3, 1.4); part (2.0, 0.34, 0.9); part (2.76, 0.3 * vb, 0.6);
+            part (1.0, 0.8, 1.6); part (1.0 + 0.0035 * prm.detune, 0.24, 1.4); part (2.0, 0.28, 0.9); part (2.76, 0.3 * vb, 0.6);
             part (4.07, 0.18 * (0.4 + 0.6 * br) * vb, 0.32); part (5.4, 0.11 * br * vb, 0.18); break;
         case Inst::Fanfare:
         {
@@ -323,7 +323,8 @@ void WindupEngine::render (float* outL, float* outR, int n)
     }
     else if (prm.springOn && playing) tens = std::max (0.f, tens - (float) (n * invSr / prm.springTime));
     const float slack = prm.springOn ? 1.f - tens : 0.f;
-    const double droopCents = -70.0 * std::pow ((double) slack, 1.5);
+    // 0.2.2 : le jouet reste accordé (sur Do / La 440) ; le « désaccord » du ressort ne vient que si on monte le bouton Désaccord
+    const double droopCents = -70.0 * std::pow ((double) slack, 1.5) * prm.detune;
 
     for (int i = 0; i < n; ++i)
     {
@@ -389,7 +390,7 @@ void WindupEngine::render (float* outL, float* outR, int n)
         {
             wobPh1 = wrap (wobPh1 + 16 * invSr * 0.73); wobPh2 = wrap (wobPh2 + 16 * invSr * 6.1);
         }
-        const double wob = (prm.wobble + slack * 0.35) * (11.0 * fastSin (wobPh1) + 3.5 * fastSin (wobPh2));
+        const double wob = (prm.wobble + slack * 0.35 * prm.detune) * (11.0 * fastSin (wobPh1) + 3.5 * fastSin (wobPh2));
         const double pitchMul = tuneMul * std::pow (2.0, (wob + droopCents) / 1200.0);
         for (auto& v : voices) if (v.active) renderVoice (v, l, r, pitchMul);
         for (int k = 0; k < 4; ++k)

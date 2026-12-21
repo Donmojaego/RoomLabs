@@ -45,7 +45,7 @@ void WindupProcessor::readParams (wd::Params& p) const
     p.inst = (wd::Inst) juce::jlimit (0, (int) wd::Inst::Count - 1, (int) v());
     p.tone = v(); p.meca = v(); p.wobble = v(); p.echo = v(); p.space = v(); p.levelDb = v();
     p.attackMs = v(); p.decayMs = v(); p.sustain = v(); p.releaseMs = v(); p.bright = v(); p.tune = v();
-    p.tickOn = v() > 0.5f; p.tickDiv = (int) v(); p.tickLevel = v(); p.swing = v(); p.springOn = v() > 0.5f; p.springTime = v(); p.mecaSync = v() > 0.5f;
+    p.tickOn = v() > 0.5f; p.tickDiv = (int) v(); p.tickLevel = v(); p.swing = v(); p.springOn = v() > 0.5f; p.springTime = v(); p.mecaSync = v() > 0.5f; p.detune = v();
 }
 
 void WindupProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)

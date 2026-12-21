@@ -117,6 +117,28 @@ int main (int argc, char** argv)
         double d = 0; for (size_t i = 0; i < a.L.size(); ++i) d = std::max ({ d, (double) std::fabs (a.L[i] - b.L[i]), (double) std::fabs (a.L[i] - c.L[i]), (double) std::fabs (a.R[i] - c.R[i]) });
         ok (d < 1e-5, "rendu identique entre blocs de 1, 61 et 4096 échantillons, MIDI à l'échantillon près (écart max " + f1 (db (d)) + " dB)");
     }
+    // 2 bis) justesse : chaque preset joue un Do (note 60) ; la composante la plus forte doit être un Do, à ±10 cents
+    {
+        int bad = 0; std::string list;
+        for (int i = 0; i < kNumPresets; ++i)
+        {
+            Params p = toParams (kPresets[i]); p.reverb = 0; p.tomato = false; p.chorus = 0; p.juice = 0; p.friedOnion = p.rawOnion = false; p.meat = 0;   // sans le hachage rythmique « Chicken » (il crée des bandes latérales)
+            Engine e; e.prepare (SR, 512); e.setParams (p); e.reset(); e.noteOn (60, .8f);
+            std::vector<float> L ((size_t) (1.6 * SR)), R (L.size());   // 1,2 s analysées : résolution ~5 cents
+            for (int pos = 0; pos < (int) L.size(); pos += 512) e.process (L.data() + pos, R.data() + pos, std::min (512, (int) L.size() - pos));
+            const int s0 = (int) (0.3 * SR), n = (int) (1.2 * SR);
+            auto energy = [&] (double f) { const double w = 2 * 3.141592653589793 * f / SR; double re = 0, im = 0;
+                for (int k = 0; k < n; k += 1) { const double h = 0.5 - 0.5 * std::cos (2 * 3.141592653589793 * k / (n - 1)); const double x = L[(size_t) (s0 + k)] * h; re += x * std::cos (w * k); im -= x * std::sin (w * k); }
+                return re * re + im * im; };
+            double best = -1; int bm = 60;
+            for (int m = 33; m <= 96; ++m) { const double f = 440.0 * std::pow (2.0, (m - 69) / 12.0); const double en = std::max ({ energy (f), energy (f * 1.0058), energy (f / 1.0058) }); if (en > best) { best = en; bm = m; } }
+            double bc = 0, be = -1; const double fm = 440.0 * std::pow (2.0, (bm - 69) / 12.0);
+            for (int c = -50; c <= 50; c += 2) { const double en = energy (fm * std::pow (2.0, c / 1200.0)); if (en > be) { be = en; bc = c; } }
+            const bool noise = std::string (kPresets[i].name) == "Shaker Synth";   // bruit percussif, sans hauteur
+            if (! noise && ((bm % 12 != 0 && bm % 12 != 7 && bm % 12 != 4) || std::fabs (bc) > 10)) { ++bad; list += std::string (" ") + kPresets[i].name + " (" + std::to_string (bm) + (bc >= 0 ? " +" : " ") + std::to_string ((int) bc) + " c)"; }
+        }
+        ok (bad == 0, "justesse : les presets jouent un Do juste (composante la plus forte = Do ou une de ses harmoniques Sol/Mi) (±10 cents) sur la note 60" + (bad ? " — hors tolérance :" + list : ""));
+    }
     // 3) fréquences d'échantillonnage
     for (double sr : { 44100.0, 48000.0, 96000.0 })
     {

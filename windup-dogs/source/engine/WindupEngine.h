@@ -21,7 +21,8 @@ struct Params
     Inst inst = Inst::MusicBox;
     float tone = 0.75f;        // ouverture du filtre
     float meca = 0.35f;        // bruits mécaniques (picots, marteaux, cliquetis)
-    float wobble = 0.15f;      // pleurage / scintillement de hauteur
+    float wobble = 0.04f;      // pleurage / scintillement de hauteur
+    float detune = 0.f;        // 0 = parfaitement accordé ; 1 = jouet usé (ressort qui fait baisser la hauteur, battements)
     float echo = 0.15f;        // écho au tempo (croche pointée, ping-pong)
     float space = 0.3f;        // réverbération
     float levelDb = -6.f;

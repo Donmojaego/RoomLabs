@@ -15,7 +15,13 @@ BASE = dict(bun=0, meat=0, stutter=1, sc=.6, ftype=0, tone=0, res=0, env=0, bite
             chorus=0, reverb=.15, rvSize=.5, tomato=0, delay=.25, delayDiv=2, delayFb=.35, salad=0, width=1.4, fried=0, vinyl=.3, raw=0, hiss=.3, glide=0, velo=.7)
 P = []
 def add(cat, name, layers, **kw):
-    d = dict(BASE); d.update(kw); layers = (layers + [OFF] * 4)[:4]; P.append((cat, name, layers, d))
+    d = dict(BASE); d.update(kw); layers = (layers + [OFF] * 4)[:4]
+    # 0.1.2 : accordé sur Do — couches à l'octave seulement (quinte → octave), désaccord des 2 oscillateurs limité à ±10 cents
+    for ly in layers:
+        if ly[4] % 12: ly[4] = 12 * round(ly[4] / 12) or 12
+        ly[5] = max(-10, min(10, ly[5]))
+    if name == 'Log Drum Grillé': layers[0][3] = .4
+    P.append((cat, name, layers, d))
 
 # ---------------- Leads
 add('Leads', 'Beef Lead', [L(VA, SAW, .2, 0, 12, 5200, .25, .005, .3, .8, .25), L(VA, PUL, .3, 0, 6, 4200, .2, .005, .3, .8, .25, .5), L(VA, SIN, 0, -12, 0, 2000, 0, .005, .4, .9, .3, .45)], bite=.25, chorus=.2, tomato=1, delay=.18, juice=.15, lfoDest=0)

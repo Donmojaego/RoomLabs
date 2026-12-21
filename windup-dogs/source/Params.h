@@ -15,7 +15,8 @@ inline const std::vector<FloatDef>& floats()
     static const std::vector<FloatDef> f {
         { "tone",       "Tone",        0.f,     1.f,   0.75f, 1.f,  "" },
         { "meca",       "Meca",        0.f,     1.f,   0.35f, 1.f,  "" },
-        { "wobble",     "Wobble",      0.f,     1.f,   0.15f, 1.f,  "" },
+        { "wobble",     "Wobble",      0.f,     1.f,   0.04f, 1.f,  "" },
+        { "detune",     "Detune",      0.f,     1.f,   0.f,   1.f,  "" },   // 0.2.2 : désaccord réglable (0 = juste)
         { "echo",       "Echo",        0.f,     1.f,   0.15f, 1.f,  "" },
         { "space",      "Space",       0.f,     1.f,   0.3f,  1.f,  "" },
         { "level",      "Level",     -30.f,    12.f,  -6.f,   1.f,  "dB" },

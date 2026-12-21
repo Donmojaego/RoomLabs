@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-struct P { const char* name; int root; float v[20]; };
+struct P { const char* name; int root; float v[21]; };
 static const P presets[] = {
 #include "factory_presets.inc"
 };
@@ -106,13 +106,13 @@ int main (int argc, char** argv)
     rep += "\n## Mécanisme\n\n";
     {
         // ressort : après le temps de détente, la hauteur a baissé (≈ -70 cents), puis la clé remonte
-        auto q = dry (wd::Inst::Fanfare); q.springOn = true; q.springTime = 2;
+        auto q = dry (wd::Inst::Fanfare); q.springOn = true; q.springTime = 2; q.detune = 1;
         wd::WindupEngine e; e.prepare (SR, 512); e.setParams (q); e.setTransport (120, -1);
         std::vector<float> L ((size_t) SR), R (L.size());
         e.noteOn (64, 0.9f);
         for (int k = 0; k < 3; ++k) e.render (L.data(), R.data(), (int) SR);
         const double low = pitchOf (L.data() + 2000, 12000, hzOf (64)), droop = 1200 * std::log2 (low / hzOf (64));
-        std::snprintf (buf, sizeof buf, "ressort détendu : tension %.2f, hauteur %+.0f cents (attendu vers -70)", e.tension(), droop);
+        std::snprintf (buf, sizeof buf, "ressort détendu : tension %.2f, hauteur %+.0f cents (attendu vers -70, Désaccord au maximum)", e.tension(), droop);
         line (e.tension() < 0.01f && droop < -50 && droop > -95, buf);
         const int w0 = e.fb.winds.load(); e.wind();
         e.render (L.data(), R.data(), (int) SR);
@@ -189,6 +189,32 @@ int main (int argc, char** argv)
         dc /= (double) L.size();
         std::snprintf (buf, sizeof buf, "clochettes, 8 notes, espace max : crête %.1f dBFS, continu %.1f dB", 20 * std::log10 (pk + 1e-12), 20 * std::log10 (std::abs (dc) + 1e-12));
         line (pk < 0.99 && std::abs (dc) < 0.001, buf);
+    }
+
+    {
+        // 0.2.2 : justesse — chaque preset mélodique joue un Do (note 60) juste à ±10 cents (fondamentale mesurée par corrélation)
+        int bad = 0; std::string list;
+        for (const auto& pr : presets)
+        {
+            auto q = toParams (pr.v); if (q.inst == wd::Inst::Drum) continue;
+            q.echo = 0; q.space = 0; q.springOn = false;
+            wd::WindupEngine e; e.prepare (SR, 256); e.setParams (q); e.setTransport (120, -1); e.noteOn (60, 0.8f);
+            std::vector<float> L ((size_t) (0.6 * SR)), R (L.size());
+            for (int pos = 0; pos < (int) L.size(); pos += 256) e.render (L.data() + pos, R.data() + pos, std::min (256, (int) L.size() - pos));
+            // fondamentale : balayage fin (pas de 1 cent) de la composante attendue ±50 cents, fenêtre de Hann
+            const int s0 = (int) (0.12 * SR), n = (int) (0.45 * SR);
+            const double f0 = 261.6256 * std::pow (2.0, q.tune / 12.0); double best = -1, bf = f0;
+            for (int c = -50; c <= 50; ++c)
+            {
+                const double f = f0 * std::pow (2.0, c / 1200.0), w = 2 * 3.141592653589793 * f / SR; double re = 0, im = 0;
+                for (int k = 0; k < n; ++k) { const double h = 0.5 - 0.5 * std::cos (2 * 3.141592653589793 * k / (n - 1)); const double x = L[(size_t) (s0 + k)] * h; re += x * std::cos (w * k); im -= x * std::sin (w * k); }
+                const double m = re * re + im * im; if (m > best) { best = m; bf = f; }
+            }
+            const double cents = 1200.0 * std::log2 (bf / f0);
+            if (std::abs (cents) > 10) { ++bad; char t[96]; std::snprintf (t, sizeof t, " %s (%+.0f c)", pr.name, cents); list += t; }
+        }
+        std::snprintf (buf, sizeof buf, "justesse sur Do (±10 cents) : %d preset(s) hors tolérance%s", bad, list.c_str());
+        line (bad == 0, buf);
     }
 
     rep += "\n## CPU (48 kHz, blocs de 512)\n\n";

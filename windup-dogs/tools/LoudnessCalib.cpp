@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
-struct P { const char* name; int root; float v[20]; };
+struct P { const char* name; int root; float v[21]; };
 static const P presets[] = {
 #include "factory_presets.inc"
 };
