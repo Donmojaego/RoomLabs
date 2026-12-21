@@ -31,20 +31,79 @@ inline void logo(Graphics& g,Rectangle<float> r){
     g.setImageResamplingQuality(Graphics::highResamplingQuality);
     g.drawImage(image("RL_Prestige.png"),r,juce::RectanglePlacement::centred);
 }
+inline juce::Image mipLevel(const juce::Image& src,int targetW,int targetH){
+    if(!src.isValid()||targetW<=0||targetH<=0)return src;
+    const int sw=src.getWidth(),sh=src.getHeight();
+    if(sw<=targetW*2&&sh<=targetH*2)return src;
+    // Build successive 2x mip-map steps on CPU using JUCE highResamplingQuality
+    juce::Image cur=src;
+    while(cur.getWidth()>targetW*2&&cur.getHeight()>targetH*2&&cur.getWidth()>32&&cur.getHeight()>32){
+        const int nw=std::max(16,cur.getWidth()/2),nh=std::max(16,cur.getHeight()/2);
+        juce::Image next(juce::Image::ARGB,nw,nh,true);
+        juce::Graphics mg(next);
+        mg.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        mg.drawImage(cur,0,0,nw,nh,0,0,cur.getWidth(),cur.getHeight());
+        cur=next;
+    }
+    return cur;
+}
+inline void drawMip(Graphics& g,const juce::Image& src,Rectangle<float> r,
+                    juce::RectanglePlacement place=juce::RectanglePlacement::stretchToFit,float opacity=1.0f){
+    if(!src.isValid()||r.isEmpty())return;
+    g.setColour(juce::Colours::white.withAlpha(opacity));
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    const auto m=mipLevel(src,std::max(8,static_cast<int>(std::ceil(r.getWidth()*1.5f))),
+                               std::max(8,static_cast<int>(std::ceil(r.getHeight()*1.5f))));
+    g.drawImage(m,r,place);
+}
+inline void brandBadge(Graphics& g,Rectangle<float> area,Colour ink){
+    const auto mask=image("rl_eprouvette_mask.png");
+    const float fontSize=std::max(9.f,area.getHeight()*.60f);
+    const juce::Font fnt(juce::FontOptions(fontSize,juce::Font::bold));
+    juce::GlyphArrangement ga;
+    ga.addLineOfText(fnt,"ROOM LABS AUDIO",0.f,0.f);
+    const float textW=std::min(area.getWidth()*0.82f,ga.getBoundingBox(0,-1,true).getWidth()+6.f);
+    const auto label=Rectangle<float>(area.getRight()-textW,area.getY(),textW,area.getHeight());
+    const float iconSz=area.getHeight()*.86f;
+    const auto icon=Rectangle<float>(label.getX()-iconSz-fontSize*.28f,area.getCentreY()-iconSz*.5f,iconSz,iconSz);
+    g.setColour(ink);
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    if(mask.isValid()){
+        const auto m=mipLevel(mask,std::max(16,static_cast<int>(std::ceil(iconSz*2.f))),
+                                   std::max(16,static_cast<int>(std::ceil(iconSz*2.f))));
+        g.drawImage(m,icon,juce::RectanglePlacement::centred,true);
+    }
+    g.setFont(fnt);
+    g.drawFittedText("ROOM LABS AUDIO",label.toNearestInt(),juce::Justification::centredRight,1);
+}
 inline void aboutWindow(const juce::String& name) {
     class About final : public juce::Component {
     public:
-        explicit About(juce::String product):title(std::move(product)){setSize(360,220);}
+        explicit About(juce::String product):title(std::move(product)){
+            setSize(430,320);
+            site.setButtonText("www.roomlabsaudio.com");
+            site.setURL(juce::URL("https://www.roomlabsaudio.com"));
+            site.setFont(juce::FontOptions(14.0f,juce::Font::bold),false,juce::Justification::centred);
+            site.setColour(juce::HyperlinkButton::textColourId,Colour(0xff38c8ff));
+            addAndMakeVisible(site);
+            site.setBounds(55,244,320,26);
+        }
         void paint(Graphics& g)override{
             g.fillAll(Colour(0xff141820));
-            logo(g,Rectangle<float>(65,16,230,141));
-            write(g,title,{15,167,330,32},20,Colour(0xfff8efff));
+            g.setColour(Colour(0xff2c3a4f));
+            g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(6.0f),10.0f,1.2f);
+            logo(g,Rectangle<float>(85,14,260,158));
+            write(g,title,{20,174,390,28},19,Colour(0xfff8efff));
+            write(g,u("Plugin créé par RoomLabsAudio • 7thRoom"),{20,204,390,20},13,Colour(0xffd2def0));
+            write(g,u("Pour toute information, rendez-vous sur notre site :"),{20,224,390,18},11.5f,Colour(0xff9bb0cc));
+            write(g,u("© 2026 Room Labs Audio — Tous droits réservés"),{20,282,390,18},10.5f,Colour(0xff7789a4));
         }
     private:
         juce::String title;
+        juce::HyperlinkButton site{"www.roomlabsaudio.com",juce::URL("https://www.roomlabsaudio.com")};
     };
     juce::DialogWindow::LaunchOptions launch;
-    launch.content.setOwned(new About(name+" 0.1.0"));
+    launch.content.setOwned(new About(name+"  0.1.0"));
     launch.dialogTitle=name;
     launch.dialogBackgroundColour=Colour(0xff141820);
     launch.escapeKeyTriggersCloseButton=true;

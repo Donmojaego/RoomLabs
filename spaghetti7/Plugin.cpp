@@ -221,6 +221,7 @@ public:
         setOpaque(true);
         setResizeLimits(640,320,1920,960);
         frame=studio::image("Cadre.png"); chrome=studio::image("Cadre_Chrome.png");
+        tabletop=studio::image("Table_Noyer.png"); dish=studio::image("Assiette_Ceramique.png");
         header=studio::image("Bandeau.png"); armor=studio::image("Armature.png");
         screen=studio::image("Ecran.png"); plug=studio::image("Fiche.png");
         fork=studio::image("Fourchette.png"); spoon=studio::image("Cuillere.png");
@@ -275,14 +276,25 @@ public:
         place(prevPreset,322,16,28,30);place(presets,354,16,276,30);place(nextPreset,634,16,28,30);
         place(prevFamily,676,16,28,30);place(family,708,16,196,30);place(nextFamily,908,16,28,30);
         place(repair,368,514,138,34);place(undo,531,514,138,34);place(stop,694,514,138,34);
-        place(macro,544,306,120,96);place(level,819,306,120,96);
+        place(macro,260,382,96,79);place(level,844,382,96,79);
     }
     void paint(Graphics& g)override{
         g.fillAll(Colour(0xff140f0c));
         g.setImageResamplingQuality(Graphics::highResamplingQuality);
-        if(backdrop.isValid())g.drawImage(backdrop,at(10,56,1180,534),juce::RectanglePlacement::fillDestination);
-        g.setColour(Colour(0x52120b07));g.fillRect(at(10,56,1180,534));
+        drawArt(g,tabletop,at(10,56,1180,534));
+        const auto bowl=at(451,106,298,298);
+        drawArt(g,dish,bowl);
+        if(backdrop.isValid()){
+            const Graphics::ScopedSaveState save(g);
+            const auto inner=bowl.reduced(font(38.f));
+            juce::Path mask;mask.addEllipse(inner);
+            g.reduceClipRegion(mask);
+            const auto center=inner.getCentre();
+            g.addTransform(juce::AffineTransform::rotation(std::sin(phase)*smoothed*.11f,center.x,center.y));
+            g.drawImage(backdrop,inner.expanded(font(18.f)),juce::RectanglePlacement::fillDestination);
+        }
         drawArt(g,header,at(12,8,1176,46));
+        drawArt(g,header,at(12,503,1176,81));
         drawArt(g,lastFamily==1||lastFamily==6?chrome:frame,at(3,3,1194,594));
         write(g,"SPAGHETTI 7",at(30,10,235,28),font(23),gold,juce::Justification::centredLeft);
         write(g,u("SYNTHÉ MODULAIRE"),at(32,34,235,15),font(10.5f),gold.withAlpha(.78f),juce::Justification::centredLeft);
@@ -293,8 +305,10 @@ public:
         write(g,juce::String(patchIdx+1)+juce::String::fromUTF8("/160 • ")+familyNames[recipe],at(950,18,214,26),font(12.5f),gold.withAlpha(.88f),juce::Justification::centredRight);
         const char* const modules[]{"OSC A","OSC B","FILTRE","ENVELOPPE","AL DENTE","SORTIE"};
         for(int i=0;i<6;++i){
-            const int x=202+(i%3)*275,y=114+(i/3)*162;
-            drawArt(g,plate,at(x,y,254,134));
+            constexpr int columns[]{181,765,181,765,181,765};
+            constexpr int rows[]{73,73,203,203,333,333};
+            const int x=columns[i],y=rows[i];
+            drawArt(g,plate,at(x,y,254,128));
             card(g,at(x+14,y+8,226,22),Colour(0xd817100b),gold.withAlpha(.42f),4);
             write(g,modules[i],at(x+18,y+8,196,22),font(13.5f),Colour(0xffffecc8),juce::Justification::centredLeft);
             if(led.isValid())g.drawImage(led,at(x+218,y+11,16,16),juce::RectanglePlacement::centred);
@@ -465,7 +479,7 @@ private:
     SpriteButton help,repair{u("Réparer")},undo{"Annuler"},stop{"Stop MIDI"},prevPreset,nextPreset,prevFamily,nextFamily;
     juce::Slider macro,level;
     std::unique_ptr<Attachment> macroBinding,levelBinding;
-    juce::Image backdrop,frame,chrome,header,armor,screen,plug,fork,spoon,plate,jack,led;
+    juce::Image backdrop,tabletop,dish,frame,chrome,header,armor,screen,plug,fork,spoon,plate,jack,led;
     juce::Point<float> pointer;
     unsigned long long previous=defaultRoute;
     int drag=-1,hover=-1,hoverFrames=0,lastFamily=-1;
