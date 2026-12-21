@@ -14,6 +14,8 @@ if(APPLE)
 endif()
 juce_add_plugin(WeezyTune
   COMPANY_NAME "Room Labs Audio" COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
+  COMPANY_COPYRIGHT "(C) 2026 Room Labs Audio - (P) 2026 Room Labs Audio"
+  DESCRIPTION "Weezy Tune - Correcteur vocal monophonique Room Labs Audio / ToonToy"
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE WzT7 BUNDLE_ID com.roomlabsaudio.weezy-tune
   PRODUCT_NAME WeezyTune PLUGIN_NAME "Weezy Tune" IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})

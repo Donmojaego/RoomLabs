@@ -1,0 +1,12 @@
+The Don — Room Labs Audio
+Version 0.1.0
+
+Présentation
+Processeur de mastering stéréo avec gains entrée/sortie, EQ 3 bandes (120 Hz, 1,35 kHz, 8,2 kHz), saturation Mojo suréchantillonnée, Special Loudness, élargissement M/S, mesure LUFS BS.1770 et limiteur True Peak (lookahead 4 ms).
+
+Installation
+- Windows : exécuter l'installeur the-don-Windows-<version>.exe (VST3 64 bits + application autonome).
+- macOS : ouvrir the-don-macOS-<version>.dmg puis exécuter « Installer The Don.pkg ».
+
+Site officiel : https://roomlabsaudio.com/plugins
+© 2026 Room Labs Audio | ℗ 2026 Room Labs Audio

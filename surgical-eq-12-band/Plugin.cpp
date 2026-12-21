@@ -540,6 +540,7 @@ private:
         g.drawText(String(display, 1) + " dB", readout, Justification::centred);
     }
     void timerCallback() override {
+        if (!isShowing()) return;
         if (skin != p.skin.load())
             applySkin();
         pre.setToggleState(p.pre.load(), dontSendNotification);

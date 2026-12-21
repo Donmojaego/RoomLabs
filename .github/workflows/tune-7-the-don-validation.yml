@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -58,6 +58,31 @@ jobs:
           Get-Content build/pluginval-VST3.txt
           if($p.ExitCode -ne 0){exit $p.ExitCode}
           if(!(Select-String '^SUCCESS\s*$' build/pluginval-VST3.txt -Quiet)){exit 1}
+      - name: Installeur Windows & Publication Release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String CMakeLists.txt -Pattern 'VERSION ([0-9.]+) LANGUAGES').Matches[0].Groups[1].Value
+          $build = (Resolve-Path "build/${env:PLUGIN}_artefacts/Release").Path
+          $dest = (New-Item -ItemType Directory -Force delivery).FullName
+          $slug = if ($env:PLUGIN -eq 'Tune7') { 'tune-7' } else { 'the-don' }
+          $label = if ($env:PLUGIN -eq 'Tune7') { 'Tune 7' } else { 'The Don' }
+          $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/O$dest" "/DAppVersion=$version" "/DLabel=$label" "/DSlug=$slug" "/DBinary=$env:PLUGIN" "/DBuildDir=$build" installer/RoomLabsStudio.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($env:GITHUB_REF -eq 'refs/heads/main') {
+            $tag = "$slug-v$version"
+            gh release view $tag -R $env:GITHUB_REPOSITORY 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "$label $version" --notes "Room Labs Audio — $label $version"
+            }
+            $exe = (Get-ChildItem "$dest\*.exe" | Select-Object -First 1).FullName
+            $files = @($exe) + (Get-ChildItem build/RAPPORT-*.md, build/pluginval-*.txt -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+            gh release upload $tag @files --clobber -R $env:GITHUB_REPOSITORY
+          }
       - name: Configure, test and build universal macOS
         if: runner.os == 'macOS'
         shell: bash
@@ -111,6 +136,12 @@ jobs:
             *) exit 1 ;;
           esac
           bash installer/build_dmg.sh "$version" "build/${PLUGIN}_artefacts/Release" "$SLUG" "$PLUGIN" "$label" 2>&1 | tee build/package-macOS.txt
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            tag="$SLUG-v$version"
+            for i in 1 2 3 4 5 6; do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
+            gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$label $version" --notes "Room Labs Audio — $label $version"
+            gh release upload "$tag" delivery/*.dmg build/auval.txt build/pluginval-*.txt --clobber -R "$GITHUB_REPOSITORY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

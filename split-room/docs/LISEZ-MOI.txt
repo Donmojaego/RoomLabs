@@ -1,0 +1,12 @@
+SPLIT ROOM — Room Labs Audio / ToonToy
+Version 0.1.0
+
+Présentation
+Instrument hybride Room Labs Audio / ToonToy permettant d'importer un fichier audio (WAV, MP3, AIFF ou FLAC, max 3 minutes), de séparer les 5 stems (Drums, Bass, Keys/Harmony, Perc, Vocal/Lead) et de les jouer chromatiquement au clavier MIDI.
+
+Installation
+- Windows : exécuter l'installeur Split-Room-Windows-<version>.exe (VST3 64 bits + application autonome).
+- macOS : ouvrir split-room-macOS-<version>.dmg puis exécuter « Installer SPLIT ROOM.pkg » (VST3 + AU + Standalone Universal arm64/x86_64).
+
+Site officiel : https://roomlabsaudio.com/plugins
+© 2026 Room Labs Audio | ℗ 2026 Room Labs Audio

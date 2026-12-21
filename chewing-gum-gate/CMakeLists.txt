@@ -14,6 +14,8 @@ if(APPLE)
 endif()
 juce_add_plugin(ChewingGumGate
   COMPANY_NAME "Room Labs Audio" COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
+  COMPANY_COPYRIGHT "(C) 2026 Room Labs Audio - (P) 2026 Room Labs Audio"
+  DESCRIPTION "Chewing-Gum Gate - Gate et expandeur descendant Room Labs Audio"
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE CgG7 BUNDLE_ID com.roomlabsaudio.chewing-gum-gate
   PRODUCT_NAME ChewingGumGate PLUGIN_NAME "Chewing-Gum Gate" IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})

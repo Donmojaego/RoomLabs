@@ -1,0 +1,12 @@
+Chewing-Gum Gate — Room Labs Audio / ToonToy
+Version 0.1.0
+
+Présentation
+Gate et expandeur descendant avec détecteur RMS lié en stéréo, passe-haut de détection, écoute latérale et anticipation fixe de 2 ms. 4 façades Room Labs sélectionnables.
+
+Installation
+- Windows : exécuter l'installeur chewing-gum-gate-Windows-<version>.exe (VST3 64 bits + application autonome).
+- macOS : ouvrir chewing-gum-gate-macOS-<version>.dmg puis exécuter « Installer Chewing-Gum Gate.pkg ».
+
+Site officiel : https://roomlabsaudio.com/plugins
+© 2026 Room Labs Audio | ℗ 2026 Room Labs Audio

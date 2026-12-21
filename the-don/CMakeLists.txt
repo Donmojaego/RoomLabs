@@ -14,6 +14,8 @@ if(APPLE)
 endif()
 juce_add_plugin(TheDon
   COMPANY_NAME "Room Labs Audio" COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
+  COMPANY_COPYRIGHT "(C) 2026 Room Labs Audio - (P) 2026 Room Labs Audio"
+  DESCRIPTION "The Don - Processeur de mastering stereo Room Labs Audio"
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE ThDn BUNDLE_ID com.roomlabsaudio.the-don
   PRODUCT_NAME TheDon PLUGIN_NAME "The Don" IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})

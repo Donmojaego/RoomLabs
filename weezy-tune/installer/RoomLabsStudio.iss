@@ -4,6 +4,7 @@ AppName={#Label}
 AppVersion={#AppVersion}
 AppPublisher=Room Labs Audio
 AppPublisherURL=https://roomlabsaudio.com/
+AppSupportURL=https://roomlabsaudio.com/plugins
 DefaultDirName={autopf}\Room Labs Audio\{#Label}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -21,6 +22,9 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 [Files]
 Source: "{#BuildDir}\VST3\{#Binary}.vst3\*"; DestDir: "{commoncf64}\VST3\{#Binary}.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#BuildDir}\Standalone\{#Binary}.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\LICENCE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\LISEZ-MOI.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#Label}"; Filename: "{app}\{#Binary}.exe"
+Name: "{group}\Désinstaller {#Label}"; Filename: "{uninstallexe}"

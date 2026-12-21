@@ -1,0 +1,12 @@
+Surgical EQ 12-Band — Room Labs Audio / ToonToy
+Version 0.1.0
+
+Présentation
+Égaliseur dynamique 12 bandes avec filtres passe-haut / passe-bas (12 à 96 dB/oct), mode Solo par bande, analyseur temps réel avant/après et 4 façades Room Labs.
+
+Installation
+- Windows : exécuter l'installeur surgical-eq-12-band-Windows-<version>.exe (VST3 64 bits + application autonome).
+- macOS : ouvrir surgical-eq-12-band-macOS-<version>.dmg puis exécuter « Installer Surgical EQ 12-Band.pkg ».
+
+Site officiel : https://roomlabsaudio.com/plugins
+© 2026 Room Labs Audio | ℗ 2026 Room Labs Audio

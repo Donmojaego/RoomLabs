@@ -1,0 +1,12 @@
+Weezy Tune — Room Labs Audio / ToonToy
+Version 0.1.0
+
+Présentation
+Correcteur vocal monophonique basé sur le moteur YIN Room Labs, avec 2 finitions (Noir Chrome et Verre Émeraude) et macros FX intégrées.
+
+Installation
+- Windows : exécuter l'installeur weezy-tune-Windows-<version>.exe (VST3 64 bits + application autonome).
+- macOS : ouvrir weezy-tune-macOS-<version>.dmg puis exécuter « Installer Weezy Tune.pkg ».
+
+Site officiel : https://roomlabsaudio.com/plugins
+© 2026 Room Labs Audio | ℗ 2026 Room Labs Audio

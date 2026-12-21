@@ -19,9 +19,13 @@ if(APPLE)
 endif()
 juce_add_plugin(SurgicalEQ12Band
     COMPANY_NAME "Room Labs Audio"
+    COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
+    COMPANY_COPYRIGHT "(C) 2026 Room Labs Audio - (P) 2026 Room Labs Audio"
+    DESCRIPTION "Surgical EQ 12-Band - Egaliseur dynamique 12 bandes Room Labs Audio / ToonToy"
     PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE SEqT
     BUNDLE_ID com.roomlabsaudio.surgical-eq-12-band
     PRODUCT_NAME SurgicalEQ12Band PLUGIN_NAME "Surgical EQ 12-Band"
+    AU_MAIN_TYPE kAudioUnitType_Effect
     IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE FORMATS ${formats})
 file(GLOB art CONFIGURE_DEPENDS art/*-chassis.png art/*-cap.png art/*-led-*.png)
 juce_add_binary_data(SurgicalEQ12BandArt SOURCES ${art} art/layout.json ../common/brand/rl_eprouvette_mask.png)
