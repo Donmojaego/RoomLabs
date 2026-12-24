@@ -125,7 +125,7 @@ CandyShopEditor::CandyShopEditor (CandyShopProcessor& p)
     applyZoom ((int) mergedPrefs().getProperty ("zoom", 100));
 
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (60);
+    startTimerHz (30);
 }
 
 CandyShopEditor::~CandyShopEditor()
@@ -138,7 +138,7 @@ CandyShopEditor::~CandyShopEditor()
 void CandyShopEditor::visibilityChanged()
 {
     // rendu suspendu quand la fenêtre est cachée
-    if (isShowing()) { if (! isTimerRunning()) startTimerHz (60); }
+    if (isShowing()) { if (! isTimerRunning()) startTimerHz (30); }
     else stopTimer();
 }
 
@@ -204,13 +204,13 @@ juce::var CandyShopEditor::stateForUi (bool full) const
 }
 
 // ---------------------------------------------------------------------------
-// 60 Hz : mouvement (seulement quand il se passe quelque chose), paramètres à 30 Hz.
+// 30 Hz : mouvement (seulement quand il se passe quelque chose) et paramètres hôte.
 void CandyShopEditor::timerCallback()
 {
+    if (! isShowing()) return;
     ++tick;
 
     // 1) valeurs changées par l'hôte (automation, preset de projet…) → interface
-    if ((tick & 1) == 0)
     {
         auto* changed = new juce::DynamicObject();
         for (auto* p : proc.getParameters())

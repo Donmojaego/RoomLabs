@@ -25,7 +25,7 @@ public:
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff2a0a14)); }
     void visibilityChanged() override;
 
-    static constexpr int baseW = 960, baseH = 640;
+    static constexpr int baseW = 768, baseH = 512;
 
 private:
     void timerCallback() override;

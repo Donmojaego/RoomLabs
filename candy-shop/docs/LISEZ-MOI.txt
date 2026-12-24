@@ -3,7 +3,7 @@ Instrument pour les hooks, le club et la fête (VST3 / AU / application autonome
 
 La vitrine
 - 8 bonbons = 8 familles de sons : Plug Seed Pack, Marimbas, Synths, Pads, Percussion, Sucette, Carrés fruités (accords), Lacets acidulés (arpèges).
-- Cliquer sur un bonbon : ses 10 presets apparaissent dans les pads du bas. Le bonbon s'illumine quand on joue.
+- Cliquer sur un bonbon : ses 15 presets (pages 1/2 et 2/2) apparaissent dans les pads du bas. Le bonbon s'illumine quand on joue.
 - 3e rangée de pads : les 5 kits de la boîte à rythmes.
 
 Boîte à rythmes

@@ -18,7 +18,7 @@ int main (int argc, char** argv)
 
     CandyShopProcessor proc;
     const auto& presets = proc.factory();
-    line (presets.size() >= 80, juce::String ((int) presets.size()) + U (" presets d'usine chargés"));
+    line (presets.size() >= 120, juce::String ((int) presets.size()) + U (" presets d'usine chargés"));
 
     for (double sr : { 44100.0, 48000.0, 96000.0 })
         for (int block : { 32, 256, 1024 })
@@ -62,7 +62,7 @@ int main (int argc, char** argv)
     // percussions (canal 10) et arpège à travers le processeur
     {
         proc.setRateAndBufferSizeDetails (48000, 256); proc.prepareToPlay (48000, 256);
-        proc.loadPreset (70);   // Lacets acidulés : arpège
+        proc.loadPreset (105);   // Lacets acidulés : arpège
         juce::AudioBuffer<float> buf (2, 256); double e = 0;
         const int before = proc.feedback().arpStep.load();
         for (int k = 0; k < 375; ++k)   // 2 s

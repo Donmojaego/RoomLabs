@@ -1,10 +1,13 @@
 #pragma once
 // =============================================================================
 // Candy Shop — moteur de son (C++ pur, sans JUCE : testable hors plugin).
-//  - instrument polyphonique 16 voix : marimba (modal), synthé soustractif, FM (cloches)
+//  - instrument polyphonique 16 voix :
+//      * Maillet (modélisation physique modale 5 modes + frappe bois/feutre filtrée)
+//      * Synthé stéréo (Supersaw / SuperSquare PWM / Triangle / Sinus chaud + SVF 2 étages saturé)
+//      * FM 3 opérateurs stéréo (avec auto-feedback doux + couche Sparkle cristalline)
 //  - accords (« Carrés fruités ») et arpégiateur calé au tempo (« Lacets acidulés »)
-//  - boîte à rythmes synthétisée : notes 24 à 35 (ou canal MIDI 10)
-//  - chorus + réverbération (« Space »)
+//  - boîte à rythmes stéréo synthétisée : notes 24 à 35 (ou canal MIDI 10)
+//  - Tilt EQ + Chorus Ensemble stéréo 4 taps + Réverbération Space avec pré-délai + contrôle dynamique doux
 // Règles temps réel : aucune allocation ni verrou après prepare().
 // =============================================================================
 #include <array>
@@ -19,9 +22,9 @@ enum class Algo : int { Mallet = 0, Synth = 1, Fm = 2 };
 struct Params
 {
     Algo algo = Algo::Synth;
-    int wave = 2;              // 0 sinus, 1 triangle, 2 dent de scie, 3 carré
+    int wave = 2;              // 0 sinus, 1 triangle, 2 dent de scie, 3 carré PWM
     float detune = 8.f;        // centièmes entre voix d'unisson
-    int unison = 2;            // 1..3
+    int unison = 2;            // 1..3 (1, 3 ou 5 oscillateurs stéréo internes)
     float fmRatio = 3.5f, fmAmount = 0.f, fmDecay = 0.4f;
     float noise = 0.f;         // 0..1
     float pitchDrop = 0.f;     // demi-tons au début de la note
@@ -80,28 +83,37 @@ private:
         int note = 0, key = 0;          // key = touche qui a déclenché (accords/arpège)
         float vel = 1.f;
         double hz = 440.0, t = 0.0;
-        double ph[3] {}, modPh = 0.0, partPh[3] {};
+        float keyRatio = 1.f;
+        double ph[4] {}, modPh = 0.0, modPh2 = 0.0, partPh[5] {};
+        double pwmPh = 0.0, vibPh = 0.0;
         float env = 0.f; int stage = 0; // 0 attaque, 1 decay, 2 sustain, 3 release
         float fenvLevel = 1.f;
-        float ic1 = 0.f, ic2 = 0.f;     // filtre SVF
-        float a1 = 1.f, a2 = 0.f, a3 = 0.f; unsigned filterTick = 0;
-        float partEnv[3] {};
+        float ic1L = 0.f, ic2L = 0.f, ic1R = 0.f, ic2R = 0.f; // SVF stéréo
+        float a1 = 1.f, a2 = 0.f, a3 = 0.f, fk = 1.8f; unsigned filterTick = 0;
+        float pwmDuty[4] { 0.5f, 0.5f, 0.5f, 0.5f };
+        float partEnv[5] {};
+        float modLast = 0.f;
+        float strikeHp = 0.f, strikeBp = 0.f, strikeDec = 0.f, strikeA = 0.1f, strikeB = 0.3f;
+        float voiceNoise = 0.f;
         uint64_t age = 0;
-        float pan = 0.f;
+        float panL = 0.707f, panR = 0.707f;
     };
     struct Drum
     {
-        bool active = false; int slot = 0; float vel = 1.f; double t = 0.0, ph = 0.0, ph2 = 0.0;
-        float bp1 = 0.f, bp2 = 0.f, hp = 0.f, lastN = 0.f;
+        bool active = false; int slot = 0; float vel = 1.f; double t = 0.0, ph = 0.0, ph2 = 0.0, ph3 = 0.0;
+        float bp1 = 0.f, bp2 = 0.f, hp = 0.f, hp2 = 0.f, lastN = 0.f;
+        float panL = 0.707f, panR = 0.707f;
     };
 
     void startVoice (int note, int key, float vel);
     void releaseKey (int key);
     void arpNoteOn (int note, float vel);
     void advanceArp();
-    void renderVoice (Voice& v, float& l, float& r);
-    float renderDrum (Drum& d);
+    void renderVoiceBlock (Voice& v, float* dstL, float* dstR, int count);
+    void renderDrum (Drum& d, float& l, float& r);
     float noise();
+
+    std::vector<float> workL, workR, drumL, drumR;
 
     Params prm;
     double sr = 48000.0, invSr = 1.0 / 48000.0, tempo = 120.0;
@@ -116,14 +128,26 @@ private:
     double arpPhase = 0.0; int arpIndex = -1, arpDir = 1, arpCurrent = -1; bool arpWasRunning = false;
     std::array<int, 64> arpSeq {}; int arpSeqLen = 0;
 
-    // coefficients par bloc
-    float aInc = 0.f, dCoef = 0.f, rCoef = 0.f, fdCoef = 0.f, modDecCoef = 0.f;
+    // coefficients et ratios d'unisson précalculés par bloc
+    float aInc = 0.f, dCoef = 0.f, rCoef = 0.f, fdCoef = 0.f, modDecCoef = 0.f, sparkleDecCoef = 0.f;
+    int uniOscCount = 1;
+    std::array<double, 4> uniMul { 1.0, 1.0, 1.0, 1.0 };
+    std::array<float, 4> uniPanL { 0.707f, 0.707f, 0.707f, 0.707f };
+    std::array<float, 4> uniPanR { 0.707f, 0.707f, 0.707f, 0.707f };
+    float uniNorm = 1.f;
 
-    // effets
-    std::vector<float> chorusBuf; int chorusW = 0; double chorusLfo = 0.0;
+    // effets studio stéréo
+    std::vector<float> chorusBufL, chorusBufR; int chorusW = 0; double chorusLfo = 0.0;
+    float chorusHpfL = 0.f, chorusHpfR = 0.f;
+    std::vector<float> revPreL, revPreR; int revPreW = 0;
+    float revHpfL = 0.f, revHpfR = 0.f;
+    double revPhase = 0.0;
+    double chLfoS = 0.0, chLfoC = 1.0, chLfoCos = 1.0, chLfoSin = 0.0;
     struct Comb { std::vector<float> b; int i = 0; float store = 0.f; };
     struct AllPass { std::vector<float> b; int i = 0; };
-    std::array<Comb, 8> combL, combR; std::array<AllPass, 4> apL, apR;
-    float levelSm = 0.5f, spaceSm = 0.f, follower = 0.f, toneLow = 0.f;
+    std::array<Comb, 4> combL, combR; std::array<AllPass, 2> apL, apR;
+    float levelSm = 0.5f, spaceSm = 0.f, follower = 0.f;
+    float toneLowL = 0.f, toneLowR = 0.f, toneHiL = 0.f, toneHiR = 0.f;
+    float dynEnv = 0.f;
 };
 } // namespace cdy

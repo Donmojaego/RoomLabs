@@ -23,7 +23,7 @@ Boîte à rythmes : notes 24 à 35 (C0 à B0) ou canal MIDI 10 — tam-tams, tam
 | `source/engine/` | Moteur en C++ pur (16 voix, maillet, synthé, FM, accords, arpège, percussions, chorus, réverbération) |
 | `source/` | Processeur, paramètres (identifiants figés), éditeur web |
 | `ui/` | Interface (même page que l'aperçu en ligne) et images converties |
-| `presets/` | 80 presets (`tools/generate_factory_presets.py`), niveaux calibrés (`tools/calibrate_levels.cpp`) |
+| `presets/` | 120 presets (15 par bonbon, `tools/generate_factory_presets.py`), niveaux calibrés (`tools/calibrate_levels.cpp`) |
 | `tests/` | Test du moteur (sans JUCE) et du plugin complet |
 | `docs/reference/` | Planches, manifest et note du pack d'images |
 

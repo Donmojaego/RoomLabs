@@ -157,7 +157,7 @@ int main (int argc, char** argv)
 
     // ---------------------------------------------------------------- polyphonie
     {
-        cdy::CandyEngine e; e.prepare (sr, 512); auto q = toParams (presets[30]); e.setParams (q);   // pad
+        cdy::CandyEngine e; e.prepare (sr, 512); auto q = toParams (presets[45]); e.setParams (q);   // pad (Violet Souple)
         std::vector<float> L (480), R (480);
         bool finite = true;
         for (int n = 0; n < 24; ++n) { e.noteOn (1, 48 + n, 0.8f); e.render (L.data(), R.data(), 480); for (float x : L) finite &= std::isfinite (x); }
@@ -171,7 +171,7 @@ int main (int argc, char** argv)
     rep += "\n## CPU (48 kHz, blocs de 512)\n\n";
     {
         struct Case { const char* name; int preset; int notes; };
-        const Case cases[] = { { "16 voix de pad + chorus + Space", 30, 16 }, { "marimba, 6 notes", 10, 6 }, { "arpège + accords", 70, 3 } };
+        const Case cases[] = { { "16 voix de pad + chorus + Space", 45, 16 }, { "marimba, 6 notes", 15, 6 }, { "arpège + accords", 105, 3 } };
         for (auto& c : cases)
         {
             cdy::CandyEngine e; e.prepare (sr, 512); auto q = toParams (presets[c.preset]); q.space = 0.6f; q.chorus = 0.5f; e.setParams (q);
