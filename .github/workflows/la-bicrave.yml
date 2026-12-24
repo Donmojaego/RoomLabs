@@ -167,11 +167,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          v=$(sed -nE 's/^project\(LaBicrave VERSION ([0-9.]+) LANGUAGES.*\)/\1/p' la-bicrave/CMakeLists.txt)
+          v=$(awk '/^project[(]LaBicrave VERSION / {print $3; exit}' la-bicrave/CMakeLists.txt)
           test -n "$v"
-          test -s "release/rapport-windows/installer/windows/output/LaBicrave-Setup-$v.exe"
-          test -s "release/rapport-macos/LaBicrave-macOS-$v.dmg"
-          mapfile -d '' assets < <(find release -type f -print0)
+          win=$(find release -type f -name "LaBicrave-Setup-$v.exe" -size +0c -print -quit)
+          mac=$(find release -type f -name "LaBicrave-macOS-$v.dmg" -size +0c -print -quit)
+          if [[ -z "$win" || -z "$mac" ]]; then
+            echo "::error::Installateur Windows ou macOS absent des artefacts"
+            find release -type f
+            exit 1
+          fi
+          mapfile -d '' assets < <(find release -type f -size +0c -print0)
           gh release create "labicrave-v$v" "${assets[@]}" --target "$GITHUB_SHA" --prerelease \
             --title "LA BICRAVE $v" \
             --notes "Windows x64 (VST3 et Standalone) et macOS universel (VST3, AU et Standalone). Tests du moteur et pluginval niveau 7 validés sur les deux plateformes, auval sur macOS."
