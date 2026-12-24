@@ -14,9 +14,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 #title{left:0;right:0;top:86px;text-align:center;pointer-events:none}
 #title h1{margin:0;font:800 italic 46px/1 Georgia,"Times New Roman",serif;letter-spacing:.06em;color:#6d6458;text-shadow:0 2px 0 #000,0 -1px 0 rgba(255,255,255,.18)}
 #title div{font:700 12px/1 system-ui,sans-serif;letter-spacing:.32em;color:#8b8274;margin-top:8px;text-shadow:0 1px 0 #000}
+body.hash{--console-offset:16px}
+body.coke{--console-offset:12px}
 body.hash #title h1{color:#c99a4e}body.hash #title div{color:#b4914f}
-/* console : taille propre 500 × 290, placée et mise à l'échelle dans le joint du coffre de chaque voiture */
-#console{width:500px;height:290px;transform-origin:0 0;border-radius:14px;background:var(--plate);border:1px solid var(--edge);box-shadow:0 18px 40px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+/* Rectangle Weed commun à toutes les variantes (500 × 290 avant mise à l’échelle). */
+#console{left:calc(166.207px + var(--console-offset, 0px));top:266px;width:500px;height:290px;transform:scale(1.255172414);transform-origin:0 0;border-radius:14px;background:var(--plate);border:1px solid var(--edge);box-shadow:0 18px 40px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
 .lab{font:800 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:var(--dim)}
 .chip{display:inline-block;height:26px;padding:0 9px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:#101010;color:#d8d0c2;font:800 12px/24px system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;white-space:nowrap;text-align:center}
 .chip:hover{border-color:var(--acc)}
@@ -90,7 +92,7 @@ body.hash .fxb{background:linear-gradient(180deg,#e7cf98,#b08a45 45%,#d8ba7a)}
 .krow{display:flex;justify-content:space-around;border-radius:10px;background:linear-gradient(180deg,#24211e,#121110);border:1px solid var(--edge);padding:6px 2px}
 .krow .knob{width:66px}.krow .knob .face{width:50px;height:50px}
 #rlBrand{right:22px;bottom:10px;display:flex;align-items:center;gap:7px;font:700 12px/1 system-ui,sans-serif;letter-spacing:.16em;color:#cfc7b9;opacity:.85;cursor:pointer;text-shadow:0 1px 2px #000}
-#rlBrand i{display:block;width:12px;height:20px;background:var(--acc);-webkit-mask:url(bc_tube.webp) center/contain no-repeat;mask:url(bc_tube.webp) center/contain no-repeat}
+#rlBrand i{display:block;width:12px;height:20px;background:var(--acc);-webkit-mask:url(rl_eprouvette_mask.png) center/contain no-repeat;mask:url(rl_eprouvette_mask.png) center/contain no-repeat}
 #plist{position:absolute;left:86px;top:62px;width:406px;max-height:224px;overflow:auto;background:rgba(10,10,12,.98);border:1px solid var(--acc);border-radius:10px;z-index:15;display:none;padding:4px}
 #plist .p{display:inline-block;width:49%;font:600 13px/1 system-ui,sans-serif;padding:7px 8px;border-radius:6px;cursor:pointer;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #plist .p:hover{background:rgba(255,255,255,.08)}#plist .p.on{color:var(--acc)}
@@ -156,13 +158,13 @@ const call = NATIVE ? (() => { let n = 0; const pend = new Map();
   return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", {name, params, resultId: id}); }); })() : (async () => null);
 const init = k => NATIVE ? ((window.__JUCE__.initialisationData[k] || [])[0]) : undefined;
 
-// familles = skins ; zone = intérieur du joint du coffre de chaque voiture (repère 960 × 720) : la console s'y adapte
+// Les familles changent le décor et les couleurs.
 const FAMS = [
-  {k: "weed",  fam: "Weed",    label: "WEED",    lieu: "Hangar",             zone: [150, 258, 660, 380]},
-  {k: "hash",  fam: "Hashish", label: "HASHISH", lieu: "Garage Lowrider",    zone: [212, 250, 536, 322]},
-  {k: "pills", fam: "Pills",   label: "PILLS",   lieu: "Sous le pont",       zone: [182, 256, 596, 350]},
-  {k: "crack", fam: "Crack",   label: "CRACK",   lieu: "Parking souterrain", zone: [192, 256, 576, 388]},
-  {k: "coke",  fam: "Cocaïne", label: "COCAÏNE", lieu: "Port de nuit",       zone: [232, 270, 496, 360]},
+  {k: "weed",  fam: "Weed",    label: "WEED",    lieu: "Hangar"},
+  {k: "hash",  fam: "Hashish", label: "HASHISH", lieu: "Garage Lowrider"},
+  {k: "pills", fam: "Pills",   label: "PILLS",   lieu: "Sous le pont"},
+  {k: "crack", fam: "Crack",   label: "CRACK",   lieu: "Parking souterrain"},
+  {k: "coke",  fam: "Cocaïne", label: "COCAÏNE", lieu: "Port de nuit"},
 ];
 const famOf = name => FAMS.find(f => f.fam === name) || FAMS[0];
 const PRESETS = init("presets") || [
@@ -170,13 +172,36 @@ const PRESETS = init("presets") || [
   {fam: "Pills", cat: "Saw", name: "Saw Bleue"}, {fam: "Pills", cat: "Supersaw", name: "Supersaw Rave"}, {fam: "Pills", cat: "Pluck", name: "Pluck Bleu"},
   {fam: "Crack", cat: "Texture", name: "Crack"}, {fam: "Crack", cat: "Texture", name: "Héroïne"}, {fam: "Crack", cat: "Texture", name: "Fentanyl"},
   {fam: "Hashish", cat: "Basse", name: "Trois Fois Filtré"}, {fam: "Hashish", cat: "Sax", name: "Afghan Sax"}, {fam: "Hashish", cat: "Sitar", name: "Sitar Ketama"},
-  {fam: "Cocaïne", cat: "Lead", name: "Port de Nuit"}, {fam: "Cocaïne", cat: "Piano", name: "Piano Conteneur"}, {fam: "Cocaïne", cat: "Kalimba", name: "Kalimba Quai"}];
+  {fam: "Cocaïne", cat: "Lead", name: "Port de Nuit"}, {fam: "Cocaïne", cat: "Piano", name: "Piano Conteneur"}, {fam: "Cocaïne", cat: "Kalimba", name: "Kalimba Quai"},
+  ...[
+    {"fam": "Weed", "cat": "Pad", "name": "Silver Ace"},
+    {"fam": "Weed", "cat": "Pad", "name": "Auticash"},
+    {"fam": "Weed", "cat": "Pad", "name": "Purple Ace"},
+    {"fam": "Weed", "cat": "Pad", "name": "Velours Haze"},
+    {"fam": "Hashish", "cat": "Cordes", "name": "Corde Effleurée"},
+    {"fam": "Hashish", "cat": "Cordes", "name": "Tangier"},
+    {"fam": "Hashish", "cat": "Cordes", "name": "Albania"},
+    {"fam": "Hashish", "cat": "Cordes", "name": "Shit"},
+    {"fam": "Pills", "cat": "Cloches", "name": "Rose Quartz"},
+    {"fam": "Pills", "cat": "Cloches", "name": "Lune de Verre"},
+    {"fam": "Pills", "cat": "Cloches", "name": "Cloche Azur"},
+    {"fam": "Pills", "cat": "Cloches", "name": "Halo Opalin"},
+    {"fam": "Crack", "cat": "Pad", "name": "Verre Fumé"},
+    {"fam": "Crack", "cat": "Pad", "name": "Éclat Sourd"},
+    {"fam": "Crack", "cat": "Pad", "name": "Quartz Vert"},
+    {"fam": "Crack", "cat": "Pad", "name": "Parking Astral"},
+    {"fam": "Cocaïne", "cat": "Sweet Keys", "name": "Blanche Cocaïne"},
+    {"fam": "Cocaïne", "cat": "Sweet Keys", "name": "Blue Ace"},
+    {"fam": "Cocaïne", "cat": "Sweet Keys", "name": "Blue Diamond"},
+    {"fam": "Cocaïne", "cat": "Sweet Keys", "name": "BMB Rose"}
+  ]
+];
 const P = {tune: 0, cutoff: 2600, reso: .15, env: .2, drive: 0, master: 0, arpOn: 0, arpRate: 3, arpMode: 0, arpOct: 1,
   pieceOn: 1, pieceMix: .55, semiOn: 1, semiMix: .18, semiSync: 1, semiPP: 0, semiDiv: 2, semiMs: 350, semiFb: .3, detOn: 0, detHold: 0, detMode: 0, detDiv: 3, detMix: 1,
   c1x: .27, c1y: .27, c2x: .73, c2y: .27, c3x: .73, c3y: .73, c4x: .27, c4y: .73, pluck: 0, breath: 0, attack: 1.2, decay: 2, sustain: .8, release: 2.5};
 for (let o = 1; o <= 5; o++) Object.assign(P, {["o"+o+"Lvl"]: 0, ["o"+o+"Oct"]: 0, ["o"+o+"Det"]: 0, ["o"+o+"Pan"]: 0, ["o"+o+"Pha"]: 0});
 Object.assign(P, {o1Lvl: .5, o1Det: -9, o1Pan: -.6, o5Lvl: .5, o5Det: 9, o5Pan: .6, o3Lvl: .4, o3Oct: -1});
-const prefs = Object.assign({anim: "full", zoom: 100}, init("prefs") || {});
+const prefs = Object.assign({anim: "full", zoom: 55}, init("prefs") || {});
 let preset = 0, family = 0, ui = {};
 
 function setParam(id, v) { P[id] = v; refreshOne(id); if (NATIVE) call("setParam", id, v); }
@@ -212,8 +237,7 @@ const K = {
 };
 const toN = (k, v) => k.log ? Math.log(v / k.min) / Math.log(k.max / k.min) : (v - k.min) / (k.max - k.min);
 const fromN = (k, n) => { n = Math.min(1, Math.max(0, n)); const v = k.log ? k.min * Math.pow(k.max / k.min, n) : k.min + n * (k.max - k.min); return k.step ? Math.round(v / k.step) * k.step : v; };
-let consoleScale = 1;
-const pxScale = () => Math.min(window.innerWidth / 960, window.innerHeight / 720) * consoleScale;
+const pxScale = () => document.querySelector("#console").getBoundingClientRect().width / 500;
 const knobEls = [];
 function makeKnob(host, idOrFn, small) {
   const getId = typeof idOrFn === "function" ? idOrFn : () => idOrFn;
@@ -340,15 +364,38 @@ function showPreset() { const p = PRESETS[preset] || {}; $("#lcdName").textConte
 
 // ---------------- skin : décor, voiture, potards, boutons, sachet — ne déclenche aucun son
 let skinLoaded = -1;
-function placeConsole() {
-  const [x, y, w, h] = FAMS[family].zone, m = 8;
-  consoleScale = Math.min((w - 2 * m) / 500, (h - 2 * m) / 290);
-  const c = $("#console"); c.style.left = (x + (w - 500 * consoleScale) / 2) + "px"; c.style.top = (y + (h - 290 * consoleScale) / 2) + "px"; c.style.transform = `scale(${consoleScale})`;
+let skinRequest = 0;
+function updateBackground(f) {
+  if (skinLoaded === f) return;
+  skinLoaded = f;
+  const request = ++skinRequest;
+  const a = $("#bg"), b = $("#bg2");
+  const src = `bc_bg_${FAMS[f].k}.jpg`;
+  const image = new Image();
+  image.onload = () => {
+    if (request !== skinRequest) return;
+    if (!a.hasAttribute("src")) {
+
+      a.src = src;
+      return;
+    }
+
+    b.src = src;
+    b.style.opacity = 1;
+    setTimeout(() => {
+      if (request !== skinRequest) return;
+
+      a.src = src;
+      b.style.opacity = 0;
+    }, 460);
+  };
+  image.onerror = () => { if (request === skinRequest) skinLoaded = -1; };
+  image.src = src;
 }
 function applySkin(f) {
   family = f; const k = FAMS[f].k;
-  if (skinLoaded !== f) { const a = $("#bg"), b = $("#bg2"); b.src = `bc_bg_${k}.jpg`; b.style.opacity = 1; setTimeout(() => { a.src = b.src; b.style.opacity = 0; }, 460); skinLoaded = f; }
-  document.body.className = k; placeConsole();
+  updateBackground(f);
+  document.body.className = k;
   knobEls.forEach(o => o.el.querySelector("img").src = `bc_knob${o.small ? "s" : ""}_${k}.webp`);
   $("#bagOpenA").src = `bc_bag_${k}_full.webp`; $("#bagOpenB").src = `bc_bag_${k}_half.webp`;
   document.querySelectorAll("#famPull .fam").forEach((d, i) => d.classList.toggle("on", i === f));
@@ -370,7 +417,7 @@ function refresh() { knobEls.forEach(drawKnob); drawPad(); refreshAdv(); refresh
 $("#rlBrand").onclick = () => { const b = $("#setBox"); b.style.display = b.style.display === "block" ? "none" : "block"; };
 document.querySelectorAll("[data-anim]").forEach(c => c.onclick = () => { prefs.anim = c.dataset.anim; if (NATIVE) call("setPref", "anim", prefs.anim); markAnim(); });
 const markAnim = () => document.querySelectorAll("[data-anim]").forEach(c => c.classList.toggle("on", c.dataset.anim === prefs.anim));
-[75, 100, 125, 150].forEach(z => { const c = document.createElement("span"); c.className = "chip"; c.textContent = z + " %"; c.dataset.z = z;
+[55, 75, 100, 125, 150].forEach(z => { const c = document.createElement("span"); c.className = "chip"; c.textContent = z + " %"; c.dataset.z = z;
   c.onclick = () => { prefs.zoom = z; if (NATIVE) call("setPref", "zoom", z); document.querySelectorAll("#zoomBtns .chip").forEach(x => x.classList.toggle("on", +x.dataset.z === z)); }; $("#zoomBtns").appendChild(c); });
 document.querySelectorAll("[data-url]").forEach(a => a.onclick = e => { e.preventDefault(); if (NATIVE) call("openUrl", a.dataset.url); else window.open(a.dataset.url); });
 function fit() { $("#app").style.transform = `scale(${Math.min(window.innerWidth / 960, window.innerHeight / 720)})`; }
@@ -417,7 +464,12 @@ async function start() {
       if (d.preset !== preset) { preset = d.preset; showPreset(); }
       if (d.family !== family) applySkin(d.family); });
     applySkin(st.family | 0);
-  } else { applySkin(0); setInterval(() => { const t = performance.now() / 1000; level = Math.max(0, Math.sin(t * 2.3)) * .25; notes = level > .05 ? 3 : 0; }, 60); }
+  } else {
+    const key = new URLSearchParams(location.search).get("theme");
+    const theme = Math.max(0, FAMS.findIndex(f => f.k === key));
+    preset = Math.max(0, PRESETS.findIndex(p => p.fam === FAMS[theme].fam));
+    applySkin(theme);
+    setInterval(() => { const t = performance.now() / 1000; level = Math.max(0, Math.sin(t * 2.3)) * .25; notes = level > .05 ? 3 : 0; }, 60); }
   markAnim(); document.querySelectorAll("#zoomBtns .chip").forEach(x => x.classList.toggle("on", +x.dataset.z === (prefs.zoom | 0)));
   if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "LA BICRAVE", version: init("version") || "0.1.1"});
   showPreset(); refresh(); fit(); requestAnimationFrame(frame);

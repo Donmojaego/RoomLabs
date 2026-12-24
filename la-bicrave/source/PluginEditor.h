@@ -22,7 +22,8 @@ private:
     BicraveProcessor& proc;
     std::unique_ptr<juce::PropertiesFile> props;
     std::map<juce::String, float> sent; std::set<juce::String> inGesture;
-    int zoom = 100;
+    static constexpr int defaultZoom = 55;
+    int zoom = defaultZoom;
     std::unique_ptr<juce::WebBrowserComponent> web;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BicraveEditor)
 };

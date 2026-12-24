@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(LaBicrave VERSION 0.2.0 LANGUAGES C CXX)
+project(LaBicrave VERSION 0.2.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,7 +44,8 @@ juce_add_plugin(LaBicrave
     NEEDS_WEBVIEW2 TRUE)
 
 file(GLOB BL_UI CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/index.html ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.webp ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.svg ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/*.jpg
-    ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common/brand/rl_eprouvette_mask.png)
 juce_add_binary_data(LaBicraveData SOURCES ${BL_UI})
 rl_add_licensing(LaBicrave ${CMAKE_CURRENT_SOURCE_DIR}/licensing.json)
 

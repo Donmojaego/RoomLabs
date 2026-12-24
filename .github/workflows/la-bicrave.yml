@@ -3,7 +3,7 @@ name: LA BICRAVE
 on:
   push:
     branches: [ main ]
-    paths: [ 'la-bicrave/**', 'common/licensing/**', '.github/workflows/la-bicrave.yml' ]
+    paths: [ 'la-bicrave/**', 'common/licensing/**', 'common/brand/**', '.github/workflows/la-bicrave.yml' ]
   workflow_dispatch:
 
 defaults:
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   WEBVIEW2_VERSION: 1.0.3485.44
@@ -25,7 +25,7 @@ jobs:
     name: Windows VST3 + installeur
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -52,14 +52,12 @@ jobs:
       - name: Tests du moteur
         id: tests
         shell: pwsh
-        continue-on-error: true
         run: |
           & build/Release/BicraveEngineTest.exe RAPPORT-TESTS.md
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: pluginval niveau 7
         id: pv
         shell: pwsh
-        continue-on-error: true
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
@@ -78,7 +76,7 @@ jobs:
             $out = Get-Content $log -Raw -ErrorAction SilentlyContinue
             Write-Output "===== pluginval $P (code $code) ====="; Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "!!!|FAIL|Starting tests|rror" -Context 0,6
             Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 7`n"
-            if ($code -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $code"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
+            if ($code -ne 0 -or $out -notmatch "(?m)^SUCCESS\s*$") { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $code"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
             else { Add-Content RAPPORT-TESTS.md "- [OK] niveau 7 réussi (chargement, état, fréquences et tailles de bloc multiples, automation, interface)" }
           }
           if ($fail) { exit 1 }
@@ -98,28 +96,13 @@ jobs:
           path: |
             la-bicrave/RAPPORT-TESTS.md
             la-bicrave/pv-*.txt
-      - name: Publication dans Releases
-        if: github.ref == 'refs/heads/main'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $tag = "labicrave-v${{ steps.v.outputs.version }}"
-          if (-not (Test-Path RAPPORT-TESTS.md)) { Set-Content RAPPORT-TESTS.md "Tests non exécutés" }
-          gh release view $tag -R $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "LA BICRAVE ${{ steps.v.outputs.version }}" --notes-file RAPPORT-TESTS.md; if ($LASTEXITCODE -ne 0) { exit 1 } }
-          else { gh release edit $tag -R $env:GITHUB_REPOSITORY --notes-file RAPPORT-TESTS.md }
-          gh release upload $tag (Get-ChildItem installer/windows/output/*.exe).FullName RAPPORT-TESTS.md --clobber -R $env:GITHUB_REPOSITORY
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Échec si un test a échoué
-        if: steps.tests.outcome == 'failure' || steps.pv.outcome == 'failure'
-        run: exit 1
+            la-bicrave/installer/windows/output/*.exe
 
   macos:
     name: macOS AU + VST3 + DMG
     runs-on: macos-15-intel
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -132,7 +115,9 @@ jobs:
       - name: Configuration
         run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - name: Compilation
-        run: cmake --build build --config Release --target LaBicrave_VST3 LaBicrave_AU LaBicrave_Standalone --parallel -- -quiet
+        run: cmake --build build --config Release --target LaBicrave_VST3 LaBicrave_AU LaBicrave_Standalone BicraveEngineTest --parallel -- -quiet
+      - name: Tests du moteur
+        run: ./build/Release/BicraveEngineTest RAPPORT-DSP-MAC.md
       - name: auval + pluginval niveau 7 (AU et VST3)
         run: |
           curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pv.zip -d pv
@@ -149,7 +134,7 @@ jobs:
             if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv-$F.txt 2>&1; then echo "- [OK] $F pluginval niveau 7" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $F pluginval niveau 7" >> RAPPORT-MAC.md; grep -n -A6 "!!!" pv-$F.txt | head -60; echo "::error title=pluginval $F::$(tail -n 30 pv-$F.txt | awk '{printf "%s%%0A", $0}')"; fi
           done
           cat RAPPORT-MAC.md
-          echo "fail=$fail" >> "$GITHUB_ENV"
+          test "$fail" = 0
       - name: Installeurs DMG
         run: |
           installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/LaBicrave_artefacts/Release
@@ -160,14 +145,33 @@ jobs:
             la-bicrave/RAPPORT-MAC.md
             la-bicrave/pv-*.txt
             la-bicrave/auval.txt
-      - name: Publication dans Releases
-        if: github.ref == 'refs/heads/main'
+            la-bicrave/RAPPORT-DSP-MAC.md
+            la-bicrave/LaBicrave-macOS-*.dmg
+
+  publish:
+    needs: [windows, macos]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+      - name: Publier les installateurs et les rapports validés
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="labicrave-v${{ steps.v.outputs.version }}"
-          for i in 1 2 3 4 5 6 7 8; do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 60; done
-          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "LA BICRAVE ${{ steps.v.outputs.version }}" --notes "Version de test"
-          gh release upload "$tag" LaBicrave-macOS-*.dmg RAPPORT-MAC.md --clobber -R "$GITHUB_REPOSITORY"
-      - name: Échec si un test a échoué
-        run: test "$fail" = 0
+          set -euo pipefail
+          v=$(sed -nE 's/^project\(LaBicrave VERSION ([0-9.]+) LANGUAGES.*\)/\1/p' la-bicrave/CMakeLists.txt)
+          test -n "$v"
+          test -s "release/rapport-windows/installer/windows/output/LaBicrave-Setup-$v.exe"
+          test -s "release/rapport-macos/LaBicrave-macOS-$v.dmg"
+          mapfile -d '' assets < <(find release -type f -print0)
+          gh release create "labicrave-v$v" "${assets[@]}" --target "$GITHUB_SHA" --prerelease \
+            --title "LA BICRAVE $v" \
+            --notes "Windows x64 (VST3 et Standalone) et macOS universel (VST3, AU et Standalone). Tests du moteur et pluginval niveau 7 validés sur les deux plateformes, auval sur macOS."

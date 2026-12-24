@@ -55,7 +55,7 @@ juce::PropertiesFile& BicraveEditor::prefs()
 void BicraveEditor::applySize()
 {
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / baseH);
-    setResizeLimits (baseW * 6 / 10, baseH * 6 / 10, baseW * 2, baseH * 2);
+    setResizeLimits (baseW / 2, baseH / 2, baseW * 2, baseH * 2);
     setSize (baseW * zoom / 100, baseH * zoom / 100);
 }
 
@@ -64,8 +64,9 @@ BicraveEditor::BicraveEditor (BicraveProcessor& p) : AudioProcessorEditor (p), p
     using WBC = juce::WebBrowserComponent;
     auto* pr = new juce::DynamicObject();
     pr->setProperty ("layout", prefs().getValue ("layout", ""));        // layout par défaut des nouvelles instances
-    pr->setProperty ("zoom", prefs().getIntValue ("zoom", 100));
-    zoom = juce::jlimit (60, 200, prefs().getIntValue ("zoom", 100));
+    zoom = juce::jlimit (50, 200, prefs().getIntValue ("zoom", defaultZoom));
+    pr->setProperty ("zoom", zoom);
+    setOpaque (true);
     auto opts = WBC::Options{}
         .withBackend (WBC::Options::Backend::webview2)
         .withWinWebView2Options (WBC::Options::WinWebView2{}.withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (juce::String ("RoomLabs_LaBicrave"))).withStatusBarDisabled())
@@ -92,7 +93,7 @@ BicraveEditor::BicraveEditor (BicraveProcessor& p) : AudioProcessorEditor (p), p
             if (a.size() >= 2)
             {
                 prefs().setValue (a[0].toString(), a[1]); prefs().saveIfNeeded();
-                if (a[0].toString() == "zoom") { zoom = juce::jlimit (60, 200, (int) a[1]); applySize(); }
+                if (a[0].toString() == "zoom") { zoom = juce::jlimit (50, 200, (int) a[1]); applySize(); }
             }
             done ({});
         })
