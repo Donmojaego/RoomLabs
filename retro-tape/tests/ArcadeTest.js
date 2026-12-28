@@ -19,6 +19,11 @@ for(let index=0;index<catalog.length;index++){
         assert.equal(game.left,0,catalog[index][0]);
         assert(game.score>=0&&Number.isFinite(game.score),catalog[index][0]);
     }
+    const inf=new Cartridge(index,0);
+    for(let ticks=0;ticks<400;ticks++)inf.tick(.05);
+    assert.equal(inf.infinite,true);
+    assert.equal(inf.left,Infinity);
+    assert(inf.age>=19.9&&Number.isFinite(inf.score),catalog[index][0]);
 }
 for(const index of [18,19]){
     const game=new Cartridge(index,15);

@@ -159,6 +159,8 @@ void KaleidoProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     engine.prepare (sampleRate, samplesPerBlock);     // allocations (tables, écho, réverbération) ici
     keyboard.reset();
     nOffs = 0; wasPlaying = false; lastEnd = -1;
+    prevFollow = pFollow->load() > 0.5f; prevHostPlaying = false;
+    stopPlayFromHost.store (false, std::memory_order_relaxed);
 }
 
 void KaleidoProcessor::readSound (kal::SynthParams& p) const
@@ -192,6 +194,11 @@ void KaleidoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             if (auto q = pos->getPpqPosition()) { ppq = *q; ppqOk = true; }
         }
     const bool follow = pFollow->load() > 0.5f;
+    const bool hostStopEdge = (prevHostPlaying && ! hostPlaying);
+    const bool followOnEdge = (! prevFollow && follow);
+    if ((follow && hostStopEdge && pPlay->load() > 0.5f) || (followOnEdge && ! hostPlaying && pPlay->load() > 0.5f))
+        stopPlayFromHost.store (true, std::memory_order_relaxed);
+
     const double bpm = (follow && hostPlaying) ? hostBpm.load() : (double) pTempo->load();
     engine.setTempo (bpm);
     kal::SynthParams sp; readSound (sp); engine.setParams (sp);
@@ -215,8 +222,12 @@ void KaleidoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     auto flushOffs = [&] (int at) { for (int i = 0; i < nOffs; ++i) seqPush (at, 0, offs[(size_t) i].pitch, 0); nOffs = 0; };
 
     const Playable* pat = live.load (std::memory_order_acquire);
-    // Lecture : bouton Lecture du plugin (manuel), ou session du DAW si « Synchro DAW » est activé
-    const bool play = (pPlay->load() > 0.5f || (follow && hostPlaying)) && pat != nullptr && ! pat->notes.empty();
+    // KAL-01 : en NO SYNC DAW (follow=false), le transport hôte ne lance JAMAIS la lecture (bouton Play interne seul) ;
+    // en SYNC DAW (follow=true), la lecture suit l'hôte (et stoppe si l'hôte s'arrête).
+    const bool manualPlay = (pPlay->load() > 0.5f) && ! ((follow && hostStopEdge) || (followOnEdge && ! hostPlaying));
+    const bool play = (manualPlay || (follow && hostPlaying)) && pat != nullptr && ! pat->notes.empty();
+    prevFollow = follow;
+    prevHostPlaying = hostPlaying;
     if (! play)
     {
         if (wasPlaying) { flushOffs (0); wasPlaying = false; lastLoop = -1; }
@@ -386,7 +397,7 @@ juce::File KaleidoProcessor::exportMidi (juce::File dest)
 {
     if (! hasPattern) return {};
     juce::MidiMessageSequence seq;
-    const double tpq = 960, bpm = pFollow->load() > 0.5f ? hostBpm.load() : (double) pTempo->load();
+    const double tpq = 960, bpm = (pFollow->load() > 0.5f && hostWasPlaying.load()) ? hostBpm.load() : (double) pTempo->load();
     seq.addEvent (juce::MidiMessage::tempoMetaEvent ((int) (60000000.0 / bpm)), 0);
     seq.addEvent (juce::MidiMessage::timeSignatureMetaEvent (4, 4), 0);
     for (auto& nt : current.notes)
@@ -504,6 +515,10 @@ void KaleidoProcessor::loadPreset (int index)
 
 void KaleidoProcessor::timerCallback()
 {
+    if (stopPlayFromHost.exchange (false, std::memory_order_relaxed))
+        if (auto* prm = state.getParameter ("play"))
+            if (prm->getValue() > 0.5f) { prm->beginChangeGesture(); prm->setValueNotifyingHost (0.f); prm->endChangeGesture(); }
+
     const double now = juce::Time::getMillisecondCounterHiRes();
     retired.erase (std::remove_if (retired.begin(), retired.end(), [&] (auto& r) { return now - r.second > 3000; }), retired.end());
     {

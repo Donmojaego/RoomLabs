@@ -124,6 +124,13 @@ img{-webkit-user-drag:none}
 .tb:hover{box-shadow:0 0 0 1px var(--acc),0 0 12px var(--glow)}
 .tb:active{transform:translateY(1px)}
 .tb.on{background:var(--acc);color:#1a0f05}
+#syncBtn{gap:6px;letter-spacing:.4px}
+#syncBtn .led{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 4px rgba(0,0,0,.6)}
+#syncBtn.on{background:linear-gradient(180deg,#33d97a,#18a653)!important;color:#051e0f!important;box-shadow:0 0 0 1px #5ff59c,0 0 12px rgba(45,220,120,.55)!important}
+#syncBtn.on .led{background:#eafff2;box-shadow:0 0 6px #fff}
+#syncBtn.nosync{background:linear-gradient(180deg,#3b2226,#1f1013)!important;color:#ffd0d0!important;box-shadow:0 0 0 1px #b85454,0 2px 4px rgba(0,0,0,.45)!important}
+[data-layout=labo] #syncBtn.nosync{background:linear-gradient(180deg,#f7ecec,#e3d0d0)!important;color:#6e2424!important;box-shadow:0 0 0 1px #c77b7b!important}
+#syncBtn.nosync .led{background:#ff5c5c;box-shadow:0 0 4px rgba(255,92,92,.65)}
 .tb svg{width:14px;height:14px;flex:none}
 [data-layout=retro] .light .tb{color:#4a2a10;background:linear-gradient(180deg,#fff7e6,#ead6b0);box-shadow:0 0 0 1px #c49a5e,0 1px 3px rgba(0,0,0,.25)}
 [data-layout=retro] .dark .tb{color:#fbe6bd;background:linear-gradient(180deg,#6a3e1c,#2e170a);box-shadow:0 0 0 1px #c99a45,0 2px 4px rgba(0,0,0,.5)}

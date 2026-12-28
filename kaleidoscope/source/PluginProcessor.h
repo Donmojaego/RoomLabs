@@ -120,6 +120,8 @@ private:
 
     // séquenceur (fil audio)
     double freeBeat = 0, lastEnd = -1; bool wasPlaying = false; int lastLoop = -1;
+    bool prevFollow = false, prevHostPlaying = false;
+    std::atomic<bool> stopPlayFromHost { false };
     struct Off { double beat; int pitch; };
     std::array<Off, 64> offs {}; int nOffs = 0;
     uint32_t humRng = 0x2545F491u;

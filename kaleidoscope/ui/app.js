@@ -353,9 +353,21 @@ function build() {
   watch("smpOn", refreshBank);
 
   // divers
-  UI.play = tb(ICON.play + "Lecture", "Lecture / arrêt dans le plugin (rien ne démarre tout seul)", () => setParam("play", P("play") > .5 ? 0 : 1));
-  UI.sync = tb("Synchro DAW", "Synchro DAW : la boucle joue quand vous lancez la lecture de votre session. Éteint : seulement avec le bouton Lecture.", () => setParam("follow", P("follow") > .5 ? 0 : 1));
-  watch("follow", v => UI.sync.classList.toggle("on", v > .5));
+  UI.play = tb(ICON.play + "Lecture", "Lecture / arrêt manuelle dans le plugin", () => setParam("play", P("play") > .5 ? 0 : 1));
+  UI.sync = tb('<span class="led"></span>NO SYNC DAW', "Interrupteur SYNC DAW / NO SYNC DAW : en NO SYNC DAW, le transport du DAW ne démarre jamais Kaleidoscope", () => {
+    const next = P("follow") > .5 ? 0 : 1;
+    if (next === 1 && P("play") > .5) setParam("play", 0);
+    setParam("follow", next);
+  });
+  UI.sync.id = "syncBtn";
+  const paintSync = v => {
+    const on = v > .5;
+    UI.sync.classList.toggle("on", on);
+    UI.sync.classList.toggle("nosync", !on);
+    UI.sync.innerHTML = `<span class="led"></span>${on ? "SYNC DAW" : "NO SYNC DAW"}`;
+  };
+  watch("follow", paintSync);
+  paintSync(P("follow"));
   watch("play", v => { UI.play.classList.toggle("on", v > .5); UI.play.innerHTML = (v > .5 ? ICON.stop + "Arrêt" : ICON.play + "Lecture"); });
   UI.back = tb(ICON.back + "Retour", "Revenir à la proposition précédente", async () => showPattern(await api("previous")));
   UI.evolve = tb("", "Infini : la mélodie évolue toute seule pendant la lecture", () => openMenu(UI.evolve, [{ items: EVOLVE.map((b, i) => ({ v: i, label: b })) }], Math.round(P("evolve")), v => setParam("evolve", v), { width: 240 }));
@@ -652,7 +664,7 @@ function openGear() {
     { title: "Taille de la fenêtre", cols: 3, items: [60, 70, 80, 90, 100, 120].map(v => ({ v: "z" + v, label: v + " %" })) },
     { title: "Animation", items: [["anime", "Animée (fluide)"], ["reduit", "Réduite (ordinateur lent)"], ["statique", "Fixe"]].map(([v, l]) => ({ v: "v" + v, label: l })) },
     { title: "Mouvement du kaléidoscope", items: [["0", "Classique (0.2)"], ["1", "A — Vif : plus rapide, plus net"], ["2", "B — Croquant : à-coups sur les notes"]].map(([v, l]) => ({ v: "m" + v, label: (String(st.prefs.motion ?? 1) === v ? "✓ " : "") + l })) },
-    { title: "Lecture", items: [{ v: "follow", label: (P("follow") > .5 ? "✓ " : "") + "Synchro DAW (jouer avec la session)" }, { v: "midiOut", label: (P("midiOut") > .5 ? "✓ " : "") + "Envoyer les notes en MIDI" }] },
+    { title: "Lecture", items: [{ v: "follow", label: (P("follow") > .5 ? "✓ SYNC DAW (suit le DAW)" : "NO SYNC DAW (indépendant)") }, { v: "midiOut", label: (P("midiOut") > .5 ? "✓ " : "") + "Envoyer les notes en MIDI" }] },
     { title: "Dossiers", items: [{ v: "fmidi", label: "Mélodies exportées (.mid)" }, { v: "fbanks", label: "Instruments enregistrés" }] },
     { title: "Kaleidoscope " + VERSION, items: [{ v: "edit", label: "Éditer tout le son…" }] },
   ], "z" + z, v => {

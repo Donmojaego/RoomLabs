@@ -25,7 +25,7 @@ public:
     void visibilityChanged() override;
     void parentHierarchyChanged() override;
     static constexpr int baseW = 1000, baseH = 1083;
-    static constexpr float openScale = 0.90f; // -10 % à l'ouverture
+    static constexpr float openScale = 0.85f; // format compact à l'ouverture (-15 %)
     int stageH = baseH, zoomPct = 80;      // hauteur réelle de la scène (vue compacte : panneaux repliés)
 
 private:

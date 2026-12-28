@@ -149,8 +149,8 @@ public:
         addAndMakeVisible(web);setWantsKeyboardFocus(true);setResizable(true,true);setResizeLimits(460,360,2600,1700);
         const auto* display=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
         const auto area=display?display->userArea:juce::Rectangle<int>{0,0,1050,760};
-        const int w=juce::jmin(800,juce::roundToInt(area.getWidth()*.68));
-        setSize(w,juce::jmin(715,juce::roundToInt(area.getHeight()*.79)));
+        const int w=juce::jmin(660,juce::roundToInt(area.getWidth()*.56));
+        setSize(w,juce::jmin(655,juce::roundToInt(w/1.129+74)));
         p.license.start();
         web.goToURL(Browser::getResourceProviderRoot());
         startTimerHz(20);
@@ -222,6 +222,7 @@ private:
         return opts;
     }
     void timerCallback() override {
+        if(!isShowing())return;
         auto state=p.params();auto json=juce::JSON::toString(state,true);
         if(json!=last){
             last=json;web.emitEventIfBrowserIsVisible("params",state);

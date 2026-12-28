@@ -181,15 +181,87 @@ int main (int argc, char** argv)
     {
         proc.loadPreset (12);
         setP (proc, "reverb", 0.77f);
+        setP (proc, "follow", 0.0f);
         auto pat = proc.generate();
         proc.setProjectUi ("layout", "holo");
         juce::MemoryBlock mb; proc.getStateInformation (mb);
         KaleidoProcessor other; other.setStateInformation (mb.getData(), (int) mb.getSize());
         auto op = other.patternInfo();
         const bool ok = other.currentPreset.load() == 12 && std::abs (other.state.getRawParameterValue ("reverb")->load() - 0.77f) < 1e-3f
+                     && other.state.getRawParameterValue ("follow")->load() < 0.5f
                      && op.getProperty ("notes", {}).size() == pat.getProperty ("notes", {}).size()
                      && other.getProjectUi().getProperty ("layout", "").toString() == "holo";
-        line (ok, U ("état du projet sauvegardé et rappelé (preset, réglages, mélodie identique, layout)"));
+        line (ok, U ("état du projet sauvegardé et rappelé (preset, réglages, synchro DAW, mélodie identique, layout)"));
+    }
+
+    // 9. KAL-01 : interrupteur SYNC DAW / NO SYNC DAW avec faux transport hôte
+    {
+        struct FakePlayHead final : public juce::AudioPlayHead
+        {
+            bool playing = false; double ppq = 0.0;
+            juce::Optional<PositionInfo> getPosition() const override
+            {
+                PositionInfo info;
+                info.setIsPlaying (playing);
+                info.setBpm (128.0);
+                info.setPpqPosition (ppq);
+                return info;
+            }
+        } ph;
+
+        proc.setPlayHead (&ph);
+        proc.setRateAndBufferSizeDetails (48000, 256); proc.prepareToPlay (48000, 256);
+        proc.generate();
+        juce::AudioBuffer<float> buf (2, 256);
+        auto runBlocks = [&] (int count) {
+            double e = 0;
+            for (int k = 0; k < count; ++k) {
+                if (ph.playing) ph.ppq += (128.0 / 60.0) * (256.0 / 48000.0);
+                juce::MidiBuffer m; proc.processBlock (buf, m);
+                for (int s = 0; s < 256; ++s) e += buf.getSample (0, s) * buf.getSample (0, s);
+            }
+            return e;
+        };
+
+        // Purger toute note / queue d'effet résiduelle avant le test KAL-01
+        setP (proc, "follow", 0); setP (proc, "play", 0); ph.playing = false;
+        runBlocks (350);
+
+        // 1) NO SYNC DAW (follow=0) + DAW Play -> ne doit PAS démarrer ni déclencher de note
+        const int hitsBeforeNoSync = proc.feedback().noteHits.load();
+        ph.playing = true;
+        runBlocks (120);
+        const bool stayedIdle = proc.seqStep.load() < 0 && proc.feedback().noteHits.load() == hitsBeforeNoSync;
+
+        // 2) NO SYNC DAW + Play interne -> doit jouer manuellement malgré DAW arrêté
+        ph.playing = false; setP (proc, "play", 1);
+        const double eManualPlay = runBlocks (120);
+        const bool manualOk = eManualPlay > 1e-3 && proc.seqStep.load() >= 0;
+
+        // 3) Passage SYNC DAW (follow=1) pendant DAW en lecture -> suit le transport hôte
+        setP (proc, "play", 0); setP (proc, "follow", 1); ph.playing = true;
+        const double eSyncDawPlay = runBlocks (120);
+        const bool syncPlayOk = eSyncDawPlay > 1e-3 && proc.seqStep.load() >= 0;
+
+        // 4) Retour NO SYNC DAW pendant DAW Play -> s'arrête immédiatement, aucune nouvelle note
+        setP (proc, "follow", 0); runBlocks (10);
+        const int hitsAfterStop = proc.feedback().noteHits.load();
+        runBlocks (100);
+        const bool backOffOk = proc.seqStep.load() < 0 && proc.feedback().noteHits.load() == hitsAfterStop;
+
+        // 5) Sauvegarde / restauration en mode SYNC DAW (follow=1) et NO SYNC DAW (follow=0)
+        setP (proc, "follow", 1);
+        juce::MemoryBlock mb; proc.getStateInformation (mb);
+        KaleidoProcessor restored; restored.setStateInformation (mb.getData(), (int) mb.getSize());
+        const bool savedSync = restored.state.getRawParameterValue ("follow")->load() > 0.5f;
+
+        proc.setPlayHead (nullptr);
+        line (stayedIdle && manualOk && syncPlayOk && backOffOk && savedSync,
+              U ("KAL-01 SYNC DAW / NO SYNC DAW (idle=") + juce::String ((int) stayedIdle)
+              + U (" manual=") + juce::String ((int) manualOk)
+              + U (" sync=") + juce::String ((int) syncPlayOk)
+              + U (" stop=") + juce::String ((int) backOffOk)
+              + U (" save=") + juce::String ((int) savedSync) + ")");
     }
 
     std::fputs (rep.toRawUTF8(), stdout);

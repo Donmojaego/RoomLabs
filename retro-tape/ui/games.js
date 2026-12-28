@@ -28,7 +28,7 @@ const colors=['#8af86e','#ffc252','#6ad9ff','#fd78ad'];
 class Cartridge {
  constructor(index, seconds, seed=1361+index*9151) {
   this.index=index;this.family=catalog[index][1];
-  this.left=seconds;this.age=0;this.score=0;this.seed=seed>>>0;
+  this.infinite=seconds<=0;this.left=this.infinite?Infinity:seconds;this.age=0;this.score=0;this.seed=seed>>>0;
   this.keys=new Set();this.objects=[];this.flash=0;this.sound=null;
   this.spawn=0;this.motion=0;this.player={x:180,y:166};this.direction=[1,0];
   this.snake=[[8,6],[7,6],[6,6]];this.food=[13,6];
@@ -58,8 +58,8 @@ class Cartridge {
   if(this.family==='maze')this.walk(x,y);
  }
  tick(dt){
-  if(this.left<=0)return;
-  dt=Math.min(this.left,dt);this.left-=dt;this.age+=dt;this.flash=Math.max(0,this.flash-dt);
+  if(!this.infinite&&this.left<=0)return;
+  dt=this.infinite?dt:Math.min(this.left,dt);if(!this.infinite)this.left-=dt;this.age+=dt;this.flash=Math.max(0,this.flash-dt);
   if(this.family==='course')this.course(dt);
   else if(this.family==='snake')this.crawl(dt);
   else if(this.family==='blocks'){this.motion+=dt;if(this.motion>(this.index===9?.36:.56)){this.motion=0;this.drop();}}
