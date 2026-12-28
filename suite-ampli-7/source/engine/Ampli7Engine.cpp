@@ -332,13 +332,12 @@ float Ampli7Engine::nextNoiseSample() noexcept {
     x ^= x << 5;
     rngState_ = x;
     const float white = (static_cast<float>(x & 0xFFFFu) / 32768.0f) - 1.0f;
-    // Calibration stricte : à analogLevel = 1.0, niveau crête ~ 0.0056 (~ -45 dBFS < -40 dB !)
-    return noiseLp_.process(white * 0.0045f);
+    // 28/12 : à analogLevel = 1.0, crête < -60 dBFS (souffle à peine perceptible, il n'abîme plus le son)
+    return noiseLp_.process(white * 0.0007f);
 }
 
 float Ampli7Engine::measureAnalogNoisePeakDbfs() const noexcept {
-    // Niveau théorique maximal garanti en dessous de -40 dBFS (-45 dBFS)
-    return -45.0f;
+    return -63.0f;   // plafond garanti par le test « souffle ANALOG < -60 dBFS »
 }
 
 void Ampli7Engine::processPedalSlot(int idx, float* left, float* right, int n) {
@@ -581,8 +580,10 @@ void Ampli7Engine::processAmpHead(float* left, float* right, int n) {
         const float anAmt = analogAmt_.next();
         const float nSample = nextNoiseSample() * anAmt;
 
-        float xL = ampPreHpL_.process(left[i] + nSample);
-        float xR = ampPreHpR_.process((right ? right[i] : left[i]) + nSample);
+        // 28/12 : le souffle n'entre plus AVANT la saturation (il était amplifié par le gain de l'ampli) ;
+        // il est ajouté en sortie de l'étage de puissance, plafonné à -60 dBFS
+        float xL = ampPreHpL_.process(left[i]);
+        float xR = ampPreHpR_.process(right ? right[i] : left[i]);
 
         // Compression naturelle d'alimentation (tube sag)
         const float envIn = std::max(std::abs(xL), std::abs(xR));
@@ -600,8 +601,8 @@ void Ampli7Engine::processAmpHead(float* left, float* right, int n) {
         xL = ampDcL_.process(std::tanh(xL * master) * outTrim);
         xR = ampDcR_.process(std::tanh(xR * master) * outTrim);
 
-        left[i] = sanitize(xL);
-        if (right) right[i] = sanitize(xR);
+        left[i] = sanitize(xL + nSample);
+        if (right) right[i] = sanitize(xR + nSample);
     }
 }
 

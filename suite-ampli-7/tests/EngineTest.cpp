@@ -76,8 +76,8 @@ TestResult testAnalogNoiseBelowMinus40Db() {
     AmpHeadParams a{};
     a.model = AmpModel::TweedDeluxe59;
     a.analogLevel = 1.0f;
-    a.gain = 0.25f;
-    a.master = 0.5f;
+    a.gain = 1.0f;     // gain et master au maximum : le souffle ne doit pas être amplifié
+    a.master = 1.0f;
     eng.setAmpParams(a);
 
     CabMicParams cm{};
@@ -90,10 +90,10 @@ TestResult testAnalogNoiseBelowMinus40Db() {
 
     const float pk = std::max(measurePeak(l), measurePeak(r));
     const float pkDb = Ampli7Engine::gainToDb(std::max(1.0e-7f, pk));
-    const bool ok = (pkDb < -40.0f) && !hasBadValues(l);
+    const bool ok = (pkDb < -60.0f) && !hasBadValues(l);
     std::ostringstream os;
-    os << "Bruit ANALOG à 100% = " << std::fixed << std::setprecision(1) << pkDb << " dBFS (< -40 dB)";
-    return { "Calibration ANALOG (< -40 dB)", ok, os.str() };
+    os << "Bruit ANALOG à 100% = " << std::fixed << std::setprecision(1) << pkDb << " dBFS (< -60 dB, gain et master au max)";
+    return { "Calibration ANALOG (< -60 dB)", ok, os.str() };
 }
 
 TestResult testAll8AmpsAnd28Pedals() {
