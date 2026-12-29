@@ -17,10 +17,10 @@ button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);box-shadow:0 
 #app:not(.arcade){width:min(100%,660px,calc((100dvh - 50px)*var(--layout-ratio,1.129)))}
 #face{position:relative;width:100%;aspect-ratio:var(--ratio);isolation:isolate;border-radius:15px;container-type:inline-size}
 #faceArt{position:absolute;inset:0;width:100%;height:100%;border-radius:15px;user-select:none;pointer-events:none}
-#nameplate{position:absolute;border-radius:4px;display:grid;place-items:center;white-space:nowrap;letter-spacing:.12em;font:900 italic clamp(10px,3.1cqw,30px) system-ui,sans-serif;line-height:1;text-shadow:0 1.5px 2px #0006}
-#app[data-skin="0"] #nameplate{color:#211923;background:linear-gradient(170deg,#eadccd,#dfd0be)}
-#app[data-skin="1"] #nameplate{color:#f4dfc9;background:linear-gradient(155deg,#252220,#1c1917)}
-#app[data-skin="2"] #nameplate{color:#e6f6ff;background:linear-gradient(150deg,#12346e,#0b1b3c);box-shadow:0 0 0 1px #4fa4e855}
+#nameplate{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding-left:.4%;white-space:nowrap;letter-spacing:.10em;font:900 italic clamp(10px,3.15cqw,30px)/1 system-ui,sans-serif;background:transparent;pointer-events:none;user-select:none}
+#app[data-skin="0"] #nameplate{color:#211923;text-shadow:0 1px 0 #ffffff66}
+#app[data-skin="1"] #nameplate{color:#f4ede3;text-shadow:0 2px 3px #000c}
+#app[data-skin="2"] #nameplate{color:#e6f6ff;text-shadow:0 0 8px #4cc3ff88,0 2px 3px #000c}
 .placed{position:absolute}
 .screen{background:radial-gradient(ellipse at 42% 60%,#0b211f,#041010 84%);border:1px solid color-mix(in srgb,var(--ink) 70%,black);
 box-shadow:inset 0 0 0 1px #000,0 0 8px color-mix(in srgb,var(--ink) 24%,transparent);border-radius:7px;color:var(--ink);overflow:hidden;font-family:Consolas,monospace}
@@ -39,6 +39,10 @@ canvas{display:block;width:100%;height:100%;min-height:0;object-fit:contain;imag
 #app[data-skin="1"] .coverBtn{background:linear-gradient(#382c24,#171412);border:1.5px solid #593b23}
 #app[data-skin="2"] .coverBtn{background:linear-gradient(#1f4482,#0d1b38);border:1.5px solid #3c78c8}
 #synth[aria-pressed=true],#play[aria-pressed=true],#facePause[aria-pressed=true]{border-color:var(--ink)!important;color:var(--ink);box-shadow:0 0 9px color-mix(in srgb,var(--ink) 55%,transparent),inset 0 1px 0 #ffffff40}
+.topActionBtn{font-size:clamp(7.5px,1.45cqw,11.5px);letter-spacing:.04em;border-radius:8px}
+#app[data-skin="0"] .topActionBtn{color:#f4edf8}
+#app[data-skin="1"] .topActionBtn{color:#f5dfc8}
+#app[data-skin="2"] .topActionBtn{color:#e4f5ff}
 .coverBtn:disabled{opacity:1;color:#7c7580;cursor:default}
 #startFace{border-radius:50%;font-size:clamp(8px,1.85cqw,15px);letter-spacing:.06em;border-width:2px}
 #app[data-skin="0"] #startFace{background:radial-gradient(circle at 35% 30%,#4e3c62,#281c38 72%);border-color:#150f20;color:#f4edf8;box-shadow:0 4px 10px #000b,inset 0 1.5px 2px #ffffff38}
@@ -116,7 +120,9 @@ dialog form{display:flex;gap:5px;flex-wrap:wrap}
 <main id="app" data-skin="0">
  <section id="face" aria-label="Façade Retro Tape">
   <img id="faceArt" alt="">
-  <div id="nameplate">RETRO TAPE</div>
+  <div id="nameplate" class="placed">RETRO TAPE</div>
+  <button id="skinBtn" type="button" class="coverBtn topActionBtn placed" aria-label="Changer de skin">POCKET</button>
+  <button id="arcadeButton" type="button" class="coverBtn topActionBtn placed" aria-label="Mode Arcade">ARCADE</button>
   <div id="presetRack" class="placed screen">
    <span>PRESETS</span>
    <select id="bank" aria-label="Banque du jeu"></select>
@@ -151,12 +157,11 @@ dialog form{display:flex;gap:5px;flex-wrap:wrap}
   </div>
  </section>
  <div id="bar"><div class="group">
-   <select id="skin" aria-label="Skin"><option>Pocket Circuit</option><option>Arcade Turbo</option><option>Crystal Link</option></select>
+   <button id="scoreButtonTop" type="button">Records</button>
    <div id="playTools" class="group" hidden>
     <select id="duration" aria-label="Durée"><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="0">∞ Libre</option></select>
-    <button id="pause">Pause</button><button id="quit">Quitter</button><button id="scoreButton">Records</button>
+    <button id="pause">Pause</button><button id="quit">Quitter</button>
    </div>
-   <button id="arcadeButton">Arcade</button>
   </div><span class="brand"><img id="logo" alt="">ROOM LABS AUDIO</span></div>
  <section id="arcade" aria-label="Mode Arcade">
    <div id="arcadeMount"></div>
@@ -183,19 +188,23 @@ function native(name,...params){if(!backend)return Promise.resolve();return new 
  const resultId=seq++;pending.set(resultId,resolve);backend.emitEvent('__juce__invoke',{name,params,resultId});
 });}
 const palette=['#a0ff66','#ffba51','#6fdaff'];
+const skinLabels=['POCKET','TURBO','CRYSTAL'];
 const skins=[
- ['pocket.png',945/837,[14.50,14.30,34.90,5.10],[15.30,26.20,26.40,24.80],[48.30,23.30,41.10,29.40],
-  [15.05,57.50,15.10,7.60],[30.15,57.50,14.60,7.60],[45.30,57.50,8.80,7.60],[54.60,56.60,35.80,9.20],
-  [81.80,72.52,11.85,13.38],[61.06,69.65,18.31,20.31],
-  [[9.74,71.92,9.52,10.75],[22.33,71.92,9.52,10.75],[34.71,71.92,9.52,10.75],[47.83,71.92,9.52,10.75]]],
- ['turbo.png',945/837,[14.50,14.30,34.90,5.10],[15.30,26.20,26.40,24.80],[48.30,23.30,41.10,29.40],
-  [15.05,59.15,15.10,7.65],[30.15,59.15,14.60,7.65],[45.30,59.15,8.80,7.65],[54.60,58.25,35.80,9.20],
-  [81.80,73.84,12.49,14.10],[61.38,71.45,18.10,20.43],
-  [[9.63,72.76,9.31,10.51],[22.22,72.76,9.31,10.51],[34.71,72.76,9.31,10.51],[47.72,72.76,9.31,10.51]]],
- ['crystal.png',945/837,[14.50,14.30,34.90,5.10],[15.66,26.20,25.40,22.80],[48.15,23.80,41.38,27.10],
-  [15.35,57.35,14.70,7.90],[30.05,57.35,14.20,7.90],[44.85,57.35,8.80,7.90],[54.20,56.50,36.20,9.20],
-  [81.48,72.64,13.12,14.81],[61.06,67.74,19.15,23.66],
-  [[9.63,72.52,9.95,11.23],[22.33,72.52,9.95,11.23],[34.92,72.52,9.95,11.23],[47.83,72.52,9.95,11.23]]]
+ ['pocket.png',945/837,[14.20,14.10,33.50,5.20],[60.60,13.80,13.00,5.60],[74.20,13.80,10.60,5.60],
+  [15.30,26.20,26.40,24.80],[48.30,23.30,41.10,29.40],
+  [15.05,57.50,14.90,7.50],[30.35,57.50,14.40,7.50],[45.30,57.50,8.80,7.50],[54.60,56.60,35.80,9.20],
+  [82.10,72.80,11.60,13.10],[61.50,69.80,17.70,20.00],
+  [[10.28,73.75,8.05,9.09],[22.78,73.75,8.05,9.09],[35.38,73.75,8.05,9.09],[48.28,73.75,8.05,9.09]]],
+ ['turbo.png',945/837,[14.20,14.10,33.50,5.20],[60.60,14.00,13.00,5.50],[74.20,14.00,10.60,5.50],
+  [15.30,26.20,26.40,24.80],[48.30,23.30,41.10,29.40],
+  [15.05,59.00,14.90,7.50],[30.35,59.00,14.40,7.50],[45.30,59.00,8.80,7.50],[54.60,58.10,35.80,9.20],
+  [82.10,73.20,11.80,13.32],[61.50,70.20,17.70,20.00],
+  [[10.18,73.75,8.05,9.09],[22.78,73.75,8.05,9.09],[35.38,73.75,8.05,9.09],[48.28,73.75,8.05,9.09]]],
+ ['crystal.png',945/837,[14.20,14.10,33.50,5.20],[60.60,13.80,13.00,5.60],[74.20,13.80,10.60,5.60],
+  [16.20,26.80,23.20,23.00],[47.90,23.80,40.90,27.70],
+  [15.35,57.40,14.60,7.60],[30.35,57.40,14.20,7.60],[45.10,57.40,8.80,7.60],[54.40,56.50,36.00,9.20],
+  [82.20,72.60,12.00,13.55],[61.40,68.60,18.20,21.40],
+  [[10.98,73.05,8.05,9.09],[23.58,73.05,8.05,9.09],[36.38,73.05,8.05,9.09],[48.98,73.05,8.05,9.09]]]
 ];
 const patches=['Pulse Driver','Pixel Bass','Noise Kick','Arcade Arp','Save Point Pad','Turbo Sub','Glass Bell','Pixel Snare',
  'Pocket Lead','Lunar Organ','Crystal Arp','Chip Sub','Digital Hat','Signal Brass','Sleep Circuit','Hyper Lead',
@@ -232,11 +241,11 @@ function place(node,v){Object.assign(node.style,{left:v[0]+'%',top:v[1]+'%',widt
 function skin(index){
  if(index===currentSkin||!skins[index])return;
  currentSkin=index;
- const [file,aspect,title,preset,display,synth,play,facePause,timerStrip,start,pad,dials]=skins[index];
- G('app').style.setProperty('--ink',palette[index]);G('app').dataset.skin=index;G('skin').selectedIndex=index;
+ const [file,aspect,title,skinB,arcB,preset,display,synth,play,facePause,timerStrip,start,pad,dials]=skins[index];
+ G('app').style.setProperty('--ink',palette[index]);G('app').dataset.skin=index;G('skinBtn').textContent=skinLabels[index];
  G('app').style.setProperty('--layout-ratio',aspect);
  G('faceArt').src=image(file);G('face').style.setProperty('--ratio',aspect);
- for(const [id,r] of Object.entries({nameplate:title,presetRack:preset,gamePanel:display,synth,play,facePause,timerStrip,startFace:start,dpad:pad}))place(G(id),r);
+ for(const [id,r] of Object.entries({nameplate:title,skinBtn:skinB,arcadeButton:arcB,presetRack:preset,gamePanel:display,synth,play,facePause,timerStrip,startFace:start,dpad:pad}))place(G(id),r);
  knobs.forEach((el,i)=>place(el,dials[i]));
 }
 function refresh(){
@@ -255,7 +264,7 @@ function set(id,value){params[id]=value;native('param',id,value);refresh();}
 function receive(value){if(value){Object.assign(params,value);refresh();}}
 backend?.addEventListener('params',receive);
 native('state').then(receive);
-G('skin').onchange=()=>{params.skin=G('skin').selectedIndex;skin(params.skin);native('skin',params.skin);};
+G('skinBtn').onclick=()=>{params.skin=(params.skin+1)%skins.length;skin(params.skin);native('skin',params.skin);};
 G('bank').onchange=()=>set('bank',Number(G('bank').value));
 G('patch').onchange=()=>set('preset',Number(G('patch').value));
 G('audition').onclick=()=>native('audition',params.bank,params.preset,params.color);
@@ -394,7 +403,7 @@ G('duration').onchange=()=>{duration(G('duration').value);G('duration').blur();}
 G('arcadeDuration').onchange=()=>{duration(G('arcadeDuration').value);G('arcadeDuration').blur();};
 G('startFace').onclick=G('arcadeStart').onclick=startGame;
 G('facePause').onclick=G('pause').onclick=G('arcadePause').onclick=pause;G('quit').onclick=G('arcadeQuit').onclick=quit;
-G('scoreButton').onclick=G('arcadeScores').onclick=showScores;G('savedButton').onclick=showSaved;
+G('scoreButtonTop').onclick=G('arcadeScores').onclick=showScores;G('savedButton').onclick=showSaved;
 G('synth').onclick=()=>switchMode('synth');G('play').onclick=()=>switchMode('play');
 G('arcadeButton').onclick=()=>switchMode('arcade');
 G('back').onclick=async()=>{if(full||document.fullscreenElement)await fullscreen(false);switchMode('synth');};
