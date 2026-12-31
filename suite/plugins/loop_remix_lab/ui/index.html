@@ -33,7 +33,7 @@ const layout = {
     RL.key({ id: "style", choice: true, label: "STYLE", x: 64, y: 66, w: 170, h: 38, menuTitle: "STYLE", tip: "Style de remix" });
     RL.key({ label: "VARIATION", x: 244, y: 66, w: 130, h: 38, onClick: () => generate(RL), tip: "Nouveau motif dans le style choisi" });
     RL.key({ label: "EFFACER", x: 384, y: 66, w: 110, h: 38, onClick: () => { for (let i = 0; i < 16; i++) RL.set("s" + i, 0); }, tip: "Tous les pas à « — » (son intact)" });
-    RL.knob({ id: "density", label: "DENSITÉ", x: 560, y: 78, d: 34, size: 1, tip: "Quantité d'effets générés" });
+    RL.knob({ id: "density", label: "DENSITÉ", x: 560, y: 71, d: 32, size: 1, tip: "Quantité d'effets générés" });
     const grid = RL.screen({ frame: 0, draw: drawGrid });
     grid.e.style.cursor = "pointer";
     const stepAt = ev => { const r = grid.e.getBoundingClientRect(); return Math.min(15, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * 16))); };

@@ -10,8 +10,9 @@ constexpr auto count = surgical_eq::Engine::bandCount;
 constexpr std::array frequencies{30., 55., 90., 160., 280., 450., 750., 1250., 2200., 3800., 6800., 12000.};
 constexpr std::array fields{"freq", "gain", "q", "threshold", "attack", "range", "type", "slope", "bandBypass", "dynamic"};
 constexpr std::array skins{"ocean", "moss", "wood", "carrara"};
-constexpr std::array skinLabels{"Ciel & Vagues", "Mousse & Pierre", "Noyer & Erable", "Carrare & Champagne"};
-constexpr std::array accent{0xff7dd9ffu, 0xffa4ef8cu, 0xffffb455u, 0xffffe0a1u};
+constexpr std::array skinLabels{"Ciel & Vagues", "Mousse & Pierre", "Noyer & \xc3\x89rable", "Carrare & Champagne"};
+constexpr std::array accent{0xff7dd9ffu, 0xffa4ef8cu, 0xffffb455u, 0xffffd88au};
+constexpr std::array plateInk{0xff142836u, 0xffe4ece2u, 0xff2b1c12u, 0xff25272cu};
 constexpr int fftSize = 2048;
 
 String bandId(int band, int field) {
@@ -216,7 +217,7 @@ public:
                 caps[skin][i] = asset(key + "-" + fields[i] + "-cap.png");
             for (int i = 0; i < count; ++i)
                 leds[skin][i] = asset(key + "-led-" + String(i + 1).paddedLeft('0', 2) + ".png");
-            skinMenu.addItem(skinLabels[skin], skin + 1);
+            skinMenu.addItem(String::fromUTF8(skinLabels[skin]), skin + 1);
         }
         logo = asset("rl_eprouvette_mask.png");
         for (int i = 0; i < 6; ++i) {
@@ -228,11 +229,14 @@ public:
         }
         for (int i = 0; i < count; ++i) {
             lamps[i].setTitle("Band " + String(i + 1));
+            lamps[i].setMouseCursor(MouseCursor::PointingHandCursor);
             lamps[i].onClick = [this, i] { selectBand(i); };
             addAndMakeVisible(lamps[i]);
         }
-        for (auto* control : std::array<Component*, 7>{&skinMenu, &type, &slope, &bandBypass, &dynamic, &solo, &pre})
+        for (auto* control : std::array<Component*, 7>{&skinMenu, &type, &slope, &bandBypass, &dynamic, &solo, &pre}) {
+            control->setLookAndFeel(&knobLook);
             addAndMakeVisible(control);
+        }
         type.addItemList({"Bell", "HP", "LP"}, 1);
         for (int i = 1; i <= 8; ++i)
             slope.addItem(String(i * 12) + " dB/oct", i);
@@ -240,6 +244,7 @@ public:
         dynamic.setTitle("Dynamic EQ");
         solo.setTitle("Solo Band");
         pre.setTitle("Spectrum Pre or Post EQ");
+        bypass.setLookAndFeel(&knobLook);
         addAndMakeVisible(bypass);
         bypassAttachment = std::make_unique<State::ButtonAttachment>(p.state, "bypass", bypass);
         skinMenu.onChange = [this] { p.skin.store(jlimit(0, 3, skinMenu.getSelectedItemIndex())); applySkin(); };
@@ -258,21 +263,23 @@ public:
         p.solo.store(-1);
         for (auto& knob : knobs)
             knob.setLookAndFeel(nullptr);
+        for (auto* control : std::array<Component*, 8>{&skinMenu, &type, &slope, &bandBypass, &dynamic, &solo, &pre, &bypass})
+            control->setLookAndFeel(nullptr);
     }
     void resized() override {
         const auto& l = layouts[skin];
         skinMenu.setBounds(getWidth() - 208, 7, 196, 25);
-        bypass.setBounds(getWidth() - 310, 7, 92, 25);
-        type.setBounds(box({195, 211, 51, 13}).toNearestInt());
-        slope.setBounds(box({195, 228, 51, 13}).toNearestInt());
-        bandBypass.setBounds(box({249, 227, 9, 9}).toNearestInt());
-        solo.setBounds(box({249, 211, 9, 9}).toNearestInt());
-        pre.setBounds(box({249, 243, 9, 9}).toNearestInt());
-        dynamic.setBounds(box({308, 225, 11, 13}).toNearestInt());
+        bypass.setBounds(getWidth() - 314, 7, 96, 25);
+        type.setBounds(box({554, 566, 128, 30}).toNearestInt());
+        slope.setBounds(box({554, 606, 128, 30}).toNearestInt());
+        solo.setBounds(box({704, 566, 24, 24}).toNearestInt());
+        bandBypass.setBounds(box({704, 600, 24, 24}).toNearestInt());
+        pre.setBounds(box({704, 634, 24, 24}).toNearestInt());
+        dynamic.setBounds(box({893, 600, 26, 26}).toNearestInt());
         for (int i = 0; i < count; ++i)
-            lamps[i].setBounds(box(Rectangle<float>{12, 13}.withCentre(l.lamps[i])).toNearestInt());
+            lamps[i].setBounds(box(Rectangle<float>{30, 34}.withCentre(l.lamps[i])).toNearestInt());
         for (int i = 0; i < 6; ++i) {
-            const float size = i == 2 ? 22.f : i < 2 ? 39.f : 27.f;
+            const float size = i == 2 ? 64.f : i < 2 ? 108.f : 78.f;
             knobs[i].setBounds(box(Rectangle<float>{size, size}.withCentre(l.knobs[i])).toNearestInt());
             knobs[i].getProperties().set("cap", i);
         }
@@ -280,6 +287,7 @@ public:
     void paint(Graphics& g) override {
         const auto& l = layouts[skin];
         g.fillAll(Colour(0xff141820));
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
         g.setColour(Colours::white);
         g.setFont(FontOptions(17.f, Font::bold));
         g.drawText("SURGICAL EQ 12-BAND", 42, 4, 310, 31, Justification::centredLeft);
@@ -292,26 +300,83 @@ public:
         g.drawImage(panels[skin], panel);
         const auto graph = box(l.graph);
         drawGraph(g, graph);
+
+        const auto ink = Colour(plateInk[skin]);
+        // Etched IN / OUT meter labels
+        g.setColour(ink);
+        g.setFont(FontOptions(jmax(9.f, box({0, 0, 0, 15}).getHeight()), Font::bold));
+        g.drawText("IN", box({68, 388, 72, 22}).toNearestInt(), Justification::centred);
+        g.drawText("OUT", box({1202, 388, 72, 22}).toNearestInt(), Justification::centred);
+        for (int i = 0; i < 2; ++i)
+            drawMeter(g, box(l.meters[i]), box(l.readouts[i]), i);
+
+        // Etched EQ Control Deck frame & 12 band jewel LEDs + numbers
+        const auto deck = box({494, 554, 348, 122});
+        g.setColour(ink.withAlpha(.10f));
+        g.fillRoundedRectangle(deck, 6.f);
+        g.setColour(ink.withAlpha(.28f));
+        g.drawRoundedRectangle(deck, 6.f, 1.f);
+
         for (int i = 0; i < count; ++i) {
-            const auto lamp = box(Rectangle<float>{9, 9}.withCentre(l.lamps[i]));
-            g.setOpacity(selected == i ? 1.f : p.settings(i).enabled ? .72f : .22f);
+            const auto lamp = box(Rectangle<float>{26, 26}.withCentre(l.lamps[i]));
+            g.setOpacity(selected == i ? 1.f : p.settings(i).enabled ? .76f : .26f);
             g.drawImage(leds[skin][i], lamp);
             g.setOpacity(1.f);
             if (selected == i) {
                 g.setColour(colour());
-                g.drawEllipse(lamp.expanded(1.f), 1.f);
+                g.drawEllipse(lamp.expanded(2.f), 1.8f);
             }
+            g.setColour(ink.withAlpha(selected == i ? 1.f : .78f));
+            g.setFont(FontOptions(jmax(9.f, box({0, 0, 0, 15}).getHeight()), Font::bold));
+            g.drawText(String(i + 1), box({l.lamps[i].x - 16.f, 531.f, 32.f, 18.f}).toNearestInt(), Justification::centred);
         }
-        for (int i = 0; i < 2; ++i)
-            drawMeter(g, box(l.meters[i]), box(l.readouts[i]), i);
+
+        // Clean vector labels in central zone (zero overlap with Bell / dB/oct ComboBoxes)
+        g.setColour(ink);
+        g.setFont(FontOptions(jmax(9.f, box({0, 0, 0, 15}).getHeight()), Font::bold));
+        g.drawText("TYPE", box({500, 566, 52, 30}).toNearestInt(), Justification::centredRight);
+        g.drawText("SLOPE", box({500, 606, 52, 30}).toNearestInt(), Justification::centredRight);
+        g.drawText("SOLO", box({734, 566, 98, 24}).toNearestInt(), Justification::centredLeft);
+        g.drawText("BYPASS", box({734, 600, 98, 24}).toNearestInt(), Justification::centredLeft);
+        g.drawText("PRE/POST", box({734, 634, 98, 24}).toNearestInt(), Justification::centredLeft);
+
+        // Dynamics header bracket + DYN ON label
+        const auto dynHdr = box({932, 514, 332, 22});
+        g.setColour(ink);
+        g.drawText("DYNAMICS", dynHdr.toNearestInt(), Justification::centred);
+        g.setColour(ink.withAlpha(.42f));
+        g.drawHorizontalLine(roundToInt(dynHdr.getCentreY()), box({934, 0, 0, 0}).getX(), dynHdr.getCentreX() - 48.f);
+        g.drawHorizontalLine(roundToInt(dynHdr.getCentreY()), dynHdr.getCentreX() + 48.f, box({1264, 0, 0, 0}).getX());
+        g.setColour(ink);
+        g.drawText("DYN ON", box({872, 566, 68, 24}).toNearestInt(), Justification::centred);
+
+        // Knobs: crisp tick rings + etched labels + recessed digital readouts
+        constexpr std::array knobTitles{"FREQ", "GAIN", "Q", "THRESHOLD", "ATTACK", "RANGE"};
         constexpr std::array units{" Hz", " dB", "", " dB", " ms", " dB"};
         for (int i = 0; i < 6; ++i) {
-            const auto readout = box(Rectangle<float>{36, 10}.withCentre({l.knobs[i].x, 263.f}));
-            g.setColour(Colour(0xff151b20));
-            g.fillRoundedRectangle(readout, 2.f);
+            const float radius = (i == 2 ? 32.f : i < 2 ? 54.f : 39.f);
+            const auto c = box(Rectangle<float>{0, 0}.withCentre(l.knobs[i])).getCentre();
+            for (int t = 0; t <= 16; ++t) {
+                const float a = jmap(float(t) / 16.f, 3.85f, 8.71f);
+                const Point<float> dir(std::sin(a), -std::cos(a));
+                const float rIn = box({0, 0, radius + 4.f, 0}).getWidth();
+                const float rOut = box({0, 0, radius + (t % 4 == 0 ? 10.f : 7.f), 0}).getWidth();
+                g.setColour(ink.withAlpha(t % 4 == 0 ? .65f : .35f));
+                g.drawLine(Line<float>{c + dir * rIn, c + dir * rOut}, t % 4 == 0 ? 1.5f : 1.f);
+            }
+            const float labelY = (i == 2 ? 662.f : i < 2 ? 662.f : 662.f);
+            g.setColour(ink);
+            g.setFont(FontOptions(jmax(10.f, box({0, 0, 0, 17}).getHeight()), Font::bold));
+            g.drawText(knobTitles[i], box({l.knobs[i].x - 58.f, labelY, 116.f, 22.f}).toNearestInt(), Justification::centred);
+
+            const auto readout = box(Rectangle<float>{94, 24}.withCentre({l.knobs[i].x, 700.f}));
+            g.setColour(Colour(0xff11161c));
+            g.fillRoundedRectangle(readout, 4.f);
+            g.setColour(colour().withAlpha(.35f));
+            g.drawRoundedRectangle(readout, 4.f, 1.f);
             g.setColour(colour());
-            g.setFont(FontOptions(jmax(9.f, readout.getHeight() * .75f)));
-            g.drawText(String(knobs[i].getValue(), i == 0 ? 0 : 1) + units[i], readout, Justification::centred);
+            g.setFont(FontOptions(jmax(10.f, readout.getHeight() * .66f), Font::bold));
+            g.drawText(String(knobs[i].getValue(), i == 0 ? 0 : 1) + units[i], readout.toNearestInt(), Justification::centred);
         }
     }
     void mouseDown(const MouseEvent& event) override {
@@ -352,6 +417,36 @@ public:
 private:
     struct KnobLook : LookAndFeel_V4 {
         const std::array<Image, 6>* caps = nullptr;
+        Colour accent{0xff7dd9ff};
+        Font getComboBoxFont(ComboBox& box) override {
+            return Font(FontOptions(jlimit(10.f, 14.f, box.getHeight() * .56f), Font::bold));
+        }
+        void drawComboBox(Graphics& g, int w, int h, bool, int, int, int, int, ComboBox& box) override {
+            const auto r = Rectangle<float>(.5f, .5f, float(w) - 1.f, float(h) - 1.f);
+            g.setColour(box.isEnabled() ? Colour(0xff121922) : Colour(0xff171c22).withAlpha(.65f));
+            g.fillRoundedRectangle(r, 4.f);
+            g.setColour(accent.withAlpha(box.isEnabled() ? .52f : .18f));
+            g.drawRoundedRectangle(r, 4.f, 1.1f);
+            Path arrow;
+            const float ax = float(w) - 12.f, ay = float(h) * .5f;
+            arrow.addTriangle(ax - 3.5f, ay - 2.f, ax + 3.5f, ay - 2.f, ax, ay + 3.f);
+            g.setColour(accent.withAlpha(box.isEnabled() ? .9f : .3f));
+            g.fillPath(arrow);
+        }
+        void drawToggleButton(Graphics& g, ToggleButton& b, bool hover, bool) override {
+            const auto bounds = b.getLocalBounds().toFloat().reduced(1.f);
+            const bool on = b.getToggleState();
+            g.setColour(on ? accent.withAlpha(.22f) : Colour(0xff121922));
+            g.fillRoundedRectangle(bounds, 5.f);
+            g.setColour(on ? accent : Colour(0xff394656).brighter(hover ? .2f : 0.f));
+            g.drawRoundedRectangle(bounds, 5.f, 1.2f);
+            const auto led = Rectangle<float>(8.f, 8.f).withCentre({bounds.getX() + 13.f, bounds.getCentreY()});
+            g.setColour(on ? accent : Colour(0xff29323d));
+            g.fillEllipse(led);
+            g.setColour(on ? accent : Colour(0xffcad6e2));
+            g.setFont(FontOptions(jmax(10.f, bounds.getHeight() * .5f), Font::bold));
+            g.drawText(b.getButtonText(), bounds.withTrimmedLeft(22.f).toNearestInt(), Justification::centred);
+        }
         void drawRotarySlider(Graphics& g, int x, int y, int w, int h, float position, float start, float end, Slider& slider) override {
             if (!caps)
                 return;
@@ -363,7 +458,8 @@ private:
             auto transform = AffineTransform::translation(-cap.getWidth() * .5f, -cap.getHeight() * .5f)
                 .scaled(scale).rotated(jmap(position, start, end) - MathConstants<float>::twoPi).translated(centre.x, centre.y);
             Graphics::ScopedSaveState save(g);
-            g.setOpacity(slider.isEnabled() ? 1.f : .55f);
+            g.setImageResamplingQuality(Graphics::highResamplingQuality);
+            g.setOpacity(slider.isEnabled() ? 1.f : .52f);
             g.drawImageTransformed(cap, transform);
         }
     };
@@ -377,11 +473,19 @@ private:
     struct Indicator : ToggleButton {
         Colour light{0xff7dd9ff};
         void paintButton(Graphics& g, bool hover, bool) override {
-            const auto body = getLocalBounds().toFloat().reduced(1.f);
-            g.setColour(getToggleState() ? light : Colour(0xff171c20));
-            g.fillEllipse(body);
-            g.setColour(light.withAlpha(hover ? 1.f : .45f));
-            g.drawEllipse(body, 1.f);
+            const auto outer = getLocalBounds().toFloat().reduced(1.f);
+            const auto rim = outer.reduced(2.f);
+            g.setColour(Colour(0x88080b0f));
+            g.fillEllipse(outer.translated(0.f, 1.f));
+            g.setGradientFill(ColourGradient(Colour(0xff525a64), outer.getTopLeft(), Colour(0xff1b2028), outer.getBottomRight(), false));
+            g.fillEllipse(outer);
+            const bool on = getToggleState();
+            g.setColour(on ? light : Colour(0xff151c22));
+            g.fillEllipse(rim);
+            g.setColour(Colours::white.withAlpha(on ? .45f : .12f));
+            g.fillEllipse(rim.reduced(rim.getWidth() * .26f).translated(-1.2f, -1.5f));
+            g.setColour(light.withAlpha(hover ? 1.f : on ? .95f : .35f));
+            g.drawEllipse(rim, hover ? 1.4f : 1.f);
         }
     };
     void selectBand(int band) {
@@ -421,7 +525,12 @@ private:
         skin = p.skin.load();
         skinMenu.setSelectedItemIndex(skin, dontSendNotification);
         knobLook.caps = &caps[skin];
+        knobLook.accent = colour();
         bandBypass.light = dynamic.light = solo.light = pre.light = colour();
+        for (auto* c : std::array<ComboBox*, 3>{&skinMenu, &type, &slope}) {
+            c->setColour(ComboBox::textColourId, Colours::white);
+            c->setColour(ComboBox::backgroundColourId, Colour(0xff121922));
+        }
         resized();
         repaint();
     }

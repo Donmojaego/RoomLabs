@@ -78,7 +78,15 @@ public:
             auto snapshot=ValueTree::fromXml(*xml);
             skin.store(jlimit(0,2,int(snapshot.getProperty("skin",0))));
             width.store(jlimit(0,1500,int(snapshot.getProperty("width",0))));
-            state.replaceState(snapshot);
+            if(snapshot.getNumChildren()>0){
+                state.replaceState(snapshot);
+                for(const auto& item:snapshot){
+                    if(auto* param=state.getParameter(item.getProperty("id").toString())){
+                        const auto v=param->convertTo0to1(float(item.getProperty("value")));
+                        if(param->getValue()!=v)param->setValueNotifyingHost(v);
+                    }
+                }
+            }
         }
     }
     AudioProcessorEditor* createEditor()override;
@@ -134,15 +142,89 @@ Image bitmap(const String& requested){
 class DialLook final:public LookAndFeel_V4 {
 public:
     Image cap;
+    Colour light,ink{0xffe6ecff},panel{0xff222834};
+    bool customScale=false;
     Font getComboBoxFont(ComboBox& box)override{
-        return Font(FontOptions(jlimit(10.f,15.f,box.getHeight()*.49f),Font::plain));
+        return Font(FontOptions(jlimit(10.f,15.f,box.getHeight()*.47f),Font::bold));
+    }
+    void drawComboBox(Graphics& g,int w,int h,bool down,int,int,int,int,ComboBox& box)override{
+        const auto r=Rectangle<float>(.5f,.5f,float(w)-1.f,float(h)-1.f);
+        g.setGradientFill(ColourGradient(panel.brighter(down?.05f:.18f),0.f,0.f,panel.darker(.38f),0.f,float(h),false));
+        g.fillRoundedRectangle(r,5.f);
+        g.setColour(Colours::white.withAlpha(.12f));
+        g.drawRoundedRectangle(r.reduced(1.f),4.f,.8f);
+        g.setColour(light.withAlpha(box.isMouseOverOrDragging()?.85f:.45f));
+        g.drawRoundedRectangle(r,5.f,1.2f);
+        Path arrow;
+        const float ax=float(w)-13.f,ay=float(h)*.5f;
+        arrow.addTriangle(ax-4.f,ay-2.5f,ax+4.f,ay-2.5f,ax,ay+3.f);
+        g.setColour(light);
+        g.fillPath(arrow);
+    }
+    void positionComboBoxText(ComboBox& box,Label& label)override{
+        label.setBounds(8,1,box.getWidth()-24,box.getHeight()-2);
+        label.setFont(getComboBoxFont(box));
+        label.setJustificationType(Justification::centredLeft);
+    }
+    void drawToggleButton(Graphics& g,ToggleButton& b,bool hover,bool down)override{
+        const auto bounds=b.getLocalBounds().toFloat().reduced(.5f);
+        const bool on=b.getToggleState();
+        const Colour hot(0xffff6b5b);
+        g.setColour(Colour(0x90070a0f));
+        g.fillRoundedRectangle(bounds.translated(0.f,1.2f),6.f);
+        g.setGradientFill(ColourGradient(
+            on?hot.darker(.65f):panel.brighter(hover||down?.16f:.08f),0.f,bounds.getY(),
+            on?hot.darker(.82f):panel.darker(.45f),0.f,bounds.getBottom(),false));
+        g.fillRoundedRectangle(bounds,6.f);
+        g.setColour(on?hot:light.withAlpha(hover?.85f:.42f));
+        g.drawRoundedRectangle(bounds,6.f,on?1.6f:1.1f);
+        const auto led=Rectangle<float>(10.f,10.f).withCentre({bounds.getX()+14.f,bounds.getCentreY()});
+        g.setColour(Colour(0xff0b0f14));
+        g.fillEllipse(led.expanded(1.5f));
+        g.setColour(on?hot:light.withAlpha(.28f));
+        g.fillEllipse(led);
+        if(on){
+            g.setColour(hot.withAlpha(.35f));
+            g.fillEllipse(led.expanded(3.5f));
+        }
+        g.setColour(on?Colours::white:Colours::white.withAlpha(.88f));
+        g.setFont(Font(FontOptions(jlimit(10.f,13.f,bounds.getHeight()*.39f),Font::bold)));
+        g.drawFittedText(on?"BYPASSED":"BYPASS",bounds.withTrimmedLeft(22.f).reduced(2.f,0.f).toNearestInt(),Justification::centred,1);
+    }
+    void drawButtonBackground(Graphics& g,Button& b,const Colour&,bool over,bool down)override{
+        const auto r=b.getLocalBounds().toFloat().reduced(.5f);
+        const bool on=b.getToggleState();
+        const bool enabledKey=b.getProperties().getWithDefault("inScale",false);
+        const bool interactive=customScale;
+        if(interactive){
+            g.setColour(Colour(0x8806090e));
+            g.fillRoundedRectangle(r.translated(0.f,1.2f),5.f);
+            g.setGradientFill(ColourGradient(
+                on?light.brighter(.15f):(enabledKey?panel.brighter(down?-.08f:over?.28f:.15f):Colour(0xff181d25)),
+                0.f,r.getY(),
+                on?light.darker(.2f):(enabledKey?panel.darker(.30f):Colour(0xff11151c)),
+                0.f,r.getBottom(),false));
+            g.fillRoundedRectangle(r,5.f);
+            g.setColour(on?light:(enabledKey?light.withAlpha(over?1.f:.62f):Colours::white.withAlpha(.18f)));
+            g.drawRoundedRectangle(r,5.f,on?1.6f:1.1f);
+        }else{
+            // Recessed status tile (read-only indicator when not Custom scale)
+            g.setColour(on?light:(enabledKey?Colour(0xff232d38):Colour(0xff12161d)));
+            g.fillRoundedRectangle(r.reduced(.8f),4.f);
+            g.setColour(on?light:light.withAlpha(enabledKey?.38f:.12f));
+            g.drawRoundedRectangle(r.reduced(.8f),4.f,.9f);
+        }
+        const auto led=Rectangle<float>(r.getWidth()*.45f,2.6f).withCentre({r.getCentreX(),r.getBottom()-4.5f});
+        g.setColour(on?Colour(0xff0b1218):(enabledKey?light.withAlpha(interactive?.95f:.70f):light.withAlpha(.12f)));
+        g.fillRoundedRectangle(led,1.3f);
     }
     void drawButtonText(Graphics& g,TextButton& b,bool,bool)override{
-        g.setColour(b.findColour(b.getToggleState()?TextButton::textColourOnId:TextButton::textColourOffId));
-        g.setFont(Font(FontOptions(std::max(9.f,b.getHeight()*.48f),Font::bold)));
-        g.drawFittedText(b.getButtonText(),b.getLocalBounds().reduced(2,0),Justification::centred,1);
+        const bool on=b.getToggleState();
+        const bool enabledKey=b.getProperties().getWithDefault("inScale",false);
+        g.setColour(on?Colour(0xff111a23):(enabledKey?Colour(0xfff0f5fa):Colour(0xff6b7582)));
+        g.setFont(Font(FontOptions(std::max(9.f,b.getHeight()*.44f),Font::bold)));
+        g.drawFittedText(b.getButtonText(),b.getLocalBounds().withTrimmedBottom(4).reduced(2,0),Justification::centred,1);
     }
-    Colour light;
     void drawRotarySlider(Graphics& g,int x,int y,int w,int h,float value,float lo,float hi,Slider&)override{
         const float radius=std::min(w,h)*.40f;
         const Point<float> c(x+w*.5f,y+h*.5f);
@@ -153,6 +235,7 @@ public:
             g.setColour(light.withAlpha(p<=value?.94f:.30f));
             g.drawLine(Line<float>{polar(a,radius*1.07f),polar(a,radius*(i%4==0?1.23f:1.15f))},i%4==0?1.6f:1.f);
         }
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
         g.setOpacity(1.f);
         g.drawImage(cap,Rectangle<float>(radius*2,radius*2).withCentre(c),RectanglePlacement::centred);
         g.setColour(light);
@@ -175,7 +258,8 @@ public:
         }
         scale.addItemList({"Chromatic","Major","Minor","Custom"},1);
         for(auto* c:std::array<Component*,4>{&root,&scale,&skin,&bypass})addAndMakeVisible(c);
-        for(auto* c:{&root,&scale,&skin})c->setLookAndFeel(&look);
+        for(auto* c:std::array<Component*,4>{&root,&scale,&skin,&bypass})c->setLookAndFeel(&look);
+        bypass.setMouseCursor(MouseCursor::PointingHandCursor);
         rootBinding=std::make_unique<State::ComboBoxAttachment>(p.state,"root",root);
         scaleBinding=std::make_unique<State::ComboBoxAttachment>(p.state,"scale",scale);
         bypassBinding=std::make_unique<State::ButtonAttachment>(p.state,"bypass",bypass);
@@ -212,7 +296,7 @@ public:
     ~Editor()override{
         for(auto& dial:dials)dial.setLookAndFeel(nullptr);
         for(auto& key:piano)key.setLookAndFeel(nullptr);
-        for(auto* c:{&root,&scale,&skin})c->setLookAndFeel(nullptr);
+        for(auto* c:std::array<Component*,4>{&root,&scale,&skin,&bypass})c->setLookAndFeel(nullptr);
     }
     void resized()override{
         p.width.store(getWidth());
@@ -267,7 +351,7 @@ public:
         title(g,"TARGET",box(51,201,95,22),11,c.ink);
         title(g,current<0?"STANDBY":"TRACKING",box(51,225,95,26),13,c.ink);
         for(int i=0;i<4;++i)title(g,labels[i],box(53+i*125,365,115,19),13,c.ink);
-        title(g,p.read().scale==3?"CUSTOM SCALE · CLICK TO EDIT":"SCALE NOTES",box(48,476,310,21),11,c.ink,Justification::centredLeft);
+        title(g,p.read().scale==3?"CUSTOM SCALE \xc2\xb7 CLICK TO EDIT":"SCALE NOTES (AUTO)",box(48,476,310,21),11,c.ink,Justification::centredLeft);
         rl::paintBadge(g,box(350,535,203,21),c.ink,BinaryData::rl_eprouvette_mask_png,BinaryData::rl_eprouvette_mask_pngSize);
     }
 private:
@@ -282,6 +366,11 @@ private:
         skinIndex=p.skin.load();
         skin.setSelectedItemIndex(skinIndex,dontSendNotification);
         look.cap=cap[skinIndex];look.light=palettes[skinIndex].light;
+        look.ink=palettes[skinIndex].ink;look.panel=palettes[skinIndex].bottom.interpolatedWith(Colour(0xff141922),.55f);
+        for(auto* c:{&root,&scale,&skin}){
+            c->setColour(ComboBox::textColourId,Colours::white);
+            c->setColour(ComboBox::backgroundColourId,look.panel);
+        }
         for(auto& d:dials)d.repaint();
         repaint();
     }
@@ -290,13 +379,14 @@ private:
         current=p.note.load();drift=p.cents.load();vol=std::max(p.level.load(),vol*.89f);
         const auto s=p.read();
         const auto mask=tune::mask(s);
+        look.customScale=(s.scale==3);
         for(int i=0;i<12;++i){
             const bool enabled=(mask&(1u<<tune::pitchClass(i-s.root)))!=0;
             const bool active=current>=0&&tune::pitchClass(current)==i;
-            piano[i].setColour(TextButton::buttonColourId,enabled?Colour(0xff2e3b46):Colour(0xff141922));
-            piano[i].setColour(TextButton::buttonOnColourId,palettes[skinIndex].light);
-            piano[i].setColour(TextButton::textColourOnId,Colour(0xff111a23));
+            piano[i].getProperties().set("inScale",enabled);
+            piano[i].setMouseCursor(s.scale==3?MouseCursor::PointingHandCursor:MouseCursor::NormalCursor);
             piano[i].setToggleState(active,dontSendNotification);
+            piano[i].repaint();
         }
         if(isShowing())repaint();
     }

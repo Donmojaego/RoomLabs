@@ -1,4 +1,4 @@
-param([ValidateRange(128,6000)][int]$Size=768,[string]$Destination="$PSScriptRoot/art")
+param([ValidateRange(128,6000)][int]$Size=1024,[string]$Destination="$PSScriptRoot/art")
 Add-Type -AssemblyName System.Drawing
 New-Item -ItemType Directory -Force $Destination | Out-Null
 $inks=@('#68CFBD','#F5AB69','#AF9BFF')

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(WeezyTune VERSION 0.1.0 LANGUAGES C CXX)
+project(WeezyTune VERSION 0.1.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(CTest)
@@ -19,7 +19,20 @@ juce_add_plugin(WeezyTune
   PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE WzT7 BUNDLE_ID com.roomlabsaudio.weezy-tune
   PRODUCT_NAME WeezyTune PLUGIN_NAME "Weezy Tune" IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   AU_MAIN_TYPE kAudioUnitType_Effect FORMATS ${formats})
-juce_add_binary_data(WeezyTuneArt SOURCES art/panel0.png art/panel1.png art/cap0.png art/cap1.png art/needle0.png art/needle1.png art/button0.png art/button1.png art/lock.png art/sphere.png ../common/brand/rl_eprouvette_mask.png)
+juce_add_binary_data(WeezyTuneArt SOURCES
+  art/panel0.png art/panel1.png
+  art/rack0.png art/rack1.png
+  art/cap0.png art/cap1.png
+  art/needle0.png art/needle1.png
+  art/socle0.png art/socle1.png
+  art/button0.png art/button1.png
+  art/seg0.png art/seg1.png
+  art/gear0.png art/gear1.png
+  art/toggle_off0.png art/toggle_off1.png
+  art/toggle_on0.png art/toggle_on1.png
+  art/lock.png art/lock_tip0.png art/lock_tip1.png
+  art/sphere0.png art/sphere1.png
+  ../common/brand/rl_eprouvette_mask.png)
 target_sources(WeezyTune PRIVATE Plugin.cpp)
 target_compile_definitions(WeezyTune PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_compile_options(WeezyTune PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
