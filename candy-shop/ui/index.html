@@ -365,17 +365,18 @@ function onFb(m) { const ph = fb.h, pd = fb.d.slice(); Object.assign(fb, m); fb.
   if (m.h !== ph) anim.kickCandy(); m.d.forEach((x, i) => { if (x !== pd[i]) anim.kickPerc(i); });
   if (m.bpm) $("#bpm").textContent = Math.round(m.bpm) + " BPM"; anim.wake(); }
 const anim = (() => {
-  let running = false, last = 0, idle = 0, y = 0, v = 0, glow = 0;
+  let running = false, frameId = null, last = 0, idle = 0, y = 0, v = 0, glow = 0;
   const py = [0,0,0], pv = [0,0,0];
   function kickCandy() { v += prefs.visual === "reduit" ? 2.5 : 5; }
   function kickPerc(i) { pv[i] += prefs.visual === "reduit" ? 3 : 6; }
-  function wake() { idle = performance.now(); if (!running && !document.hidden && prefs.visual !== "statique") { running = true; last = performance.now(); requestAnimationFrame(frame); }
+  function wake() { idle = performance.now(); if (!running && !document.hidden && prefs.visual !== "statique") { running = true; last = performance.now(); frameId = requestAnimationFrame(frame); }
     if (prefs.visual === "statique") reset(); }
   function reset() { y = v = glow = 0; py.fill(0); pv.fill(0); draw(); }
   function frame(t) {
-    if (!running) return;
-    const minDt = prefs.visual === "reduit" ? 1 / 31 : 0, dt = Math.min(.05, (t - last) / 1000);
-    if (dt < minDt - .002) { requestAnimationFrame(frame); return; }
+    frameId = null;
+    if (!running || document.hidden) { running = false; return; }
+    const minDt = prefs.visual === "reduit" ? 1 / 24 : 1 / 30, dt = Math.min(.05, (t - last) / 1000);
+    if (dt < minDt) { frameId = requestAnimationFrame(frame); return; }
     last = t; const t0 = performance.now();
     const k = 220, c = 11;
     v += (-k * y - c * v) * dt; y += v * dt;
@@ -385,7 +386,7 @@ const anim = (() => {
     const quiet = fb.e < .003 && fb.v === 0 && Math.abs(y) + Math.abs(v) < .003 && pv.every(x => Math.abs(x) < .01) && performance.now() - fb.at > 200;
     if ((quiet && t - idle > 1000) || document.hidden) { running = false; perf.idle(); return; }
     if (!quiet) idle = t;
-    requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
   }
   function draw() {
     const r = prefs.visual === "reduit" ? .5 : 1, e = candyEls[candy]; if (!e) return;
@@ -395,6 +396,12 @@ const anim = (() => {
     CANDIES.forEach(c => { if (c.id !== candy) { const o = candyEls[c.id].el; if (o.style.transform) { o.style.transform = ""; o.style.filter = ""; } } });
     PERCS.forEach((p, i) => { percEls[p.id].style.transform = `translateY(${(-Math.max(0, py[i]) * 4 * r).toFixed(2)}px) rotate(${(py[i] * 3 * r).toFixed(2)}deg)`; });
   }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { wake(); return; }
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+    running = false;
+  });
   return {wake, kickCandy, kickPerc};
 })();
 const perf = (() => { let on = false, n = 0, sum = 0, t0 = performance.now(); const el = $("#perf"), log = [];

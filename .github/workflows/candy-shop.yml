@@ -5,7 +5,7 @@ name: Candy Shop
 # car les minutes macOS comptent 10 fois sur un dépôt privé.
 on:
   push:
-    branches: [ main ]
+    branches: [ main, agent/candy-shop ]
     paths: [ 'candy-shop/**', '.github/workflows/candy-shop.yml' ]
     tags: [ 'candy-shop-v*' ]
   workflow_dispatch:
@@ -93,11 +93,11 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
-          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 5','--timeout-ms 180000','--output-dir pvlogs','"build\CandyShop_artefacts\Release\VST3\CandyShop.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
+          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 10','--timeout-ms 300000','--output-dir pvlogs','"build\CandyShop_artefacts\Release\VST3\CandyShop.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
           $out = (Get-Content pluginval.txt -Raw) + (Get-Content pluginval-err.txt -Raw)
           $lines = $out -split "`r?`n" | Where-Object { $_ -ne '' }
           $tail = ($lines | Select-Object -Last 70) -join '%0A'
-          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 5)`n"
+          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 10)`n"
           if ($p.ExitCode -ne 0) { Add-Content RAPPORT-TESTS.md "- [ÉCHEC] voir le journal de compilation"; Write-Output "::error title=pluginval::$tail"; exit 1 }
           Add-Content RAPPORT-TESTS.md "- [OK] chargement, état sauvegardé/rechargé, traitement à plusieurs fréquences et tailles de bloc, ouverture de l'interface"
           Write-Output "::notice title=pluginval::OK - $(($lines | Select-Object -Last 3) -join ' | ')"
@@ -168,7 +168,7 @@ jobs:
             candy-shop/RAPPORT-TESTS.md
 
       - name: Publication dans Releases
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/candy-shop-v')
+        if: steps.tests.outcome == 'success' && steps.pv.outcome == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/candy-shop-v'))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: candy-shop-v${{ steps.v.outputs.version }}
@@ -229,16 +229,25 @@ jobs:
           fi
 
       - name: Validation VST3 (pluginval)
-        continue-on-error: true
         run: |
           curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
           unzip -qo pv.zip
-          if ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --timeout-ms 180000 build/CandyShop_artefacts/Release/VST3/CandyShop.vst3 > pv.txt 2>&1; then
+          if ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 300000 build/CandyShop_artefacts/Release/VST3/CandyShop.vst3 > pv.txt 2>&1; then
             echo "::notice title=pluginval macOS::$(tail -n 2 pv.txt | tr '\n' ' ')"
           else
             echo "::error title=pluginval macOS::$(tail -n 60 pv.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
           fi
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 300000 --validate "$HOME/Library/Audio/Plug-Ins/Components/CandyShop.component" > pv-AU.txt 2>&1 || { cat pv-AU.txt; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CandyShop-macOS-validation
+          path: |
+            candy-shop/auval.txt
+            candy-shop/pv.txt
+            candy-shop/pv-AU.txt
 
       - name: Installeur DMG
         run: installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/CandyShop_artefacts/Release
@@ -249,6 +258,7 @@ jobs:
           path: candy-shop/CandyShop-macOS-*.dmg
 
       - name: Publication dans Releases
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/candy-shop-v')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: candy-shop-v${{ steps.v.outputs.version }}

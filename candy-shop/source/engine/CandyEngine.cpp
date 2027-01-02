@@ -1,5 +1,5 @@
 #include "CandyEngine.h"
-static constexpr float kMasterTrim = 0.79432823f;   // -2 dB : sortie générale abaissée (01/12/2026)
+static constexpr float kMasterTrim = 0.70794578f;   // Trim de sortie : −3 dB.
 #include <algorithm>
 #include <cmath>
 #if defined(__SSE__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1)

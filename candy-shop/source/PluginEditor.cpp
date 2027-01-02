@@ -121,11 +121,10 @@ CandyShopEditor::CandyShopEditor (CandyShopProcessor& p)
 
     setResizable (true, true);
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / baseH);
-    setResizeLimits (baseW / 2, baseH / 2, baseW * 2, baseH * 2);
     applyZoom ((int) mergedPrefs().getProperty ("zoom", 100));
 
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (30);
+    visibilityChanged();
 }
 
 CandyShopEditor::~CandyShopEditor()
@@ -144,8 +143,18 @@ void CandyShopEditor::visibilityChanged()
 
 void CandyShopEditor::applyZoom (int percent)
 {
-    percent = juce::jlimit (50, 200, percent);
-    setSize (baseW * percent / 100, baseH * percent / 100);
+    auto scale = juce::jlimit (50, 200, percent) / 100.0;
+    auto maximum = 2.0;
+    if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto area = display->userArea;
+        const auto fit = juce::jmin (area.getWidth() / double (baseW), area.getHeight() / double (baseH));
+        maximum = juce::jmin (maximum, fit);
+        scale = juce::jmin (scale, fit, std::sqrt (0.45 * area.getWidth() * area.getHeight() / (baseW * baseH)));
+    }
+    const auto minimum = juce::jmin (0.5, scale);
+    setResizeLimits (int (baseW * minimum), int (baseH * minimum), int (baseW * maximum), int (baseH * maximum));
+    setSize (int (baseW * scale), int (baseH * scale));
 }
 
 void CandyShopEditor::resized() { if (web) web->setBounds (getLocalBounds()); }
