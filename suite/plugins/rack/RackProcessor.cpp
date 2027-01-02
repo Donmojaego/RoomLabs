@@ -1,4 +1,4 @@
-// 7 Room Rack — 3 emplacements chaînés (Noise, Reverb, Loop Remix Lab), macros et mix par emplacement.
+// 7 Rack — 3 emplacements chaînés (Noise, Reverb, Compresseur, De-esser, Delay, Chorus, Flanger, Phaser, Distorsion, Autotune, Expander, Gate).
 #include "RLCommon.h"
 #include "RackDSP.h"
 namespace {
@@ -10,7 +10,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
     for (int k = 1; k <= 3; ++k)
     {
         const juce::String n (k), s = "Slot " + n + " ";
-        l.add (std::make_unique<juce::AudioParameterChoice> (PID { "m" + n, 1 }, s + "Module", juce::StringArray { "Vide", "Noise", "Reverb", "Loop Remix Lab" }, k == 1 ? 2 : 0));
+        l.add (std::make_unique<juce::AudioParameterChoice> (PID { "m" + n, 1 }, s + "Module", juce::StringArray { "Vide", "Noise", "Reverb", "Compresseur", "De-esser", "Delay", "Chorus", "Flanger", "Phaser", "Distorsion", "Autotune", "Expander", "Gate" }, k == 1 ? 2 : 0));
         l.add (std::make_unique<juce::AudioParameterBool> (PID { "on" + n, 1 }, s + "On", true));
         l.add (std::make_unique<APF> (PID { "a" + n, 1 }, s + "Macro 1", NR (0.f, 1.f, 0.001f), defA[k - 1]));
         l.add (std::make_unique<APF> (PID { "b" + n, 1 }, s + "Macro 2", NR (0.f, 1.f, 0.001f), 0.5f));
@@ -47,6 +47,7 @@ public:
             s.module = (int) v (o); s.on = v (o + 1) > .5f; s.a = v (o + 2); s.b = v (o + 3); s.c = v (o + 4); s.mix = v (o + 5);
         }
         q.outDb = v (18); eng.setParams (q);
+        if (const int lat = eng.latency(); lat != getLatencySamples()) setLatencySamples (lat);   // Autotune présent : 43 ms annoncés à l'hôte
         double bpm = 120, ppq = 0; bool play = false;
         if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition())
         { if (auto v = pos->getBpm()) bpm = *v; if (auto v = pos->getPpqPosition()) ppq = *v; play = pos->getIsPlaying(); }

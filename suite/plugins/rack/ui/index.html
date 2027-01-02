@@ -31,6 +31,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b0c0e;fon
 .bt:hover{box-shadow:0 0 10px rgba(255,255,255,.25)}
 .bt.dis{cursor:default}.bt.dis:hover{box-shadow:none}
 .led{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;transition:background .12s,box-shadow .12s}
+.menu{position:absolute;z-index:8;display:grid;grid-template-columns:repeat(3,auto);gap:4px;padding:8px;border-radius:8px;background:#0c0d10;box-shadow:0 0 0 1px #3a3d42,0 10px 24px rgba(0,0,0,.7)}
+.menu .it{padding:5px 10px;border-radius:5px;color:#e8eaed;font:700 12px "Segoe UI",sans-serif;letter-spacing:.5px;cursor:pointer;white-space:nowrap}
+.menu .it:hover{background:#2a2d33}.menu .it.on{background:#ffd27a;color:#111}
 #tip{position:absolute;z-index:9;display:none;padding:5px 9px;border-radius:6px;background:#0c0d10;color:#f0f0f0;font:600 12px "Segoe UI",sans-serif;box-shadow:0 0 0 1px #3a3d42,0 6px 14px rgba(0,0,0,.6);pointer-events:none;max-width:320px}
 #lic{position:absolute;right:96px;top:14px;color:#c9ccd1;font:700 12px "Segoe UI",sans-serif;letter-spacing:1px;cursor:pointer;opacity:.8}
 #lic:hover{opacity:1;color:#fff}
@@ -69,15 +72,30 @@ const toN = (id, v) => { const [a, b] = R(id); return Math.min(1, Math.max(0, (v
 const fromN = (id, n) => { const [a, b] = R(id); return a + (b - a) * Math.min(1, Math.max(0, n)); };
 
 // ---- modules ----------------------------------------------------------------
-const MODS = ["VIDE", "NOISE", "REVERB", "LOOP REMIX LAB"];
-const FACE = ["04", "01", "02", "03"];              // une façade 1U du kit par module (vide = façade métal brossé)
-const STY = ["Glitch", "Stutter", "Tape", "Dub", "Lo-Fi", "Trap Roll", "Reverse", "Scratch", "Gate", "Ambient", "Chaos", "Minimal"];
+const MODS = ["VIDE", "NOISE", "REVERB", "COMPRESSEUR", "DE-ESSER", "DELAY", "CHORUS", "FLANGER", "PHASER", "DISTORSION", "AUTOTUNE", "EXPANDER", "GATE"];
+const SHORT = ["—", "NOISE", "REVERB", "COMP", "DE-ESS", "DELAY", "CHORUS", "FLANGER", "PHASER", "DISTO", "TUNE", "EXPAND", "GATE"];
+// une façade 1U du kit par module (vide = métal brossé)
+const FACE = ["04", "01", "02", "06", "09", "05", "03", "07", "08", "10", "02", "01", "06"];
+const INK = ["#cfd6dc", "#7fe9ff", "#d9a6ff", "#ffd27a", "#ffc2ea", "#ffe3b0", "#ffe27a", "#8ff0c0", "#ffd27a", "#ffb27a", "#d9a6ff", "#7fe9ff", "#ffd27a"];
+const NOTES = ["Do", "Do#", "Ré", "Mi♭", "Mi", "Fa", "Fa#", "Sol", "La♭", "La", "Si♭", "Si"];
+const DIV = ["1/16", "1/8", "1/8 pointée", "1/4", "1/4 pointée", "1/2"];
 const pct = v => Math.round(v * 100) + " %";
+const db = d => (d > 0 ? "+" : "") + d.toFixed(0) + " dB";
+const hz = h => h >= 1000 ? (h / 1000).toFixed(1) + " kHz" : Math.round(h) + " Hz";
 const MAC = {
   0: [["—", pct], ["—", pct], ["—", pct]],
   1: [["Niveau", v => (-60 + 60 * v).toFixed(0) + " dB"], ["Couleur", v => (v > .5 ? "+" : "") + Math.round((v * 2 - 1) * 100) + " %"], ["Largeur", pct]],
-  2: [["Espace", v => (v < .34 ? "Room " : v < .67 ? "Hall " : "Plate ") + Math.round(v * 100)], ["Déclin", v => (0.2 * Math.pow(60, v)).toFixed(1) + " s"], ["Amorti", v => { const h = 1500 * Math.pow(12, v); return h >= 1000 ? (h / 1000).toFixed(1) + " kHz" : Math.round(h) + " Hz"; }]],
-  3: [["Style", v => STY[Math.round(v * 11)]], ["Densité", pct], ["Filtre LFO", pct]] };
+  2: [["Espace", v => (v < .34 ? "Room " : v < .67 ? "Hall " : "Plate ") + Math.round(v * 100)], ["Déclin", v => (0.2 * Math.pow(60, v)).toFixed(1) + " s"], ["Amorti", v => hz(1500 * Math.pow(12, v))]],
+  3: [["Seuil", v => db(-40 + 40 * v)], ["Ratio", v => (1.5 + 8.5 * v * v).toFixed(1) + ":1"], ["Vitesse", pct]],
+  4: [["Fréquence", v => hz(3000 * Math.pow(11000 / 3000, v))], ["Seuil", pct], ["Réduction", v => "−" + (14 * v).toFixed(0) + " dB"]],
+  5: [["Temps", v => DIV[Math.round(v * 5)]], ["Répétitions", pct], ["Couleur", pct]],
+  6: [["Vitesse", v => (0.1 + 3 * v * v).toFixed(2) + " Hz"], ["Profondeur", pct], ["Largeur", pct]],
+  7: [["Vitesse", v => (0.05 + 2 * v * v).toFixed(2) + " Hz"], ["Profondeur", pct], ["Réinjection", pct]],
+  8: [["Vitesse", v => (0.05 + 2.5 * v * v).toFixed(2) + " Hz"], ["Profondeur", pct], ["Réinjection", pct]],
+  9: [["Drive", v => "+" + (36 * v).toFixed(0) + " dB"], ["Tonalité", v => hz(800 * Math.pow(12, v))], ["Caractère", v => v < .5 ? "Doux " + pct(v) : "Dur " + pct(v)]],
+  10: [["Tonalité", v => NOTES[Math.round(v * 11)]], ["Gamme", v => ["Chromatique", "Majeure", "Mineure"][Math.round(v * 2)]], ["Vitesse", v => Math.round(150 * (1 - v) * (1 - v)) + " ms"]],
+  11: [["Seuil", v => db(-70 + 60 * v)], ["Ratio", v => "1:" + (1 + 5 * v).toFixed(1)], ["Relâchement", v => Math.round(20 + 480 * v) + " ms"]],
+  12: [["Seuil", v => db(-70 + 60 * v)], ["Profondeur", v => "−" + (80 * v).toFixed(0) + " dB"], ["Relâchement", v => Math.round(20 + 480 * v) + " ms"]] };
 const mod = k => Math.round(P("m" + k));
 
 // géométrie de la façade source (1946 x 163) → 1036 px de large
@@ -145,7 +163,7 @@ function buildSlot(k) {
     SL.forEach(p => { A[p] = P(p + k); B[p] = P(p + (k - 1)); }); SL.forEach(p => { set(p + k, B[p]); set(p + (k - 1), A[p]); }); rebuild(); };
   button(box, { c: G.ent, disabled: k === 1, tip: k > 1 ? "Monte cet emplacement d'un cran dans la chaîne" : "", onClick: up });
   const lUp = label(box, G.ent[0], k > 1 ? "MONTER" : "—"); if (k === 1) lUp.classList.add("off");
-  knob(box, { id: "m" + k, c: G.k2, d: 34, img: big, steps: 4, def: 0, tip: "Module de l'emplacement " + k + " : Vide, Noise, Reverb, Loop Remix Lab" });
+  knob(box, { id: "m" + k, c: G.k2, d: 34, img: big, steps: MODS.length, def: 0, tip: "Module de l'emplacement " + k + " (clic sur l'écran : liste des modules)" });
   label(box, G.k2[0], "MODULE");
   knob(box, { id: "x" + k, c: G.mix, d: 34, img: big, def: k === 1 ? .3 : 1, tip: "Dosage de l'emplacement " + k });
   label(box, G.mix[0], "MIX");
@@ -153,7 +171,9 @@ function buildSlot(k) {
   else { knob(box, { id: "out", c: G.out, d: 34, img: big, disabled: true }); label(box, G.out[0], "—").classList.add("off"); }
   watch("m" + k, v => { if (Math.round(v) !== m) { clearTimeout(buildSlot.t); buildSlot.t = setTimeout(rebuild, 0); } });
   // écran : module, état, 3 macros et niveau
-  const ink = ["#cfd6dc", "#7fe9ff", "#d9a6ff", "#ffe27a"][m];
+  const ink = INK[m];
+  const hit = el("div", "", box); hit.style.cssText = `position:absolute;cursor:pointer;left:${fx(sx0)}px;top:${fy(sy0)}px;width:${fx(sx1 - sx0)}px;height:${fy(sy1 - sy0)}px`;
+  hit.title = "Choisir le module"; hit.addEventListener("click", () => menu(k, box));
   let lv = -120;
   const draw = () => { const c = cv.getContext("2d"), W = cv.width, H = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#050708"; c.fillRect(0, 0, W, H);
     c.scale(2, 2); const w = W / 2, h = H / 2; c.fillStyle = ink; c.globalAlpha = m && on() ? 1 : .45;
@@ -173,6 +193,15 @@ function buildSlot(k) {
 }
 function rebuild() { $("#mods").innerHTML = ""; screens.length = 0; for (const k in watchers) watchers[k] = watchers[k].filter(f => f.keep); [1, 2, 3].forEach(buildSlot); }
 
+// liste des modules (clic sur l'écran d'un emplacement)
+function menu(k, box) {
+  document.querySelectorAll(".menu").forEach(e => e.remove());
+  const mnu = el("div", "menu", $("#stage")); const top = parseFloat(box.style.top) + 86;
+  mnu.style.cssText = `left:${82 + fx(G.scr[0])}px;top:${Math.min(top, 580 - 250)}px`;
+  MODS.forEach((n, i) => { const it = el("div", "it" + (i === mod(k) ? " on" : ""), mnu); it.textContent = n; it.addEventListener("click", ev => { ev.stopPropagation(); mnu.remove(); set("m" + k, i); }); });
+  setTimeout(() => document.addEventListener("pointerdown", function h(e) { if (!mnu.contains(e.target)) { mnu.remove(); document.removeEventListener("pointerdown", h); } }), 0);
+}
+
 // écran de tête : la chaîne et la sortie
 const hist = [];
 function drawChain(f) {
@@ -180,7 +209,7 @@ function drawChain(f) {
   c.fillStyle = "#07090b"; c.fillRect(0, 0, w, h);
   if (f && f.out !== undefined) { hist.push(f.out); while (hist.length > 160) hist.shift(); }
   c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top"; c.fillStyle = "#ffd27a";
-  c.fillText([1, 2, 3].map(k => MODS[mod(k)] === "VIDE" ? "—" : (MODS[mod(k)] === "LOOP REMIX LAB" ? "REMIX" : MODS[mod(k)])).join("  →  "), 8, 5);
+  c.fillText([1, 2, 3].map(k => SHORT[mod(k)]).join("  →  "), 8, 5);
   c.textAlign = "right"; c.fillText("SORTIE " + (hist.length ? hist[hist.length - 1].toFixed(1) + " dB" : "—") + "   GAIN " + (P("out") > 0 ? "+" : "") + P("out").toFixed(1) + " dB", w - 8, 5); c.textAlign = "left";
   c.strokeStyle = "#ffd27a"; c.lineWidth = 1.5; c.beginPath();
   hist.forEach((v, i) => { const x = 8 + (w - 16) * i / 160, y = h - 4 - 26 * Math.max(0, Math.min(1, (v + 60) / 60)); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
@@ -192,14 +221,14 @@ function fit() { const s = Math.min(innerWidth / 1200, innerHeight / 580), st = 
 addEventListener("resize", fit);
 
 $("#lic").addEventListener("click", () => { const p = $("#panel"), i = $("#panelIn"); p.style.display = "block";
-  i.innerHTML = "<b>7 Rack</b><br>Baie de 3 emplacements chaînés de haut en bas. Tourne <b>MODULE</b> pour choisir Noise, Reverb ou Loop Remix Lab : la façade change avec le module. Les trois molettes de gauche sont les macros du module (leurs valeurs s'affichent sur l'écran), <b>MIX</b> dose l'emplacement, <b>ON</b> le coupe sans clic, <b>MONTER</b> le fait remonter d'un cran. <b>SORTIE</b> (dernier emplacement) règle le niveau final. Double-clic sur une molette : valeur par défaut. Maj + glisser : réglage fin.";
+  i.innerHTML = "<b>7 Rack</b><br>Baie de 3 emplacements chaînés de haut en bas. Tourne <b>MODULE</b> (ou clique sur l'écran) pour choisir Noise, Reverb, Compresseur, De-esser, Delay, Chorus, Flanger, Phaser, Distorsion, Autotune, Expander ou Gate : la façade change avec le module. Les trois molettes de gauche sont les macros du module (leurs valeurs s'affichent sur l'écran), <b>MIX</b> dose l'emplacement, <b>ON</b> le coupe sans clic, <b>MONTER</b> le fait remonter d'un cran. <b>SORTIE</b> (dernier emplacement) règle le niveau final. Double-clic sur une molette : valeur par défaut. Maj + glisser : réglage fin.";
   if (window.RLLicenseUI) RLLicenseUI.mount(i, { call, native: NATIVE, product: "7 Rack" }); });
 $("#panel").addEventListener("click", e => { if (e.target.id === "panel") e.currentTarget.style.display = "none"; });
 
 (async () => {
   let s;
   if (NATIVE) s = await call("getState");
-  else { const r = { out: [-24, 6, 0, 1] }; [1, 2, 3].forEach(k => { r["m" + k] = [0, 3, [2, 3, 1][k - 1], 1]; r["on" + k] = [0, 1, 1, 1]; r["a" + k] = [0, 1, [.5, .4, .3][k - 1], 1]; r["b" + k] = [0, 1, .5, 1]; r["c" + k] = [0, 1, .5, 1]; r["x" + k] = [0, 1, k === 1 ? .3 : 1, 1]; });
+  else { const r = { out: [-24, 6, 0, 1] }; [1, 2, 3].forEach(k => { r["m" + k] = [0, 12, [3, 10, 5][k - 1], 1]; r["on" + k] = [0, 1, 1, 1]; r["a" + k] = [0, 1, [.5, .4, .3][k - 1], 1]; r["b" + k] = [0, 1, .5, 1]; r["c" + k] = [0, 1, .5, 1]; r["x" + k] = [0, 1, k === 1 ? .3 : 1, 1]; });
     const p = {}; for (const k in r) p[k] = r[k][2]; s = { params: p, ranges: r }; }
   Object.assign(ranges, s.ranges || {}); Object.assign(params, s.params || {});
   const keepOut = () => drawChain(); keepOut.keep = true; watch("out", keepOut);

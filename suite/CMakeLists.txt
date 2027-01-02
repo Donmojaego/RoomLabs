@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.7.4 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.7.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,7 +21,7 @@ endif()
 # ---------------------------------------------------------------------------
 add_executable(NoiseTest tests/NoiseTest.cpp plugins/noise/NoiseDSP.cpp)
 add_executable(A2MTest tests/A2MTest.cpp plugins/audio_to_midi/A2MDSP.cpp)
-add_executable(RackTest tests/RackTest.cpp plugins/rack/RackDSP.cpp plugins/noise/NoiseDSP.cpp plugins/reverb/ReverbDSP.cpp plugins/loop_remix_lab/RemixDSP.cpp)
+add_executable(RackTest tests/RackTest.cpp plugins/rack/RackDSP.cpp plugins/noise/NoiseDSP.cpp plugins/reverb/ReverbDSP.cpp)
 add_executable(SurgicalTest tests/SurgicalTest.cpp plugins/surgical/SurgicalDSP.cpp plugins/noise_tools/NoiseToolsDSP.cpp)
 add_executable(RemixTest tests/RemixTest.cpp plugins/loop_remix_lab/RemixDSP.cpp)
 add_executable(ReverbTest tests/ReverbTest.cpp plugins/reverb/ReverbDSP.cpp)
@@ -138,5 +138,5 @@ rl_add_plugin(SurgicalLabs NAME "7th Surgical Labs" CODE Srg7 PRODUCT vst/7th_su
     CATEGORIES Fx Restoration)
 
 rl_add_plugin(SevenRoomRack NAME "7 Room Rack" CODE Rk7R PRODUCT rack/chassis DIR rack FACE 1200 580
-    SOURCES plugins/rack/RackProcessor.cpp plugins/rack/RackDSP.cpp plugins/noise/NoiseDSP.cpp plugins/reverb/ReverbDSP.cpp plugins/loop_remix_lab/RemixDSP.cpp
+    SOURCES plugins/rack/RackProcessor.cpp plugins/rack/RackDSP.cpp plugins/noise/NoiseDSP.cpp plugins/reverb/ReverbDSP.cpp
     CATEGORIES Fx)
