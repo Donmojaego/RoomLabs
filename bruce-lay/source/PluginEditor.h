@@ -13,6 +13,9 @@ public:
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff141414)); }
     static constexpr int baseW = 952, baseH = 595;          // canevas 1586 × 992 affiché à 60 %
 private:
+    void visibilityChanged() override;
+    void parentHierarchyChanged() override;
+    void updateTimer();
     void timerCallback() override;
     juce::var stateForUi();
     void setParamFromUi (const juce::String& id, float value);

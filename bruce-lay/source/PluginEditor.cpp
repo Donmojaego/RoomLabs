@@ -53,8 +53,18 @@ juce::PropertiesFile& BruceEditor::prefs()
 void BruceEditor::applySize()
 {
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / baseH);
-    setResizeLimits (baseW * 6 / 10, baseH * 6 / 10, baseW * 2, baseH * 2);
-    setSize (baseW * zoom / 100, baseH * zoom / 100);
+    auto maximum = 2.0;
+    auto scale = zoom / 100.0;
+    if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto area = display->userArea;
+        const auto fit = juce::jmin (area.getWidth() / double (baseW), area.getHeight() / double (baseH));
+        maximum = juce::jmin (maximum, fit);
+        scale = juce::jmin (scale, fit, std::sqrt (0.45 * area.getWidth() * area.getHeight() / (baseW * baseH)));
+    }
+    const auto minimum = juce::jmin (0.6, scale);
+    setResizeLimits (int (baseW * minimum), int (baseH * minimum), int (baseW * maximum), int (baseH * maximum));
+    setSize (int (baseW * scale), int (baseH * scale));
 }
 
 BruceEditor::BruceEditor (BruceProcessor& p) : AudioProcessorEditor (p), proc (p)
@@ -106,7 +116,7 @@ BruceEditor::BruceEditor (BruceProcessor& p) : AudioProcessorEditor (p), proc (p
     setResizable (true, true);
     applySize();
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (30);
+    updateTimer();
 }
 
 BruceEditor::~BruceEditor()
@@ -134,8 +144,29 @@ juce::var BruceEditor::stateForUi()
     return juce::var (o);
 }
 
+void BruceEditor::visibilityChanged() { updateTimer(); }
+void BruceEditor::parentHierarchyChanged() { updateTimer(); }
+
+void BruceEditor::updateTimer()
+{
+    if (web && isShowing())
+    {
+        if (! isTimerRunning()) startTimerHz (30);
+    }
+    else
+    {
+        stopTimer();
+    }
+}
+
 void BruceEditor::timerCallback()
 {
+    if (! isShowing())
+    {
+        stopTimer();
+        return;
+    }
+
     auto* changed = new juce::DynamicObject();
     for (auto* p : proc.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (p))

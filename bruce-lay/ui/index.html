@@ -232,7 +232,7 @@ function onFb(f) {
 }
 const FOOT = [[300, 330], [520, 110]];   // pied au départ / au sommet du coup (dans la boîte de Bruce, en px affichés)
 function frameNum(ph, amp) { const top = Math.round(6 + 13 * clamp(amp * 1.3, 0, 1)); return 1 + Math.round((top) * Math.sin(Math.PI * clamp(ph, 0, 1))); }
-function anim(now) {
+function drawAnimation(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   fx.clearRect(0, 0, 1586, 992);
   // carreaux : lumière selon le niveau mesuré de chaque répétition
@@ -251,7 +251,23 @@ function anim(now) {
   const ghosts = kick.active ? [[.16, .18], [.08, .32]] : [];
   for (const [d, al] of ghosts) { const f = FR[frameNum(kick.ph - d, kick.amp) - 1]; if (f.complete) { fx.globalAlpha = al; fx.drawImage(f, BX - 22 * d / .08, BY, w, BH); } }
   fx.globalAlpha = 1; const f = FR[(kick.active ? frameNum(kick.ph, kick.amp) : 1) - 1]; if (f.complete) fx.drawImage(f, BX, BY, w, BH);
-  requestAnimationFrame(anim);
+}
+
+let animationFrame = null, lastFrame = -Infinity;
+function anim(now) {
+  animationFrame = null;
+  if (document.hidden) return;
+  if (now - lastFrame >= 1000 / 30) { drawAnimation(now); lastFrame = now; }
+  animationFrame = requestAnimationFrame(anim);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  } else if (animationFrame === null) {
+    lastFrame = -Infinity;
+    animationFrame = requestAnimationFrame(anim);
+  }
 }
 
 // ------------------------------------------------------------------ outils
@@ -274,7 +290,8 @@ addEventListener("resize", fit); fit();
   }
   listeners.forEach(f => f("*")); showPreset(); drawKnobs();
   if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "Bruce Lay", version: init("version") || ""});
-  requestAnimationFrame(anim);
+  document.addEventListener("visibilitychange", syncAnimation);
+  syncAnimation();
 })();
 // pendant un chargement de preset, les changements renvoyés par l'hôte ne marquent pas le preset comme modifié
 const _lp = loadPreset; loadPreset = function (i) { loadingGuard = performance.now() + 400; _lp(i); };
