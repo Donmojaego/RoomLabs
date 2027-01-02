@@ -1,5 +1,12 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100">
-  <defs><linearGradient id="capG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b0967e"/><stop offset="1" stop-color="#3b2e26"/></linearGradient></defs>
-  <circle cx="50" cy="50" r="41" fill="#120e0c" stroke="#876c54" stroke-width="2.5"/>
-  <circle cx="50" cy="50" r="35" fill="url(#capG)" stroke="#ffb95b" stroke-opacity="0.55" stroke-width="1.5"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="rim" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#EAD0AE"/><stop offset="0.5" stop-color="#9C7341"/><stop offset="1" stop-color="#3B2816"/></linearGradient>
+      <radialGradient id="cap" cx="38%" cy="34%" r="68%"><stop offset="0" stop-color="#EAD0AE"/><stop offset="0.55" stop-color="#9C7341"/><stop offset="1" stop-color="#3B2816"/></radialGradient>
+    </defs>
+    <circle cx="50" cy="50" r="46" fill="#0d0907" stroke="#000" stroke-width="1"/>
+    <circle cx="50" cy="50" r="44" fill="url(#rim)"/>
+    <circle cx="50" cy="50" r="37" fill="#130e0b"/>
+    <circle cx="50" cy="50" r="34" fill="#FFB95B" fill-opacity="0.22" stroke="#FFB95B" stroke-width="1"/>
+    <circle cx="50" cy="50" r="31" fill="url(#cap)" stroke="#1b120b" stroke-width="1.2"/>
+    <circle cx="50" cy="50" r="26" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="0.9"/>
+    </svg>

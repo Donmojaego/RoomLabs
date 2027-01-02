@@ -223,6 +223,8 @@ public:
   skinMenu.onChange=[this]{p.skin.store(skinMenu.getSelectedId()-1);applySkin();};
   bank.onChange=[this]{if(bank.getSelectedId()>0)p.set(0,static_cast<float>(bank.getSelectedId()-1));};
   search.setTextToShowWhenEmpty("Rechercher",Colour(0xffaf9aa8));search.onTextChange=[this]{banks();};
+  status.setText(juce::String::fromUTF8("16 tranches prêtes • WAV / AIFF"),juce::dontSendNotification);
+  status.setFont(juce::Font(juce::FontOptions(12.5f)));
   for(auto* c:std::array<juce::Component*,10>{&skinMenu,&bank,&search,&favorite,&favoritesOnly,&open,&listen,&stop,&license,&status})addAndMakeVisible(*c);
   open.onClick=[this]{choose();};listen.onClick=[this]{p.preview.store(-1);};stop.onClick=[this]{p.preview.store(-3);};
   favorite.onClick=[this]{p.favorites.fetch_xor(1<<p.bank());banks();};
@@ -232,22 +234,34 @@ public:
    pads[i].setComponentID("pad_"+juce::String(static_cast<int>(i)));
    pads[i].setLookAndFeel(&panelLook);
    pads[i].setButtonText(juce::String(static_cast<int>(i+1)));
-   pads[i].onClick=[this,i]{selectedPad=static_cast<int>(i);triggeredPad=selectedPad;triggerTimer=8;p.preview.store(selectedPad);timerCallback();};
+   pads[i].onClick=[this,i]{selectedPad=static_cast<int>(i);triggeredPad=selectedPad;triggerTimer=8;p.preview.store(selectedPad);refreshFromProcessor();};
    addAndMakeVisible(pads[i]);
   }
-  addAndMakeVisible(loop);loop.setLookAndFeel(&panelLook);loop.setButtonText(juce::String::fromUTF8("Boucle ∞"));loop.onClick=[this]{p.set(8,p.controls().loop?0:1);timerCallback();};
+  addAndMakeVisible(loop);loop.setLookAndFeel(&panelLook);loop.setButtonText(juce::String::fromUTF8("Boucle ∞"));loop.onClick=[this]{p.set(8,p.controls().loop?0:1);refreshFromProcessor();};
   for(auto* button:{&open,&listen,&stop,&favorite,&license,&reverse,&stamp}){
    button->setLookAndFeel(&panelLook);addAndMakeVisible(*button);
   }
-  reverse.onClick=[this]{p.reversePads.fetch_xor(1u<<selectedPad);timerCallback();};
-  stamp.onClick=[this]{p.stampPads.fetch_xor(1u<<selectedPad);timerCallback();};
+  reverse.onClick=[this]{p.reversePads.fetch_xor(1u<<selectedPad);refreshFromProcessor();};
+  stamp.onClick=[this]{p.stampPads.fetch_xor(1u<<selectedPad);refreshFromProcessor();};
   reverse.setTooltip("Inverser la lecture de la tranche sélectionnée");
   stamp.setTooltip("Appliquer une saturation douce à la tranche sélectionnée");
   setOpaque(true);setResizable(true,true);
   if(auto* c=getConstrainer())c->setFixedAspectRatio(double(W_UI)/double(H_UI));
   setResizeLimits(520,460,1170,1035);
-  setSize(780,690);
-  applySkin();timerCallback();updateTimer();
+  {
+   int w=780,h=690;
+   if(const auto* d=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()){
+    const auto area=d->userArea;
+    if(area.getWidth()>0&&area.getHeight()>0){
+     const double maxPx=area.getWidth()*area.getHeight()*0.45;
+     const double scale=std::min({1.0,std::sqrt(maxPx/(780.0*690.0)),(area.getWidth()*0.90)/780.0,(area.getHeight()*0.88)/690.0});
+     w=juce::jlimit(520,780,int(780.0*scale));
+     h=std::max(460,juce::roundToInt(w*(double(H_UI)/double(W_UI))));
+    }
+   }
+   setSize(w,h);
+  }
+  applySkin();refreshFromProcessor();updateTimer();
  }
  ~Editor()override{stopTimer();p.license.closePanel();for(auto& dial:dials)dial.setLookAndFeel(nullptr);for(auto& pad:pads)pad.setLookAndFeel(nullptr);
   for(auto* button:{&loop,&open,&listen,&stop,&favorite,&license,&reverse,&stamp})button->setLookAndFeel(nullptr);}
@@ -332,7 +346,7 @@ public:
   if(offset<0||offset>=1)return;
   const auto& cuts=waveSource->cuts;
   selectedPad=static_cast<int>(std::upper_bound(cuts.begin(),cuts.end(),offset)-cuts.begin())-1;
-  p.preview.store(selectedPad);timerCallback();
+  p.preview.store(selectedPad);refreshFromProcessor();
  }
 private:
  void visibilityChanged()override{updateTimer();}
@@ -379,7 +393,9 @@ private:
   search.setColour(juce::TextEditor::backgroundColourId,Colour(skin==1?0xff1a0e22:0xff1d140f));
   search.setColour(juce::TextEditor::outlineColourId,panelLook.accent.withAlpha(.55f));
   search.setColour(juce::TextEditor::textColourId,Colour(0xfff5e8d6));
-  status.setColour(juce::Label::textColourId,favInk);
+  status.setColour(juce::Label::textColourId,Colour(skin==1?0xffe6a3ff:0xffffd89c));
+  status.setColour(juce::Label::backgroundColourId,Colour(skin==1?0xd81a0e22:0xd81d140f));
+  status.setColour(juce::Label::outlineColourId,panelLook.accent.withAlpha(.55f));
   resized();repaint();
  }
  void importFile(const juce::File& file){
@@ -397,6 +413,10 @@ private:
   });
  }
  void timerCallback()override{
+  if(!isShowing())return;
+  refreshFromProcessor();
+ }
+ void refreshFromProcessor(){
   if(skin!=p.skin.load())applySkin();
   if(const auto* s=p.sample();s!=waveSource){
    waveSource=s;
