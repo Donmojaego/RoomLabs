@@ -305,7 +305,7 @@ public:
             links[i]=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,d.id,dial);
             dial.setDoubleClickReturnValue(true,d.initial);
         }
-        fillPresets();setSkin();startSize();startTimerHz(30);
+        fillPresets();setSkin();startSize();refresh();updateTimer();
     }
     ~Editor()override{
         stopTimer();p.license.closePanel();for(auto& dial:sliders)dial.setLookAndFeel(nullptr);
@@ -313,8 +313,8 @@ public:
     void resized()override{
         for(auto& d:sliders)d.setVisible(false);
         if constexpr(synth){
-            place(presets,329,15,222,31);place(previous,290,15,32,31);place(search,555,15,119,31);
-            place(favorite,678,15,32,31);place(favoritesOnly,720,15,76,31);place(about,810,15,32,31);
+            place(previous,240,15,28,31);place(presets,272,15,174,31);place(search,450,15,98,31);
+            place(favorite,552,15,28,31);place(favoritesOnly,584,15,84,31);place(about,672,15,30,31);
             place(skin,17,489,76,25);place(license,101,489,68,25);place(advanced,181,489,111,25);place(quiet,311,489,136,25);
             place(waveView,765,66,79,28);place(orbitView,848,66,77,28);
             mount("morph",28,117,43,199);mount("blend",506,319,56,51);mount("mix",912,322,52,55);
@@ -355,7 +355,7 @@ public:
                 const auto id=std::string_view(d.id);
                 if(id=="oscA"||id=="oscB")value=oscillatorNames[juce::jlimit(0,4,int(p.read(d.id)))];
                 else value=juce::String(p.read(d.id),d.step>=1?0:2);
-                write(g,value,b.withY(b.getBottom()+font(12)).withHeight(font(12)),font(10),t.primary);
+                write(g,value,b.withY(b.getBottom()+font(12)).withHeight(font(14)),font(12),t.primary);
             }
         }
     }
@@ -367,7 +367,13 @@ private:
         currentSkin=p.skin.load();
         const auto t=colors(currentSkin,!synth,synth);
         look.ink=t.primary;look.body=currentSkin==0?Colour(0xff262933):Colour(0xffdfd4c6);
-        look.surface=dials[currentSkin];repaint();
+        look.surface=dials[currentSkin];
+        for(auto* tb:std::array<juce::ToggleButton*,3>{&favoritesOnly,&quiet,&bypass}){
+            tb->setColour(juce::ToggleButton::textColourId,t.ink);
+            tb->setColour(juce::ToggleButton::tickColourId,t.ink);
+            tb->setColour(juce::ToggleButton::tickDisabledColourId,t.ink.withAlpha(0.45f));
+        }
+        repaint();
     }
     void fillPresets(){
         presets.clear(juce::dontSendNotification);
@@ -382,9 +388,9 @@ private:
         presets.setSelectedId(p.preset.load()+1,juce::dontSendNotification);
     }
     void drawSynth(Graphics& g,const Palette& t){
-        write(g,"LaMojance",at(23,8,254,45),font(32),t.ink,juce::Justification::centredLeft);
-        write(g,u("SYNTHÉTISEUR HYBRIDE"),at(24,49,260,18),font(11),t.ink,juce::Justification::centredLeft);
-        logo(g,at(888,10,89,52));
+        write(g,"LaMojance",at(23,8,210,45),font(32),t.ink,juce::Justification::centredLeft);
+        write(g,u("SYNTHÉTISEUR HYBRIDE"),at(24,49,215,18),font(12),t.ink,juce::Justification::centredLeft);
+        logo(g,at(754,12,228,36),t.ink);
         const auto view=at(98,69,872,247);
         card(g,view,p.skin.load()==1?Colour(0xffefe7dc):t.glass,t.line);
         if(showAdvanced)return;
@@ -435,7 +441,7 @@ private:
     }
     void drawVox(Graphics& g,const Palette& t){
         write(g,"THE VOX",at(32,16,283,50),font(38),t.ink,juce::Justification::centredLeft);
-        logo(g,at(325,10,127,61));
+        logo(g,at(320,16,162,34),t.ink);
         const auto graph=at(118,166,624,354);
         card(g,graph,t.glass,t.primary.withAlpha(.45f));
         const auto skinIndex=p.skin.load();
@@ -481,7 +487,7 @@ private:
             g.setColour(t.primary.brighter(.7f));g.strokePath(response,juce::PathStrokeType(2));
             for(float f:{20,100,1000,10000})
                 write(g,f<1000?juce::String(f,0):juce::String(f/1000,0)+"k",
-                    {body.getX()+std::log(f/20)/std::log(1000.f)*body.getWidth(),body.getBottom()-12,30,12},font(10),Colour(0xffa0bdd7));
+                    {body.getX()+std::log(f/20)/std::log(1000.f)*body.getWidth(),body.getBottom()-14,34,14},font(12),Colour(0xffa0bdd7));
         }else{
             const auto center=body.getCentre();
             const auto radius=body.getHeight()*.40f;
@@ -504,7 +510,7 @@ private:
     }
     void meter(Graphics& g,Rectangle<float> r,float peak,const char* label,const Palette& t){
         card(g,r,t.glass,t.line,6);
-        write(g,label,r.withHeight(font(23)),font(11),Colour(0xffeef3ff));
+        write(g,label,r.withHeight(font(23)),font(12),Colour(0xffeef3ff));
         const auto bar=r.reduced(font(10),font(8)).withTrimmedTop(font(21));
         const float n=juce::jlimit(0.f,1.f,(toon::toDb(peak)+48)/48);
         for(int i=0;i<25;++i){
@@ -514,7 +520,14 @@ private:
             g.fillRect(bar.getX(),bar.getBottom()-(i+1)*step,bar.getWidth(),step*.65f);
         }
     }
+    void visibilityChanged()override{updateTimer();}
+    void parentHierarchyChanged()override{updateTimer();}
+    void updateTimer(){if(isShowing())startTimerHz(25);else stopTimer();}
     void timerCallback()override{
+        if(!isShowing())return;
+        refresh();
+    }
+    void refresh(){
         if(p.skin.load()!=currentSkin)setSkin();
         if constexpr(synth){
             waveView.setToggleState(!p.orbit.load(),juce::dontSendNotification);orbitView.setToggleState(p.orbit.load(),juce::dontSendNotification);

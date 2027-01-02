@@ -64,7 +64,7 @@ jobs:
           $build = (Resolve-Path 'build/StudioPlugin_artefacts/Release').Path
           $vst = Join-Path $build "VST3/$env:BINARY.vst3"
           $log = Join-Path $PWD 'build/pluginval-Windows.txt'
-          $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','10','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
           Get-Content $log
           if ($result.ExitCode) { exit $result.ExitCode }
           $version = (Select-String CMakeLists.txt -Pattern 'VERSION ([0-9.]+) LANGUAGES').Matches[0].Groups[1].Value
@@ -103,8 +103,8 @@ jobs:
             if ! grep -qi "didn't find the component" build/auval.txt; then break; fi
           done
           test "$valid" -eq 1
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$component" 2>&1 | tee build/pluginval-AU.txt
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/$BINARY.vst3" 2>&1 | tee build/pluginval-VST3.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$component" 2>&1 | tee build/pluginval-AU.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$release/VST3/$BINARY.vst3" 2>&1 | tee build/pluginval-VST3.txt
           version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
           bash installer/build_dmg.sh "$version" "$release" "$PLUGIN" "$BINARY" "$LABEL"
       - uses: actions/upload-artifact@v4

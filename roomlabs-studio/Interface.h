@@ -1,8 +1,13 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "BinaryData.h"
+#include "../common/brand/RoomLabsBadge.h"
 #include <array>
 #include <string_view>
+
+#ifndef RL_VERSION_STRING
+ #define RL_VERSION_STRING "0.1.1"
+#endif
 
 namespace studio {
 using juce::Colour;
@@ -27,9 +32,8 @@ inline void write(Graphics& g,const juce::String& value,Rectangle<float> r,float
 inline void card(Graphics& g,Rectangle<float> r,Colour base,Colour edge,float radius=8){
     g.setColour(base);g.fillRoundedRectangle(r,radius);g.setColour(edge);g.drawRoundedRectangle(r,radius,1);
 }
-inline void logo(Graphics& g,Rectangle<float> r){
-    g.setImageResamplingQuality(Graphics::highResamplingQuality);
-    g.drawImage(image("RL_Prestige.png"),r,juce::RectanglePlacement::centred);
+inline void logo(Graphics& g,Rectangle<float> r,Colour tint=Colour(0xffffe8b3)){
+    rl::paintBadge(g,r,tint,BinaryData::rl_eprouvette_mask_png,BinaryData::rl_eprouvette_mask_pngSize);
 }
 inline void aboutWindow(const juce::String& name) {
     class About final : public juce::Component {
@@ -37,14 +41,14 @@ inline void aboutWindow(const juce::String& name) {
         explicit About(juce::String product):title(std::move(product)){setSize(360,220);}
         void paint(Graphics& g)override{
             g.fillAll(Colour(0xff141820));
-            logo(g,Rectangle<float>(65,16,230,141));
-            write(g,title,{15,167,330,32},20,Colour(0xfff8efff));
+            logo(g,Rectangle<float>(65,56,230,44),Colour(0xffffe8b3));
+            write(g,title,{15,130,330,36},20,Colour(0xfff8efff));
         }
     private:
         juce::String title;
     };
     juce::DialogWindow::LaunchOptions launch;
-    launch.content.setOwned(new About(name+" 0.1.0"));
+    launch.content.setOwned(new About(name+" "+RL_VERSION_STRING));
     launch.dialogTitle=name;
     launch.dialogBackgroundColour=Colour(0xff141820);
     launch.escapeKeyTriggersCloseButton=true;
@@ -64,16 +68,19 @@ class LabEditor : public juce::AudioProcessorEditor {
 public:
     LabEditor(juce::AudioProcessor& p,float aspect):juce::AudioProcessorEditor(p),ratio(aspect) {
         setResizable(true,true);
-        setResizeLimits(360,180,1800,1500);
+        const int minW=aspect>1.5f?640:540;
+        setResizeLimits(minW,static_cast<int>(minW/aspect),1800,1500);
         getConstrainer()->setFixedAspectRatio(ratio);
     }
     void startSize(){
         const auto* screen=juce::Desktop::getInstance().getDisplays().getDisplayForPoint(
             juce::Desktop::getMousePosition());
         const auto b=screen?screen->userArea:juce::Rectangle<int>(1500,900);
-        const auto width=static_cast<int>(std::min({std::sqrt(.30*b.getWidth()*b.getHeight()*ratio),
-              .95*b.getWidth(),.95*b.getHeight()*ratio}));
-        setSize(std::max(360,width),static_cast<int>(std::max(360,width)/ratio));
+        const int minW=ratio>1.5f?640:540;
+        const auto width=static_cast<int>(std::min({std::sqrt(.42*b.getWidth()*b.getHeight()*ratio),
+              .92*b.getWidth(),.90*b.getHeight()*ratio}));
+        const int clampedW=std::max(minW,width);
+        setSize(clampedW,static_cast<int>(clampedW/ratio));
     }
     void design(float w,float h){coordinateWidth=w;coordinateHeight=h;}
     Rectangle<float> at(float x,float y,float w,float h) const {
@@ -83,7 +90,10 @@ public:
     void place(juce::Component& c,float x,float y,float w,float h){
         auto b=at(x,y,w,h).toNearestInt();c.setBounds(b);
     }
-    float font(float n) const {return std::max(8.f,n*getWidth()/coordinateWidth);}
+    float font(float n) const {
+        const float scaled=n*getWidth()/coordinateWidth;
+        return std::max(n>=12.f?12.f:8.f,scaled);
+    }
 protected:
     float coordinateWidth=1000,coordinateHeight=500;
 private:
