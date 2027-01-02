@@ -6,7 +6,7 @@ int main(int argc, char** argv) {
     static_assert(spaghetti::compatible(0, 0) && spaghetti::compatible(3, 3));
     static_assert(!spaghetti::compatible(0, 5) && !spaghetti::compatible(4, 2));
     std::ofstream report(argc > 1 ? argv[1] : "RAPPORT-TESTS.md");
-    report << "# Spaghetti 7 DSP 0.2.0\n\n";
+    report << "# Spaghetti 7 DSP 0.2.1\n\n";
     spaghetti::Engine engine;
 
     for (float rate : { 44100.f, 48000.f, 96000.f }) {
@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
                 if (!std::isfinite(audio[0]) || !std::isfinite(audio[1])) return 1;
                 peak = std::max({ peak, std::abs(audio[0]), std::abs(audio[1]) });
             }
-            if (peak < 0.01f || peak > 1.f) return 2;
+            if (peak < 0.01f || peak > 0.892f) return 2;
 
             engine.configure(patch, 120.f, 0.f, false, false, 0.78f, 0);
             std::array<float, 2> end{};

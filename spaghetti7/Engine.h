@@ -292,7 +292,7 @@ public:
         mixed[1] = mid - side;
 
         gain += (targetGain - gain) * std::min(1.f, 175.f / rate);
-        return { 0.95f * std::tanh(mixed[0] * gain), 0.95f * std::tanh(mixed[1] * gain) };
+        return { 0.89f * std::tanh(mixed[0] * gain), 0.89f * std::tanh(mixed[1] * gain) };
     }
 
 private:

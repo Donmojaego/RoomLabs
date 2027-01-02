@@ -1,0 +1,3349 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spaghetti 7 — Simulation Interactive (Repère Unifié 1200×600)</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e0a08;color:#ffe6b5;font:600 13px/1.2 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+main#rack{position:relative;width:1200px;height:600px;background:#140f0c;overflow:hidden;box-shadow:0 24px 60px #000c}
+.backdrop{position:absolute;left:24px;top:68px;width:1152px;height:422px;object-fit:cover;z-index:0}
+.header-bg{position:absolute;left:22px;top:24px;width:1156px;height:46px;object-fit:fill;z-index:2;pointer-events:none}
+.armor{position:absolute;left:22px;top:485px;width:1156px;height:10px;object-fit:fill;z-index:3;pointer-events:none}
+.footer-bg{position:absolute;left:22px;top:494px;width:1156px;height:82px;object-fit:fill;z-index:2;pointer-events:none}
+.frame{position:absolute;left:3px;top:3px;width:1194px;height:594px;object-fit:fill;z-index:16;pointer-events:none}
+
+.topbar{position:absolute;inset:0;z-index:15;pointer-events:none}
+.topbar > *{pointer-events:auto}
+.brand-title{position:absolute;left:380px;top:28px;width:440px;height:38px;background:#1b100b;border:1px solid #876535;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.brand-title h1{margin:0;font:800 22px/1 "Segoe UI",system-ui;letter-spacing:.05em;color:#ffd78d}
+.brand-title span{font:700 9px/1.15 "Segoe UI",system-ui;letter-spacing:.14em;color:rgba(255,215,141,.82)}
+.btn-sprite{position:absolute;border:none;background:transparent;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.btn-sprite img{width:100%;height:100%;object-fit:contain;display:block}
+select.combo{position:absolute;height:28px;background:#231710;border:1px solid #8c6637;border-radius:4px;color:#ffe5b4;padding:0 8px;font:600 12px/1 "Segoe UI",system-ui;cursor:pointer}
+.patch-counter{position:absolute;left:1098px;top:33px;width:64px;height:28px;text-align:right;font:700 12px/28px "Segoe UI",system-ui;color:rgba(255,215,141,.92)}
+
+.socle{position:absolute;top:162px;width:80px;height:306px;object-fit:fill;z-index:3;pointer-events:none}
+.socle.left{left:50px}
+.socle.right{left:1070px}
+.utensil{position:absolute;top:76px;width:104px;height:404px;object-fit:contain;z-index:5;pointer-events:none}
+.fork{left:38px}.spoon{left:1058px}
+
+.module{position:absolute;width:264px;height:190px;z-index:6}
+.module .plate{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.module .mod-head{position:absolute;left:12px;top:9px;width:240px;height:24px;background:rgba(23,16,11,.88);border:1px solid rgba(255,215,141,.42);border-radius:4px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;gap:6px}
+.module .mod-head strong{font:700 12px/1 "Segoe UI",system-ui;color:#ffecc8;letter-spacing:.03em;white-space:nowrap}
+.module .mod-head .head-right{display:flex;align-items:center;gap:5px}
+.pill-btn{height:18px;padding:0 7px;border-radius:4px;border:1px solid rgba(255,215,141,.55);background:rgba(24,15,10,.92);color:#fff0cd;font:700 10.5px/16px "Segoe UI",system-ui;cursor:pointer;white-space:nowrap}
+.pill-btn:hover{background:#3b2514;border-color:#ffd78d}
+.module .mod-head img.led{width:14px;height:14px;object-fit:contain}
+.module .mod-screen{position:absolute;left:14px;top:37px;width:236px;height:62px;z-index:2}
+.module .mod-screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.module .mod-screen canvas{position:absolute;inset:0;width:100%;height:100%}
+
+.knob{position:absolute;cursor:ns-resize;z-index:4}
+.knob img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.knob img.needle{transform-origin:50% 50%}
+.knob-lbl{position:absolute;height:16px;background:rgba(16,11,8,.90);border:1px solid rgba(255,215,141,.36);border-radius:3px;color:#ffecc8;font:700 10px/14px "Segoe UI",system-ui;text-align:center;z-index:4;white-space:nowrap;padding:0 4px}
+.macro-bar{position:absolute;left:154px;top:154px;width:84px;height:16px;background:#1a100b;border:1px solid #8c6637;border-radius:4px;overflow:hidden;z-index:4}
+.macro-bar > i{display:block;height:100%;background:linear-gradient(90deg,#c9862b,#ffd78d)}
+.meters{position:absolute;left:202px;top:46px;display:flex;gap:6px;z-index:4}
+.meter-col{width:12px;height:126px;background:#100b08;border:1px solid rgba(255,215,141,.25);border-radius:3px;padding:2px;display:flex;flex-direction:column-reverse;gap:2px}
+.meter-col > i{display:block;flex:1;border-radius:1.5px;background:rgba(116,226,122,.16)}
+.meter-col > i.hot{background:rgba(255,196,77,.2)}
+.meter-col > i.peak{background:rgba(255,90,60,.2)}
+.meter-col > i.on{background:#74e27a}
+.meter-col > i.hot.on{background:#ffc44d}
+.meter-col > i.peak.on{background:#ff5a3c}
+
+svg.cables{position:absolute;inset:0;width:1200px;height:600px;z-index:4;pointer-events:none}
+.jack-slot{position:absolute;width:26px;height:26px;transform:translate(-50%,-50%);border:none;background:transparent;padding:0;cursor:pointer;z-index:11}
+.jack-slot img.jack-bg{width:22px;height:22px;display:block;margin:2px}
+.jack-slot.dim img.jack-bg{opacity:.38}
+.jack-slot img.plug{position:absolute;top:5px;width:36px;height:16px;display:none;pointer-events:none}
+.jack-slot.left img.plug{left:8px}
+.jack-slot.right img.plug{right:8px;transform:scaleX(-1)}
+.jack-slot.linked img.plug{display:block}
+.jack-slot img.port-led{position:absolute;top:8px;width:10px;height:10px;display:none;pointer-events:none}
+.jack-slot.left img.port-led{left:-12px}
+.jack-slot.right img.port-led{right:-12px}
+.jack-slot.linked img.port-led{display:block}
+.jack-tip{position:absolute;width:164px;height:28px;background:rgba(26,18,13,.95);border:1px solid #ffd78d;border-radius:6px;color:#ffd78d;font:700 12.5px/26px "Segoe UI",system-ui;text-align:center;z-index:17;pointer-events:none;display:none}
+
+.status-box{position:absolute;left:34px;top:502px;width:342px;height:34px;z-index:10}
+.status-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.status-box span{position:relative;z-index:1;display:block;line-height:34px;text-align:center;font:700 11.8px/34px "Segoe UI",system-ui;color:#ffd78d}
+
+.btn-labeled{position:absolute;height:34px;border-radius:6px;border:1px solid rgba(255,215,141,.58);background:rgba(32,21,14,.90);color:#ffd78d;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;cursor:pointer;font:700 12.5px/1 "Segoe UI",system-ui;z-index:10}
+.btn-labeled:hover,.btn-labeled.lit{background:rgba(66,40,22,.96);border-color:#ffd78d;color:#fff2d4}
+.btn-labeled img{width:22px;height:22px;object-fit:contain}
+
+.recipe-bar{position:absolute;left:34px;top:542px;width:888px;height:26px;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;z-index:10}
+.recipe-btn{position:relative;border:none;background:transparent;padding:0;cursor:pointer;height:26px;display:flex;align-items:center;justify-content:center}
+.recipe-btn img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.recipe-btn span{position:relative;z-index:1;font:700 10.8px/1 "Segoe UI",system-ui;color:#dfbe86;letter-spacing:.02em}
+.recipe-btn.selected span{color:#fff5dc;text-shadow:0 0 8px rgba(255,215,141,.6)}
+
+#effectsPreview{position:absolute;left:188px;top:80px;width:824px;height:394px;z-index:8;display:none;background:rgba(24,15,11,.94);border:1.5px solid #bc9258;border-radius:10px;padding:16px}
+#effectsPreview.open{display:block}
+.fx-header{display:flex;align-items:center;justify-content:space-between;background:#17100b;border:1px solid rgba(255,215,141,.42);border-radius:6px;padding:6px 12px;margin-bottom:14px}
+.fx-header strong{font:700 13px/1 "Segoe UI",system-ui;color:#ffd78d;letter-spacing:.04em}
+.fx-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.fx-col{position:relative;height:308px;border-radius:8px;padding:10px;background:linear-gradient(160deg,#2c231c,#19120e);border:1.5px solid rgba(255,215,141,.48);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.fx-col-head{width:100%;background:rgba(16,11,8,.92);border:1px solid rgba(255,215,141,.45);border-radius:4px;padding:5px 7px;display:flex;justify-content:space-between;align-items:center;font:700 11.5px/1 "Segoe UI",system-ui;color:#ffecc8}
+.fx-col-scr{width:100%;height:56px;position:relative}
+.fx-col-scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.fx-col-scr canvas{position:absolute;inset:0;width:100%;height:100%}
+.fx-knob{width:76px;height:76px;position:relative;cursor:ns-resize}
+.fx-knob img{position:absolute;inset:0;width:100%;height:100%}
+.fx-sub{width:100%;text-align:center;background:rgba(16,11,8,.9);border:1px solid rgba(255,215,141,.35);border-radius:4px;padding:4px;font:700 10.5px/1.2 "Segoe UI",system-ui;color:#ffecc8}
+
+.help-card{position:absolute;left:220px;top:74px;width:760px;height:40px;background:rgba(28,18,12,.96);border:1px solid #ffd78d;border-radius:8px;color:#ffd78d;font:600 12.5px/38px "Segoe UI",system-ui;text-align:center;z-index:20;display:none}
+.brand-badge{position:absolute;left:966px;top:542px;width:196px;height:26px;display:flex;align-items:center;justify-content:flex-end;gap:7px;z-index:14;color:#ffd78d;font:700 13px/1 "Segoe UI",system-ui;letter-spacing:.03em}
+.brand-badge img.eprouvette{width:18px;height:24px;object-fit:contain;display:block}
+</style></head><body>
+<main id="rack">
+  <img class="backdrop" id="backdrop" alt="">
+  <img class="header-bg" src="art/Bandeau.png" alt="">
+  <img class="armor" src="art/Armature.png" alt="">
+  <img class="footer-bg" src="art/Console_Dock.png" alt="">
+  <img class="socle left" src="art/Socle_Prises.png" alt="">
+  <img class="socle right" src="art/Socle_Prises.png" alt="">
+  <img class="utensil fork" src="art/Fourchette.png" alt="Fourchette">
+  <img class="utensil spoon" src="art/Cuillere.png" alt="Cuillère">
+  <svg class="cables" id="cables" viewBox="0 0 1200 600"></svg>
+  <div id="modules"></div>
+  <section id="effectsPreview" aria-label="Aperçu du rack des effets"></section>
+  <div id="ports"></div>
+  <div class="jack-tip" id="jackTip"></div>
+  <img class="frame" id="frame" src="art/Cadre.png" alt="">
+  <div class="topbar">
+    <button class="btn-sprite" id="prevPreset" style="left:34px;top:33px;width:28px;height:28px" title="Preset précédent"><img src="art/Prev_0.png" alt="<"></button>
+    <select class="combo" id="presets" style="left:66px;top:33px;width:268px" aria-label="Preset"></select>
+    <button class="btn-sprite" id="nextPreset" style="left:338px;top:33px;width:28px;height:28px" title="Preset suivant"><img src="art/Next_0.png" alt=">"></button>
+    <div class="brand-title"><h1>SPAGHETTI 7</h1><span>SYNTHÉ MODULAIRE WAVETABLE</span></div>
+    <button class="btn-sprite" id="prevFamily" style="left:836px;top:33px;width:28px;height:28px" title="Recette précédente"><img src="art/Prev_0.png" alt="<"></button>
+    <select class="combo" id="family" style="left:868px;top:33px;width:152px" aria-label="Recette"></select>
+    <button class="btn-sprite" id="nextFamily" style="left:1024px;top:33px;width:28px;height:28px" title="Recette suivante"><img src="art/Next_0.png" alt=">"></button>
+    <button class="btn-sprite" id="infoBtn" style="left:1060px;top:33px;width:28px;height:28px" title="Aide câblage"><img src="art/Info_0.png" alt="i"></button>
+    <div class="patch-counter" id="patchCounter">1/160</div>
+  </div>
+  <div class="help-card" id="helpCard">Câblez une source de la fourchette (gauche) vers une cible de la cuillère (droite). Clic droit pour débrancher.</div>
+  <div class="status-box"><img src="art/Ecran.png" alt=""><span id="statusText">Prêt • Signal non câblé</span></div>
+  <button class="btn-labeled" id="repairBtn" style="left:388px;top:502px;width:132px"><img src="art/Check_0.png" alt="">Réparer</button>
+  <button class="btn-labeled" id="undoBtn" style="left:530px;top:502px;width:132px"><img src="art/Undo_0.png" alt="">Annuler</button>
+  <button class="btn-labeled" id="stopBtn" style="left:672px;top:502px;width:132px"><img src="art/Stop_0.png" alt="">Stop MIDI</button>
+  <button class="btn-labeled" id="effectsBtn" style="left:814px;top:502px;width:142px" aria-expanded="false"><img src="art/Settings_0.png" alt="">EFFETS</button>
+  <div class="recipe-bar" id="recipeBar"></div>
+  <div class="brand-badge"><img class="eprouvette" src="data:image/png;base64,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" alt="Room Labs Logo"><span>ROOM LABS AUDIO</span></div>
+</main>
+<script>
+const PRESETS = [
+  {
+    "id": "A01",
+    "famille": "Bolognese",
+    "nom": "Via Roma",
+    "type": "Lead",
+    "attaque_ms": 6,
+    "decay_ms": 110,
+    "sustain_pct": 55,
+    "release_ms": 70,
+    "cutoff_Hz": 820,
+    "macro_pct": 15,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A02",
+    "famille": "Bolognese",
+    "nom": "Rosso Solo",
+    "type": "Lead",
+    "attaque_ms": 20,
+    "decay_ms": 383,
+    "sustain_pct": 69,
+    "release_ms": 189,
+    "cutoff_Hz": 3760,
+    "macro_pct": 43,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A03",
+    "famille": "Bolognese",
+    "nom": "Portico",
+    "type": "Lead",
+    "attaque_ms": 34,
+    "decay_ms": 656,
+    "sustain_pct": 83,
+    "release_ms": 308,
+    "cutoff_Hz": 6700,
+    "macro_pct": 71,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A04",
+    "famille": "Bolognese",
+    "nom": "Ragù Glide",
+    "type": "Lead",
+    "attaque_ms": 8,
+    "decay_ms": 149,
+    "sustain_pct": 57,
+    "release_ms": 87,
+    "cutoff_Hz": 1240,
+    "macro_pct": 19,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A05",
+    "famille": "Bolognese",
+    "nom": "Vespa",
+    "type": "Lead",
+    "attaque_ms": 22,
+    "decay_ms": 422,
+    "sustain_pct": 71,
+    "release_ms": 206,
+    "cutoff_Hz": 4180,
+    "macro_pct": 47,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A06",
+    "famille": "Bolognese",
+    "nom": "Luce Rossa",
+    "type": "Lead",
+    "attaque_ms": 36,
+    "decay_ms": 695,
+    "sustain_pct": 85,
+    "release_ms": 325,
+    "cutoff_Hz": 7120,
+    "macro_pct": 75,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A07",
+    "famille": "Bolognese",
+    "nom": "Ottone",
+    "type": "Brass",
+    "attaque_ms": 10,
+    "decay_ms": 188,
+    "sustain_pct": 59,
+    "release_ms": 104,
+    "cutoff_Hz": 1660,
+    "macro_pct": 23,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A08",
+    "famille": "Bolognese",
+    "nom": "Piazza Grande",
+    "type": "Brass",
+    "attaque_ms": 24,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 223,
+    "cutoff_Hz": 4600,
+    "macro_pct": 51,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A09",
+    "famille": "Bolognese",
+    "nom": "Banda",
+    "type": "Brass",
+    "attaque_ms": 38,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 342,
+    "cutoff_Hz": 7540,
+    "macro_pct": 79,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A10",
+    "famille": "Bolognese",
+    "nom": "Cinema 78",
+    "type": "Brass",
+    "attaque_ms": 12,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 121,
+    "cutoff_Hz": 2080,
+    "macro_pct": 27,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A11",
+    "famille": "Bolognese",
+    "nom": "Parata",
+    "type": "Brass",
+    "attaque_ms": 26,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 240,
+    "cutoff_Hz": 5020,
+    "macro_pct": 55,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A12",
+    "famille": "Bolognese",
+    "nom": "Radio Uno",
+    "type": "Synth",
+    "attaque_ms": 40,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 359,
+    "cutoff_Hz": 7960,
+    "macro_pct": 83,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A13",
+    "famille": "Bolognese",
+    "nom": "Motorino",
+    "type": "Synth",
+    "attaque_ms": 14,
+    "decay_ms": 266,
+    "sustain_pct": 63,
+    "release_ms": 138,
+    "cutoff_Hz": 2500,
+    "macro_pct": 31,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A14",
+    "famille": "Bolognese",
+    "nom": "Forno",
+    "type": "Synth",
+    "attaque_ms": 28,
+    "decay_ms": 539,
+    "sustain_pct": 77,
+    "release_ms": 257,
+    "cutoff_Hz": 5440,
+    "macro_pct": 59,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A15",
+    "famille": "Bolognese",
+    "nom": "Bologna 82",
+    "type": "Synth",
+    "attaque_ms": 42,
+    "decay_ms": 812,
+    "sustain_pct": 91,
+    "release_ms": 376,
+    "cutoff_Hz": 8380,
+    "macro_pct": 87,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A16",
+    "famille": "Bolognese",
+    "nom": "Notte Calda",
+    "type": "Synth",
+    "attaque_ms": 16,
+    "decay_ms": 305,
+    "sustain_pct": 65,
+    "release_ms": 155,
+    "cutoff_Hz": 2920,
+    "macro_pct": 35,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A17",
+    "famille": "Bolognese",
+    "nom": "Casa Mia",
+    "type": "Keys",
+    "attaque_ms": 30,
+    "decay_ms": 578,
+    "sustain_pct": 79,
+    "release_ms": 274,
+    "cutoff_Hz": 5860,
+    "macro_pct": 63,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A18",
+    "famille": "Bolognese",
+    "nom": "Legno",
+    "type": "Keys",
+    "attaque_ms": 44,
+    "decay_ms": 851,
+    "sustain_pct": 93,
+    "release_ms": 393,
+    "cutoff_Hz": 8800,
+    "macro_pct": 91,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A19",
+    "famille": "Bolognese",
+    "nom": "Caffè Corto",
+    "type": "Keys",
+    "attaque_ms": 18,
+    "decay_ms": 344,
+    "sustain_pct": 67,
+    "release_ms": 172,
+    "cutoff_Hz": 3340,
+    "macro_pct": 39,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "A20",
+    "famille": "Bolognese",
+    "nom": "Domenica",
+    "type": "Keys",
+    "attaque_ms": 32,
+    "decay_ms": 617,
+    "sustain_pct": 81,
+    "release_ms": 291,
+    "cutoff_Hz": 6280,
+    "macro_pct": 67,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B01",
+    "famille": "Carbonara",
+    "nom": "Crema",
+    "type": "Keys",
+    "attaque_ms": 12,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 121,
+    "cutoff_Hz": 2080,
+    "macro_pct": 27,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B02",
+    "famille": "Carbonara",
+    "nom": "Seta",
+    "type": "Keys",
+    "attaque_ms": 26,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 240,
+    "cutoff_Hz": 5020,
+    "macro_pct": 55,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B03",
+    "famille": "Carbonara",
+    "nom": "Luna Bianca",
+    "type": "Keys",
+    "attaque_ms": 40,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 359,
+    "cutoff_Hz": 7960,
+    "macro_pct": 83,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B04",
+    "famille": "Carbonara",
+    "nom": "Panna",
+    "type": "Keys",
+    "attaque_ms": 14,
+    "decay_ms": 266,
+    "sustain_pct": 63,
+    "release_ms": 138,
+    "cutoff_Hz": 2500,
+    "macro_pct": 31,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B05",
+    "famille": "Carbonara",
+    "nom": "Uovo",
+    "type": "Keys",
+    "attaque_ms": 28,
+    "decay_ms": 539,
+    "sustain_pct": 77,
+    "release_ms": 257,
+    "cutoff_Hz": 5440,
+    "macro_pct": 59,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B06",
+    "famille": "Carbonara",
+    "nom": "Cacio",
+    "type": "Keys",
+    "attaque_ms": 42,
+    "decay_ms": 812,
+    "sustain_pct": 91,
+    "release_ms": 376,
+    "cutoff_Hz": 8380,
+    "macro_pct": 87,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B07",
+    "famille": "Carbonara",
+    "nom": "Pecorino",
+    "type": "Table",
+    "attaque_ms": 16,
+    "decay_ms": 305,
+    "sustain_pct": 65,
+    "release_ms": 155,
+    "cutoff_Hz": 2920,
+    "macro_pct": 35,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B08",
+    "famille": "Carbonara",
+    "nom": "Orbita",
+    "type": "Table",
+    "attaque_ms": 30,
+    "decay_ms": 578,
+    "sustain_pct": 79,
+    "release_ms": 274,
+    "cutoff_Hz": 5860,
+    "macro_pct": 63,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B09",
+    "famille": "Carbonara",
+    "nom": "Latte",
+    "type": "Table",
+    "attaque_ms": 44,
+    "decay_ms": 851,
+    "sustain_pct": 93,
+    "release_ms": 393,
+    "cutoff_Hz": 8800,
+    "macro_pct": 91,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B10",
+    "famille": "Carbonara",
+    "nom": "Forma Viva",
+    "type": "Table",
+    "attaque_ms": 18,
+    "decay_ms": 344,
+    "sustain_pct": 67,
+    "release_ms": 172,
+    "cutoff_Hz": 3340,
+    "macro_pct": 39,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B11",
+    "famille": "Carbonara",
+    "nom": "Onda Chiara",
+    "type": "Table",
+    "attaque_ms": 32,
+    "decay_ms": 617,
+    "sustain_pct": 81,
+    "release_ms": 291,
+    "cutoff_Hz": 6280,
+    "macro_pct": 67,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B12",
+    "famille": "Carbonara",
+    "nom": "Raso",
+    "type": "Table",
+    "attaque_ms": 6,
+    "decay_ms": 110,
+    "sustain_pct": 55,
+    "release_ms": 70,
+    "cutoff_Hz": 820,
+    "macro_pct": 15,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B13",
+    "famille": "Carbonara",
+    "nom": "Pepe",
+    "type": "Pluck",
+    "attaque_ms": 5,
+    "decay_ms": 383,
+    "sustain_pct": 0,
+    "release_ms": 189,
+    "cutoff_Hz": 3760,
+    "macro_pct": 43,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B14",
+    "famille": "Carbonara",
+    "nom": "Perla",
+    "type": "Pluck",
+    "attaque_ms": 7,
+    "decay_ms": 656,
+    "sustain_pct": 0,
+    "release_ms": 308,
+    "cutoff_Hz": 6700,
+    "macro_pct": 71,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B15",
+    "famille": "Carbonara",
+    "nom": "Goccia",
+    "type": "Pluck",
+    "attaque_ms": 4,
+    "decay_ms": 149,
+    "sustain_pct": 0,
+    "release_ms": 87,
+    "cutoff_Hz": 1240,
+    "macro_pct": 19,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B16",
+    "famille": "Carbonara",
+    "nom": "Cristallo",
+    "type": "Pluck",
+    "attaque_ms": 6,
+    "decay_ms": 422,
+    "sustain_pct": 0,
+    "release_ms": 206,
+    "cutoff_Hz": 4180,
+    "macro_pct": 47,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B17",
+    "famille": "Carbonara",
+    "nom": "Raggio",
+    "type": "Lead",
+    "attaque_ms": 36,
+    "decay_ms": 695,
+    "sustain_pct": 85,
+    "release_ms": 325,
+    "cutoff_Hz": 7120,
+    "macro_pct": 75,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B18",
+    "famille": "Carbonara",
+    "nom": "Roma Est",
+    "type": "Lead",
+    "attaque_ms": 10,
+    "decay_ms": 188,
+    "sustain_pct": 59,
+    "release_ms": 104,
+    "cutoff_Hz": 1660,
+    "macro_pct": 23,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B19",
+    "famille": "Carbonara",
+    "nom": "Solare",
+    "type": "Lead",
+    "attaque_ms": 24,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 223,
+    "cutoff_Hz": 4600,
+    "macro_pct": 51,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "B20",
+    "famille": "Carbonara",
+    "nom": "Giallo",
+    "type": "Lead",
+    "attaque_ms": 38,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 342,
+    "cutoff_Hz": 7540,
+    "macro_pct": 79,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C01",
+    "famille": "Pesto",
+    "nom": "Basilico",
+    "type": "Pad",
+    "attaque_ms": 860,
+    "decay_ms": 344,
+    "sustain_pct": 67,
+    "release_ms": 1770,
+    "cutoff_Hz": 3340,
+    "macro_pct": 39,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C02",
+    "famille": "Pesto",
+    "nom": "Nebbia Verde",
+    "type": "Pad",
+    "attaque_ms": 1455,
+    "decay_ms": 617,
+    "sustain_pct": 81,
+    "release_ms": 2435,
+    "cutoff_Hz": 6280,
+    "macro_pct": 67,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C03",
+    "famille": "Pesto",
+    "nom": "Giardino",
+    "type": "Pad",
+    "attaque_ms": 350,
+    "decay_ms": 110,
+    "sustain_pct": 55,
+    "release_ms": 1200,
+    "cutoff_Hz": 820,
+    "macro_pct": 15,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C04",
+    "famille": "Pesto",
+    "nom": "Liguria",
+    "type": "Pad",
+    "attaque_ms": 945,
+    "decay_ms": 383,
+    "sustain_pct": 69,
+    "release_ms": 1865,
+    "cutoff_Hz": 3760,
+    "macro_pct": 43,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C05",
+    "famille": "Pesto",
+    "nom": "Foglia",
+    "type": "Pad",
+    "attaque_ms": 1540,
+    "decay_ms": 656,
+    "sustain_pct": 83,
+    "release_ms": 2530,
+    "cutoff_Hz": 6700,
+    "macro_pct": 71,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C06",
+    "famille": "Pesto",
+    "nom": "Alba Lenta",
+    "type": "Pad",
+    "attaque_ms": 435,
+    "decay_ms": 149,
+    "sustain_pct": 57,
+    "release_ms": 1295,
+    "cutoff_Hz": 1240,
+    "macro_pct": 19,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C07",
+    "famille": "Pesto",
+    "nom": "Serra",
+    "type": "Pad",
+    "attaque_ms": 1030,
+    "decay_ms": 422,
+    "sustain_pct": 71,
+    "release_ms": 1960,
+    "cutoff_Hz": 4180,
+    "macro_pct": 47,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C08",
+    "famille": "Pesto",
+    "nom": "Rugiada",
+    "type": "Pad",
+    "attaque_ms": 1625,
+    "decay_ms": 695,
+    "sustain_pct": 85,
+    "release_ms": 2625,
+    "cutoff_Hz": 7120,
+    "macro_pct": 75,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C09",
+    "famille": "Pesto",
+    "nom": "Foresta",
+    "type": "Atmos",
+    "attaque_ms": 520,
+    "decay_ms": 188,
+    "sustain_pct": 59,
+    "release_ms": 1390,
+    "cutoff_Hz": 1660,
+    "macro_pct": 23,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C10",
+    "famille": "Pesto",
+    "nom": "Vento",
+    "type": "Atmos",
+    "attaque_ms": 1115,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 2055,
+    "cutoff_Hz": 4600,
+    "macro_pct": 51,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C11",
+    "famille": "Pesto",
+    "nom": "Sentiero",
+    "type": "Atmos",
+    "attaque_ms": 1710,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 2720,
+    "cutoff_Hz": 7540,
+    "macro_pct": 79,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C12",
+    "famille": "Pesto",
+    "nom": "Aria",
+    "type": "Atmos",
+    "attaque_ms": 605,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 1485,
+    "cutoff_Hz": 2080,
+    "macro_pct": 27,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C13",
+    "famille": "Pesto",
+    "nom": "Bosco Alto",
+    "type": "Atmos",
+    "attaque_ms": 1200,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 2150,
+    "cutoff_Hz": 5020,
+    "macro_pct": 55,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C14",
+    "famille": "Pesto",
+    "nom": "Archi Verdi",
+    "type": "Strings",
+    "attaque_ms": 1795,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 2815,
+    "cutoff_Hz": 7960,
+    "macro_pct": 83,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C15",
+    "famille": "Pesto",
+    "nom": "Orchestra",
+    "type": "Strings",
+    "attaque_ms": 690,
+    "decay_ms": 266,
+    "sustain_pct": 63,
+    "release_ms": 1580,
+    "cutoff_Hz": 2500,
+    "macro_pct": 31,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C16",
+    "famille": "Pesto",
+    "nom": "Pineta",
+    "type": "Strings",
+    "attaque_ms": 1285,
+    "decay_ms": 539,
+    "sustain_pct": 77,
+    "release_ms": 2245,
+    "cutoff_Hz": 5440,
+    "macro_pct": 59,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C17",
+    "famille": "Pesto",
+    "nom": "Onde Lunghe",
+    "type": "Strings",
+    "attaque_ms": 1880,
+    "decay_ms": 812,
+    "sustain_pct": 91,
+    "release_ms": 2910,
+    "cutoff_Hz": 8380,
+    "macro_pct": 87,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C18",
+    "famille": "Pesto",
+    "nom": "Radici",
+    "type": "Drone",
+    "attaque_ms": 775,
+    "decay_ms": 305,
+    "sustain_pct": 65,
+    "release_ms": 1675,
+    "cutoff_Hz": 2920,
+    "macro_pct": 35,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C19",
+    "famille": "Pesto",
+    "nom": "Ombra",
+    "type": "Drone",
+    "attaque_ms": 1370,
+    "decay_ms": 578,
+    "sustain_pct": 79,
+    "release_ms": 2340,
+    "cutoff_Hz": 5860,
+    "macro_pct": 63,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "C20",
+    "famille": "Pesto",
+    "nom": "Respiro",
+    "type": "Drone",
+    "attaque_ms": 1965,
+    "decay_ms": 851,
+    "sustain_pct": 93,
+    "release_ms": 3005,
+    "cutoff_Hz": 8800,
+    "macro_pct": 91,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D01",
+    "famille": "Arrabbiata",
+    "nom": "Fuoco",
+    "type": "Lead",
+    "attaque_ms": 24,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 223,
+    "cutoff_Hz": 4600,
+    "macro_pct": 51,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D02",
+    "famille": "Arrabbiata",
+    "nom": "Scintilla",
+    "type": "Lead",
+    "attaque_ms": 38,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 342,
+    "cutoff_Hz": 7540,
+    "macro_pct": 79,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D03",
+    "famille": "Arrabbiata",
+    "nom": "Lama",
+    "type": "Lead",
+    "attaque_ms": 12,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 121,
+    "cutoff_Hz": 2080,
+    "macro_pct": 27,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D04",
+    "famille": "Arrabbiata",
+    "nom": "Vulcano",
+    "type": "Lead",
+    "attaque_ms": 26,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 240,
+    "cutoff_Hz": 5020,
+    "macro_pct": 55,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D05",
+    "famille": "Arrabbiata",
+    "nom": "Peperoncino",
+    "type": "Lead",
+    "attaque_ms": 40,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 359,
+    "cutoff_Hz": 7960,
+    "macro_pct": 83,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D06",
+    "famille": "Arrabbiata",
+    "nom": "Lava",
+    "type": "Lead",
+    "attaque_ms": 14,
+    "decay_ms": 266,
+    "sustain_pct": 63,
+    "release_ms": 138,
+    "cutoff_Hz": 2500,
+    "macro_pct": 31,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D07",
+    "famille": "Arrabbiata",
+    "nom": "Brace",
+    "type": "Basse",
+    "attaque_ms": 28,
+    "decay_ms": 539,
+    "sustain_pct": 77,
+    "release_ms": 257,
+    "cutoff_Hz": 5440,
+    "macro_pct": 59,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D08",
+    "famille": "Arrabbiata",
+    "nom": "Ferro",
+    "type": "Basse",
+    "attaque_ms": 42,
+    "decay_ms": 812,
+    "sustain_pct": 91,
+    "release_ms": 376,
+    "cutoff_Hz": 8380,
+    "macro_pct": 87,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D09",
+    "famille": "Arrabbiata",
+    "nom": "Motore",
+    "type": "Basse",
+    "attaque_ms": 16,
+    "decay_ms": 305,
+    "sustain_pct": 65,
+    "release_ms": 155,
+    "cutoff_Hz": 2920,
+    "macro_pct": 35,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D10",
+    "famille": "Arrabbiata",
+    "nom": "Carbone",
+    "type": "Basse",
+    "attaque_ms": 30,
+    "decay_ms": 578,
+    "sustain_pct": 79,
+    "release_ms": 274,
+    "cutoff_Hz": 5860,
+    "macro_pct": 63,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D11",
+    "famille": "Arrabbiata",
+    "nom": "Vesuvio",
+    "type": "Basse",
+    "attaque_ms": 44,
+    "decay_ms": 851,
+    "sustain_pct": 93,
+    "release_ms": 393,
+    "cutoff_Hz": 8800,
+    "macro_pct": 91,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D12",
+    "famille": "Arrabbiata",
+    "nom": "Morso",
+    "type": "Stab",
+    "attaque_ms": 4,
+    "decay_ms": 344,
+    "sustain_pct": 0,
+    "release_ms": 172,
+    "cutoff_Hz": 3340,
+    "macro_pct": 39,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D13",
+    "famille": "Arrabbiata",
+    "nom": "Taglio",
+    "type": "Stab",
+    "attaque_ms": 6,
+    "decay_ms": 617,
+    "sustain_pct": 0,
+    "release_ms": 291,
+    "cutoff_Hz": 6280,
+    "macro_pct": 67,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D14",
+    "famille": "Arrabbiata",
+    "nom": "Colpo",
+    "type": "Stab",
+    "attaque_ms": 3,
+    "decay_ms": 110,
+    "sustain_pct": 0,
+    "release_ms": 70,
+    "cutoff_Hz": 820,
+    "macro_pct": 15,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D15",
+    "famille": "Arrabbiata",
+    "nom": "Salsa",
+    "type": "Stab",
+    "attaque_ms": 5,
+    "decay_ms": 383,
+    "sustain_pct": 0,
+    "release_ms": 189,
+    "cutoff_Hz": 3760,
+    "macro_pct": 43,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D16",
+    "famille": "Arrabbiata",
+    "nom": "Sirena",
+    "type": "Stab",
+    "attaque_ms": 7,
+    "decay_ms": 656,
+    "sustain_pct": 0,
+    "release_ms": 308,
+    "cutoff_Hz": 6700,
+    "macro_pct": 71,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D17",
+    "famille": "Arrabbiata",
+    "nom": "Fumo",
+    "type": "FX",
+    "attaque_ms": 8,
+    "decay_ms": 149,
+    "sustain_pct": 57,
+    "release_ms": 87,
+    "cutoff_Hz": 1240,
+    "macro_pct": 19,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D18",
+    "famille": "Arrabbiata",
+    "nom": "Cenere",
+    "type": "FX",
+    "attaque_ms": 22,
+    "decay_ms": 422,
+    "sustain_pct": 71,
+    "release_ms": 206,
+    "cutoff_Hz": 4180,
+    "macro_pct": 47,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D19",
+    "famille": "Arrabbiata",
+    "nom": "Fiamma",
+    "type": "FX",
+    "attaque_ms": 36,
+    "decay_ms": 695,
+    "sustain_pct": 85,
+    "release_ms": 325,
+    "cutoff_Hz": 7120,
+    "macro_pct": 75,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "D20",
+    "famille": "Arrabbiata",
+    "nom": "Tempesta",
+    "type": "FX",
+    "attaque_ms": 10,
+    "decay_ms": 188,
+    "sustain_pct": 59,
+    "release_ms": 104,
+    "cutoff_Hz": 1660,
+    "macro_pct": 23,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E01",
+    "famille": "Funghi",
+    "nom": "Porcino",
+    "type": "Pluck",
+    "attaque_ms": 5,
+    "decay_ms": 578,
+    "sustain_pct": 0,
+    "release_ms": 274,
+    "cutoff_Hz": 5860,
+    "macro_pct": 63,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E02",
+    "famille": "Funghi",
+    "nom": "Corda",
+    "type": "Pluck",
+    "attaque_ms": 7,
+    "decay_ms": 851,
+    "sustain_pct": 0,
+    "release_ms": 393,
+    "cutoff_Hz": 8800,
+    "macro_pct": 91,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E03",
+    "famille": "Funghi",
+    "nom": "Ghianda",
+    "type": "Pluck",
+    "attaque_ms": 4,
+    "decay_ms": 344,
+    "sustain_pct": 0,
+    "release_ms": 172,
+    "cutoff_Hz": 3340,
+    "macro_pct": 39,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E04",
+    "famille": "Funghi",
+    "nom": "Ramo",
+    "type": "Pluck",
+    "attaque_ms": 6,
+    "decay_ms": 617,
+    "sustain_pct": 0,
+    "release_ms": 291,
+    "cutoff_Hz": 6280,
+    "macro_pct": 67,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E05",
+    "famille": "Funghi",
+    "nom": "Corteccia",
+    "type": "Pluck",
+    "attaque_ms": 3,
+    "decay_ms": 110,
+    "sustain_pct": 0,
+    "release_ms": 70,
+    "cutoff_Hz": 820,
+    "macro_pct": 15,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E06",
+    "famille": "Funghi",
+    "nom": "Pioggia",
+    "type": "Pluck",
+    "attaque_ms": 5,
+    "decay_ms": 383,
+    "sustain_pct": 0,
+    "release_ms": 189,
+    "cutoff_Hz": 3760,
+    "macro_pct": 43,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E07",
+    "famille": "Funghi",
+    "nom": "Quercia",
+    "type": "Mallet",
+    "attaque_ms": 7,
+    "decay_ms": 656,
+    "sustain_pct": 0,
+    "release_ms": 308,
+    "cutoff_Hz": 6700,
+    "macro_pct": 71,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E08",
+    "famille": "Funghi",
+    "nom": "Bambù",
+    "type": "Mallet",
+    "attaque_ms": 4,
+    "decay_ms": 149,
+    "sustain_pct": 0,
+    "release_ms": 87,
+    "cutoff_Hz": 1240,
+    "macro_pct": 19,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E09",
+    "famille": "Funghi",
+    "nom": "Sasso",
+    "type": "Mallet",
+    "attaque_ms": 6,
+    "decay_ms": 422,
+    "sustain_pct": 0,
+    "release_ms": 206,
+    "cutoff_Hz": 4180,
+    "macro_pct": 47,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E10",
+    "famille": "Funghi",
+    "nom": "Marimba",
+    "type": "Mallet",
+    "attaque_ms": 3,
+    "decay_ms": 695,
+    "sustain_pct": 0,
+    "release_ms": 325,
+    "cutoff_Hz": 7120,
+    "macro_pct": 75,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E11",
+    "famille": "Funghi",
+    "nom": "Legnetti",
+    "type": "Mallet",
+    "attaque_ms": 5,
+    "decay_ms": 188,
+    "sustain_pct": 0,
+    "release_ms": 104,
+    "cutoff_Hz": 1660,
+    "macro_pct": 23,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E12",
+    "famille": "Funghi",
+    "nom": "Muschi",
+    "type": "Keys",
+    "attaque_ms": 24,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 223,
+    "cutoff_Hz": 4600,
+    "macro_pct": 51,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E13",
+    "famille": "Funghi",
+    "nom": "Sottobosco",
+    "type": "Keys",
+    "attaque_ms": 38,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 342,
+    "cutoff_Hz": 7540,
+    "macro_pct": 79,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E14",
+    "famille": "Funghi",
+    "nom": "Felce",
+    "type": "Keys",
+    "attaque_ms": 12,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 121,
+    "cutoff_Hz": 2080,
+    "macro_pct": 27,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E15",
+    "famille": "Funghi",
+    "nom": "Grotte",
+    "type": "Keys",
+    "attaque_ms": 26,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 240,
+    "cutoff_Hz": 5020,
+    "macro_pct": 55,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E16",
+    "famille": "Funghi",
+    "nom": "Eco Corto",
+    "type": "Keys",
+    "attaque_ms": 40,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 359,
+    "cutoff_Hz": 7960,
+    "macro_pct": 83,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E17",
+    "famille": "Funghi",
+    "nom": "Tronco",
+    "type": "Perc",
+    "attaque_ms": 7,
+    "decay_ms": 266,
+    "sustain_pct": 0,
+    "release_ms": 138,
+    "cutoff_Hz": 2500,
+    "macro_pct": 31,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E18",
+    "famille": "Funghi",
+    "nom": "Passi",
+    "type": "Perc",
+    "attaque_ms": 4,
+    "decay_ms": 539,
+    "sustain_pct": 0,
+    "release_ms": 257,
+    "cutoff_Hz": 5440,
+    "macro_pct": 59,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E19",
+    "famille": "Funghi",
+    "nom": "Semi",
+    "type": "Perc",
+    "attaque_ms": 6,
+    "decay_ms": 812,
+    "sustain_pct": 0,
+    "release_ms": 376,
+    "cutoff_Hz": 8380,
+    "macro_pct": 87,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "E20",
+    "famille": "Funghi",
+    "nom": "Castagna",
+    "type": "Perc",
+    "attaque_ms": 3,
+    "decay_ms": 305,
+    "sustain_pct": 0,
+    "release_ms": 155,
+    "cutoff_Hz": 2920,
+    "macro_pct": 35,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F01",
+    "famille": "Tartufo",
+    "nom": "Nero",
+    "type": "Sub",
+    "attaque_ms": 36,
+    "decay_ms": 695,
+    "sustain_pct": 85,
+    "release_ms": 325,
+    "cutoff_Hz": 525,
+    "macro_pct": 75,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F02",
+    "famille": "Tartufo",
+    "nom": "Fondale",
+    "type": "Sub",
+    "attaque_ms": 10,
+    "decay_ms": 188,
+    "sustain_pct": 59,
+    "release_ms": 104,
+    "cutoff_Hz": 148,
+    "macro_pct": 23,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F03",
+    "famille": "Tartufo",
+    "nom": "Miniera",
+    "type": "Sub",
+    "attaque_ms": 24,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 223,
+    "cutoff_Hz": 351,
+    "macro_pct": 51,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F04",
+    "famille": "Tartufo",
+    "nom": "Sotto",
+    "type": "Sub",
+    "attaque_ms": 38,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 342,
+    "cutoff_Hz": 554,
+    "macro_pct": 79,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F05",
+    "famille": "Tartufo",
+    "nom": "Velluto",
+    "type": "Sub",
+    "attaque_ms": 12,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 121,
+    "cutoff_Hz": 177,
+    "macro_pct": 27,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F06",
+    "famille": "Tartufo",
+    "nom": "Notte Bassa",
+    "type": "Sub",
+    "attaque_ms": 26,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 240,
+    "cutoff_Hz": 380,
+    "macro_pct": 55,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F07",
+    "famille": "Tartufo",
+    "nom": "Grafite",
+    "type": "FM",
+    "attaque_ms": 40,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 359,
+    "cutoff_Hz": 583,
+    "macro_pct": 83,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F08",
+    "famille": "Tartufo",
+    "nom": "Magnete",
+    "type": "FM",
+    "attaque_ms": 14,
+    "decay_ms": 266,
+    "sustain_pct": 63,
+    "release_ms": 138,
+    "cutoff_Hz": 206,
+    "macro_pct": 31,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F09",
+    "famille": "Tartufo",
+    "nom": "Oro Scuro",
+    "type": "FM",
+    "attaque_ms": 28,
+    "decay_ms": 539,
+    "sustain_pct": 77,
+    "release_ms": 257,
+    "cutoff_Hz": 409,
+    "macro_pct": 59,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F10",
+    "famille": "Tartufo",
+    "nom": "Tunnel",
+    "type": "FM",
+    "attaque_ms": 42,
+    "decay_ms": 812,
+    "sustain_pct": 91,
+    "release_ms": 376,
+    "cutoff_Hz": 612,
+    "macro_pct": 87,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F11",
+    "famille": "Tartufo",
+    "nom": "Cobalto",
+    "type": "FM",
+    "attaque_ms": 16,
+    "decay_ms": 305,
+    "sustain_pct": 65,
+    "release_ms": 155,
+    "cutoff_Hz": 235,
+    "macro_pct": 35,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F12",
+    "famille": "Tartufo",
+    "nom": "Terra",
+    "type": "808",
+    "attaque_ms": 5,
+    "decay_ms": 578,
+    "sustain_pct": 0,
+    "release_ms": 274,
+    "cutoff_Hz": 438,
+    "macro_pct": 63,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F13",
+    "famille": "Tartufo",
+    "nom": "Scavo",
+    "type": "808",
+    "attaque_ms": 7,
+    "decay_ms": 851,
+    "sustain_pct": 0,
+    "release_ms": 393,
+    "cutoff_Hz": 641,
+    "macro_pct": 91,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F14",
+    "famille": "Tartufo",
+    "nom": "Tartufo 08",
+    "type": "808",
+    "attaque_ms": 4,
+    "decay_ms": 344,
+    "sustain_pct": 0,
+    "release_ms": 172,
+    "cutoff_Hz": 264,
+    "macro_pct": 39,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F15",
+    "famille": "Tartufo",
+    "nom": "Gravità",
+    "type": "808",
+    "attaque_ms": 6,
+    "decay_ms": 617,
+    "sustain_pct": 0,
+    "release_ms": 291,
+    "cutoff_Hz": 467,
+    "macro_pct": 67,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F16",
+    "famille": "Tartufo",
+    "nom": "Asfalto",
+    "type": "808",
+    "attaque_ms": 3,
+    "decay_ms": 110,
+    "sustain_pct": 0,
+    "release_ms": 70,
+    "cutoff_Hz": 90,
+    "macro_pct": 15,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F17",
+    "famille": "Tartufo",
+    "nom": "Eclisse",
+    "type": "Reese",
+    "attaque_ms": 20,
+    "decay_ms": 383,
+    "sustain_pct": 69,
+    "release_ms": 189,
+    "cutoff_Hz": 293,
+    "macro_pct": 43,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F18",
+    "famille": "Tartufo",
+    "nom": "Marmo",
+    "type": "Reese",
+    "attaque_ms": 34,
+    "decay_ms": 656,
+    "sustain_pct": 83,
+    "release_ms": 308,
+    "cutoff_Hz": 496,
+    "macro_pct": 71,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F19",
+    "famille": "Tartufo",
+    "nom": "Faglia",
+    "type": "Reese",
+    "attaque_ms": 8,
+    "decay_ms": 149,
+    "sustain_pct": 57,
+    "release_ms": 87,
+    "cutoff_Hz": 119,
+    "macro_pct": 19,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "F20",
+    "famille": "Tartufo",
+    "nom": "Abisso",
+    "type": "Reese",
+    "attaque_ms": 22,
+    "decay_ms": 422,
+    "sustain_pct": 71,
+    "release_ms": 206,
+    "cutoff_Hz": 322,
+    "macro_pct": 47,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G01",
+    "famille": "Salmone",
+    "nom": "Rosa",
+    "type": "Piano",
+    "attaque_ms": 42,
+    "decay_ms": 812,
+    "sustain_pct": 91,
+    "release_ms": 376,
+    "cutoff_Hz": 8380,
+    "macro_pct": 87,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G02",
+    "famille": "Salmone",
+    "nom": "Corallo",
+    "type": "Piano",
+    "attaque_ms": 16,
+    "decay_ms": 305,
+    "sustain_pct": 65,
+    "release_ms": 155,
+    "cutoff_Hz": 2920,
+    "macro_pct": 35,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G03",
+    "famille": "Salmone",
+    "nom": "Laguna",
+    "type": "Piano",
+    "attaque_ms": 30,
+    "decay_ms": 578,
+    "sustain_pct": 79,
+    "release_ms": 274,
+    "cutoff_Hz": 5860,
+    "macro_pct": 63,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G04",
+    "famille": "Salmone",
+    "nom": "Tramonto",
+    "type": "Piano",
+    "attaque_ms": 44,
+    "decay_ms": 851,
+    "sustain_pct": 93,
+    "release_ms": 393,
+    "cutoff_Hz": 8800,
+    "macro_pct": 91,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G05",
+    "famille": "Salmone",
+    "nom": "Salmone 76",
+    "type": "Piano",
+    "attaque_ms": 18,
+    "decay_ms": 344,
+    "sustain_pct": 67,
+    "release_ms": 172,
+    "cutoff_Hz": 3340,
+    "macro_pct": 39,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G06",
+    "famille": "Salmone",
+    "nom": "Sabbia",
+    "type": "Piano",
+    "attaque_ms": 32,
+    "decay_ms": 617,
+    "sustain_pct": 81,
+    "release_ms": 291,
+    "cutoff_Hz": 6280,
+    "macro_pct": 67,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G07",
+    "famille": "Salmone",
+    "nom": "Campana",
+    "type": "Bell",
+    "attaque_ms": 3,
+    "decay_ms": 110,
+    "sustain_pct": 0,
+    "release_ms": 70,
+    "cutoff_Hz": 820,
+    "macro_pct": 15,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G08",
+    "famille": "Salmone",
+    "nom": "Vetro",
+    "type": "Bell",
+    "attaque_ms": 5,
+    "decay_ms": 383,
+    "sustain_pct": 0,
+    "release_ms": 189,
+    "cutoff_Hz": 3760,
+    "macro_pct": 43,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G09",
+    "famille": "Salmone",
+    "nom": "Conchiglia",
+    "type": "Bell",
+    "attaque_ms": 7,
+    "decay_ms": 656,
+    "sustain_pct": 0,
+    "release_ms": 308,
+    "cutoff_Hz": 6700,
+    "macro_pct": 71,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G10",
+    "famille": "Salmone",
+    "nom": "Stella",
+    "type": "Bell",
+    "attaque_ms": 4,
+    "decay_ms": 149,
+    "sustain_pct": 0,
+    "release_ms": 87,
+    "cutoff_Hz": 1240,
+    "macro_pct": 19,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G11",
+    "famille": "Salmone",
+    "nom": "Gelo",
+    "type": "Bell",
+    "attaque_ms": 6,
+    "decay_ms": 422,
+    "sustain_pct": 0,
+    "release_ms": 206,
+    "cutoff_Hz": 4180,
+    "macro_pct": 47,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G12",
+    "famille": "Salmone",
+    "nom": "Marea",
+    "type": "Keys",
+    "attaque_ms": 36,
+    "decay_ms": 695,
+    "sustain_pct": 85,
+    "release_ms": 325,
+    "cutoff_Hz": 7120,
+    "macro_pct": 75,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G13",
+    "famille": "Salmone",
+    "nom": "Riflesso",
+    "type": "Keys",
+    "attaque_ms": 10,
+    "decay_ms": 188,
+    "sustain_pct": 59,
+    "release_ms": 104,
+    "cutoff_Hz": 1660,
+    "macro_pct": 23,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G14",
+    "famille": "Salmone",
+    "nom": "Acqua Dolce",
+    "type": "Keys",
+    "attaque_ms": 24,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 223,
+    "cutoff_Hz": 4600,
+    "macro_pct": 51,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G15",
+    "famille": "Salmone",
+    "nom": "Sera",
+    "type": "Keys",
+    "attaque_ms": 38,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 342,
+    "cutoff_Hz": 7540,
+    "macro_pct": 79,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G16",
+    "famille": "Salmone",
+    "nom": "Aurora",
+    "type": "Keys",
+    "attaque_ms": 12,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 121,
+    "cutoff_Hz": 2080,
+    "macro_pct": 27,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G17",
+    "famille": "Salmone",
+    "nom": "Rosa Solo",
+    "type": "Lead",
+    "attaque_ms": 26,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 240,
+    "cutoff_Hz": 5020,
+    "macro_pct": 55,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G18",
+    "famille": "Salmone",
+    "nom": "Fluido",
+    "type": "Lead",
+    "attaque_ms": 40,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 359,
+    "cutoff_Hz": 7960,
+    "macro_pct": 83,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G19",
+    "famille": "Salmone",
+    "nom": "Vela",
+    "type": "Lead",
+    "attaque_ms": 14,
+    "decay_ms": 266,
+    "sustain_pct": 63,
+    "release_ms": 138,
+    "cutoff_Hz": 2500,
+    "macro_pct": 31,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "G20",
+    "famille": "Salmone",
+    "nom": "Sirena Rosa",
+    "type": "Lead",
+    "attaque_ms": 28,
+    "decay_ms": 539,
+    "sustain_pct": 77,
+    "release_ms": 257,
+    "cutoff_Hz": 5440,
+    "macro_pct": 59,
+    "division": "",
+    "pas": "",
+    "gate_pct": "",
+    "mode": "",
+    "source": "",
+    "motif": ""
+  },
+  {
+    "id": "H01",
+    "famille": "Frutti di Mare",
+    "nom": "Blu 84",
+    "type": "Arp",
+    "attaque_ms": 8,
+    "decay_ms": 149,
+    "sustain_pct": 57,
+    "release_ms": 87,
+    "cutoff_Hz": 1240,
+    "macro_pct": 19,
+    "division": "1/2",
+    "pas": 8,
+    "gate_pct": 42,
+    "mode": "Up",
+    "source": "Retro VA",
+    "motif": "11101010"
+  },
+  {
+    "id": "H02",
+    "famille": "Frutti di Mare",
+    "nom": "Adriatico",
+    "type": "Arp",
+    "attaque_ms": 22,
+    "decay_ms": 422,
+    "sustain_pct": 71,
+    "release_ms": 206,
+    "cutoff_Hz": 4180,
+    "macro_pct": 47,
+    "division": "1/4",
+    "pas": 12,
+    "gate_pct": 44,
+    "mode": "Down",
+    "source": "Retro VA",
+    "motif": "101010111101"
+  },
+  {
+    "id": "H03",
+    "famille": "Frutti di Mare",
+    "nom": "Porto",
+    "type": "Arp",
+    "attaque_ms": 36,
+    "decay_ms": 695,
+    "sustain_pct": 85,
+    "release_ms": 325,
+    "cutoff_Hz": 7120,
+    "macro_pct": 75,
+    "division": "1/8",
+    "pas": 16,
+    "gate_pct": 46,
+    "mode": "UpDown",
+    "source": "Retro VA",
+    "motif": "1010111101010111"
+  },
+  {
+    "id": "H04",
+    "famille": "Frutti di Mare",
+    "nom": "Delfino",
+    "type": "Arp",
+    "attaque_ms": 10,
+    "decay_ms": 188,
+    "sustain_pct": 59,
+    "release_ms": 104,
+    "cutoff_Hz": 1660,
+    "macro_pct": 23,
+    "division": "1/16",
+    "pas": 32,
+    "gate_pct": 48,
+    "mode": "Played",
+    "source": "Retro VA",
+    "motif": "10111101010111101010111101010111"
+  },
+  {
+    "id": "H05",
+    "famille": "Frutti di Mare",
+    "nom": "Neon 7",
+    "type": "Arp",
+    "attaque_ms": 24,
+    "decay_ms": 461,
+    "sustain_pct": 73,
+    "release_ms": 223,
+    "cutoff_Hz": 4600,
+    "macro_pct": 51,
+    "division": "1/2",
+    "pas": 6,
+    "gate_pct": 50,
+    "mode": "Random",
+    "source": "Retro VA",
+    "motif": "111101"
+  },
+  {
+    "id": "H06",
+    "famille": "Frutti di Mare",
+    "nom": "Alta Marea",
+    "type": "Arp",
+    "attaque_ms": 38,
+    "decay_ms": 734,
+    "sustain_pct": 87,
+    "release_ms": 342,
+    "cutoff_Hz": 7540,
+    "macro_pct": 79,
+    "division": "1/4",
+    "pas": 8,
+    "gate_pct": 52,
+    "mode": "Chord",
+    "source": "Retro VA",
+    "motif": "11010101"
+  },
+  {
+    "id": "H07",
+    "famille": "Frutti di Mare",
+    "nom": "Radar",
+    "type": "Seq",
+    "attaque_ms": 12,
+    "decay_ms": 227,
+    "sustain_pct": 61,
+    "release_ms": 121,
+    "cutoff_Hz": 2080,
+    "macro_pct": 27,
+    "division": "1/8",
+    "pas": 12,
+    "gate_pct": 54,
+    "mode": "Steps",
+    "source": "Retro VA",
+    "motif": "010101111010"
+  },
+  {
+    "id": "H08",
+    "famille": "Frutti di Mare",
+    "nom": "Nautilus",
+    "type": "Seq",
+    "attaque_ms": 26,
+    "decay_ms": 500,
+    "sustain_pct": 75,
+    "release_ms": 240,
+    "cutoff_Hz": 5020,
+    "macro_pct": 55,
+    "division": "1/16",
+    "pas": 16,
+    "gate_pct": 56,
+    "mode": "Steps",
+    "source": "Retro VA",
+    "motif": "0101111010101111"
+  },
+  {
+    "id": "H09",
+    "famille": "Frutti di Mare",
+    "nom": "Rotta",
+    "type": "Seq",
+    "attaque_ms": 40,
+    "decay_ms": 773,
+    "sustain_pct": 89,
+    "release_ms": 359,
+    "cutoff_Hz": 7960,
+    "macro_pct": 83,
+    "division": "1/2",
+    "pas": 32,
+    "gate_pct": 58,
+    "mode": "Steps",
+    "source": "Retro VA",
+    "motif": "01111010101111010101111010101111"
+  },
+  {
+    "id": "H10",
+    "famille": "Frutti di Mare",
+    "nom": "Faro",
+    "type": "Seq",
+    "attaque_ms": 14,
+    "decay_ms": 266,
+    "sustain_pct": 63,
+    "release_ms": 138,
+    "cutoff_Hz": 2500,
+    "macro_pct": 31,
+    "division": "1/4",
+    "pas": 6,
+    "gate_pct": 60,
+    "mode": "Steps",
+    "source": "Retro VA",
+    "motif": "111010"
+  },
+  {
+    "id": "H11",
+    "famille": "Frutti di Mare",
+    "nom": "Disco Mare",
+    "type": "Seq",
+    "attaque_ms": 28,
+    "decay_ms": 539,
+    "sustain_pct": 77,
+    "release_ms": 257,
+    "cutoff_Hz": 5440,
+    "macro_pct": 59,
+    "division": "1/8",
+    "pas": 8,
+    "gate_pct": 62,
+    "mode": "Steps",
+    "source": "Retro VA",
+    "motif": "10101011"
+  },
+  {
+    "id": "H12",
+    "famille": "Frutti di Mare",
+    "nom": "Battito",
+    "type": "Pulse",
+    "attaque_ms": 42,
+    "decay_ms": 812,
+    "sustain_pct": 91,
+    "release_ms": 376,
+    "cutoff_Hz": 8380,
+    "macro_pct": 87,
+    "division": "1/16",
+    "pas": 12,
+    "gate_pct": 64,
+    "mode": "Gate",
+    "source": "Retro VA",
+    "motif": "101011110101"
+  },
+  {
+    "id": "H13",
+    "famille": "Frutti di Mare",
+    "nom": "Sonar",
+    "type": "Pulse",
+    "attaque_ms": 16,
+    "decay_ms": 305,
+    "sustain_pct": 65,
+    "release_ms": 155,
+    "cutoff_Hz": 2920,
+    "macro_pct": 35,
+    "division": "1/2",
+    "pas": 16,
+    "gate_pct": 66,
+    "mode": "Gate",
+    "source": "Retro VA",
+    "motif": "1011110101011110"
+  },
+  {
+    "id": "H14",
+    "famille": "Frutti di Mare",
+    "nom": "Onda Quadra",
+    "type": "Pulse",
+    "attaque_ms": 30,
+    "decay_ms": 578,
+    "sustain_pct": 79,
+    "release_ms": 274,
+    "cutoff_Hz": 5860,
+    "macro_pct": 63,
+    "division": "1/4",
+    "pas": 32,
+    "gate_pct": 68,
+    "mode": "Gate",
+    "source": "Retro VA",
+    "motif": "11110101011110101011110101011110"
+  },
+  {
+    "id": "H15",
+    "famille": "Frutti di Mare",
+    "nom": "Bolina",
+    "type": "Pulse",
+    "attaque_ms": 44,
+    "decay_ms": 851,
+    "sustain_pct": 93,
+    "release_ms": 393,
+    "cutoff_Hz": 8800,
+    "macro_pct": 91,
+    "division": "1/8",
+    "pas": 6,
+    "gate_pct": 70,
+    "mode": "Gate",
+    "source": "Retro VA",
+    "motif": "110101"
+  },
+  {
+    "id": "H16",
+    "famille": "Frutti di Mare",
+    "nom": "Riva",
+    "type": "Pulse",
+    "attaque_ms": 18,
+    "decay_ms": 344,
+    "sustain_pct": 67,
+    "release_ms": 172,
+    "cutoff_Hz": 3340,
+    "macro_pct": 39,
+    "division": "1/16",
+    "pas": 8,
+    "gate_pct": 72,
+    "mode": "Gate",
+    "source": "Retro VA",
+    "motif": "01010111"
+  },
+  {
+    "id": "H17",
+    "famille": "Frutti di Mare",
+    "nom": "Crema Cut",
+    "type": "Stutter",
+    "attaque_ms": 32,
+    "decay_ms": 617,
+    "sustain_pct": 81,
+    "release_ms": 291,
+    "cutoff_Hz": 6280,
+    "macro_pct": 67,
+    "division": "1/2",
+    "pas": 12,
+    "gate_pct": 74,
+    "mode": "Audio",
+    "source": "B01",
+    "motif": "010111101010"
+  },
+  {
+    "id": "H18",
+    "famille": "Frutti di Mare",
+    "nom": "Basilico Hold",
+    "type": "Stutter",
+    "attaque_ms": 6,
+    "decay_ms": 110,
+    "sustain_pct": 55,
+    "release_ms": 70,
+    "cutoff_Hz": 820,
+    "macro_pct": 15,
+    "division": "1/4",
+    "pas": 16,
+    "gate_pct": 76,
+    "mode": "Audio",
+    "source": "C01",
+    "motif": "0111101010111101"
+  },
+  {
+    "id": "H19",
+    "famille": "Frutti di Mare",
+    "nom": "Porcino Flip",
+    "type": "Stutter",
+    "attaque_ms": 20,
+    "decay_ms": 383,
+    "sustain_pct": 69,
+    "release_ms": 189,
+    "cutoff_Hz": 3760,
+    "macro_pct": 43,
+    "division": "1/8",
+    "pas": 32,
+    "gate_pct": 78,
+    "mode": "Audio",
+    "source": "E01",
+    "motif": "11101010111101010111101010111101"
+  },
+  {
+    "id": "H20",
+    "famille": "Frutti di Mare",
+    "nom": "Corallo Repeat",
+    "type": "Stutter",
+    "attaque_ms": 34,
+    "decay_ms": 656,
+    "sustain_pct": 83,
+    "release_ms": 308,
+    "cutoff_Hz": 6700,
+    "macro_pct": 71,
+    "division": "1/16",
+    "pas": 6,
+    "gate_pct": 80,
+    "mode": "Audio",
+    "source": "G02",
+    "motif": "101010"
+  }
+]
+;
+const FAMILIES = ["Bolognese","Carbonara","Pesto","Arrabbiata","Funghi","Tartufo","Salmone","Frutti"];
+const SOURCES = ["Voix (A+B)","OSC A","OSC B / WT","LFO 1","ENV 2","Vélocité"];
+const DESTS = ["Sortie","Entrée filtre","Entrée VCA","Cutoff","Gain VCA","Macro"];
+const PORT_Y = [188,240,296,350,405,438];
+const MOD_POS = [[188,80],[468,80],[748,80],[188,284],[468,284],[748,284]];
+const MOD_NAMES = ["OSC A","OSC B • WT","FILTRE","ENVELOPPE ADSR","AL DENTE","SORTIE"];
+
+const qs = new URLSearchParams(location.search);
+let presetIdx = Math.max(0, Math.min(159, parseInt(qs.get("preset") ?? "0", 10) || 0));
+if (qs.has("recipe")) presetIdx = Math.max(0, Math.min(7, parseInt(qs.get("recipe"), 10) || 0)) * 20;
+
+let edges = [];
+if (qs.get("mode") === "cabled") edges = [[0, 1], [1, 0], [3, 3], [4, 4]];
+else if (qs.get("mode") === "default") edges = [[0, 1]];
+let previousEdges = [...edges];
+let activeDrag = null, showHelp = false, activity = (qs.get("pulse") === "1" || qs.get("mode") === "cabled") ? 0.68 : 0.0;
+let levelVal = 0.78, phase = 0.6;
+let oscAIdx = 0, oscBIdx = 6, filterIdx = 0;
+
+const famSelect = document.getElementById("family");
+const preSelect = document.getElementById("presets");
+FAMILIES.forEach((f,i)=>famSelect.add(new Option(f, i)));
+PRESETS.forEach((p,i)=>preSelect.add(new Option(p.id + "  " + p.nom, i)));
+
+const modulesRoot = document.getElementById("modules");
+const portsRoot = document.getElementById("ports");
+const cablesSvg = document.getElementById("cables");
+const jackTip = document.getElementById("jackTip");
+const recipeBar = document.getElementById("recipeBar");
+
+function famLetter(f){ return String.fromCharCode(65 + f); }
+function wireBtn(btn, baseName) {
+  const img = btn.querySelector("img");
+  btn.addEventListener("mouseenter", () => img.src = `art/${baseName}_1.png`);
+  btn.addEventListener("mouseleave", () => { if(!btn.classList.contains("lit")) img.src = `art/${baseName}_0.png`; });
+  btn.addEventListener("mousedown", () => img.src = `art/${baseName}_1.png`);
+  btn.addEventListener("mouseup", () => img.src = btn.matches(":hover") || btn.classList.contains("lit") ? `art/${baseName}_1.png` : `art/${baseName}_0.png`);
+}
+["infoBtn:Info","prevPreset:Prev","nextPreset:Next","prevFamily:Prev","nextFamily:Next","repairBtn:Check","undoBtn:Undo","stopBtn:Stop"]
+  .forEach(s => { const [id,bn] = s.split(":"); wireBtn(document.getElementById(id), bn); });
+
+function compatible(a, b) {
+  if (a === null || b === null || (a < 6) === (b < 6)) return false;
+  return (Math.min(a,b) < 3) === ((Math.max(a,b) - 6) < 3);
+}
+
+function makeKnob(L, kind, cx, cy, size, valNorm, label, onInput) {
+  const wrap = document.createElement("div");
+  wrap.className = "knob";
+  wrap.style.left = (cx - size / 2) + "px";
+  wrap.style.top = (cy - size / 2) + "px";
+  wrap.style.width = size + "px";
+  wrap.style.height = size + "px";
+  const deg = (valNorm * 288 - 144).toFixed(1);
+  wrap.innerHTML = `<img src="art/${L}_${kind}_Base.png" alt=""><img class="needle" src="art/${L}_${kind}_Needle.png" style="transform:rotate(${deg}deg)" alt="">`;
+  const lbl = document.createElement("div");
+  lbl.className = "knob-lbl";
+  lbl.style.left = (cx - 42) + "px";
+  lbl.style.top = (cy + size / 2 + 4) + "px";
+  lbl.style.width = "84px";
+  lbl.textContent = label;
+  let cur = valNorm, dragging = false, sy = 0, sv = valNorm;
+  wrap.addEventListener("mousedown", e => { dragging = true; sy = e.clientY; sv = cur; e.preventDefault(); });
+  window.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    cur = Math.max(0, Math.min(1, sv + (sy - e.clientY) / 140));
+    wrap.querySelector(".needle").style.transform = `rotate(${(cur * 288 - 144).toFixed(1)}deg)`;
+    onInput(cur, lbl);
+  });
+  window.addEventListener("mouseup", () => dragging = false);
+  return [wrap, lbl];
+}
+
+function renderRecipeBar(activeFam) {
+  recipeBar.innerHTML = "";
+  FAMILIES.forEach((fname, f) => {
+    const btn = document.createElement("button");
+    btn.className = "recipe-btn" + (f === activeFam ? " selected" : "");
+    btn.innerHTML = `<img src="art/Recipe_Pill_${f === activeFam ? "Selected" : "Rest"}.png" alt=""><span>${fname}</span>`;
+    btn.onclick = () => { presetIdx = f * 20; buildModules(); };
+    recipeBar.appendChild(btn);
+  });
+}
+
+function buildModules() {
+  const fam = Math.floor(presetIdx / 20);
+  const L = famLetter(fam);
+  const patch = PRESETS[presetIdx];
+  const macroVal = (patch?.macro_pct ?? 15) / 100;
+  document.getElementById("backdrop").src = `art/recipe${fam}.jpg`;
+  document.getElementById("frame").src = (fam === 1 || fam === 6 || fam === 7) ? "art/Cadre_Chrome.png" : "art/Cadre.png";
+  document.getElementById("patchCounter").textContent = `${presetIdx + 1}/160`;
+  famSelect.value = fam;
+  preSelect.value = presetIdx;
+  renderRecipeBar(fam);
+
+  modulesRoot.innerHTML = "";
+  MOD_NAMES.forEach((title, i) => {
+    const [mx, my] = MOD_POS[i];
+    const sec = document.createElement("section");
+    sec.className = "module";
+    sec.style.left = mx + "px"; sec.style.top = my + "px";
+    let pillHtml = "";
+    if (i === 0) pillHtml = `<button class="pill-btn" id="pillOscA">&lt; ${["Sine","Triangle","Saw","Pulse"][oscAIdx % 4]} &gt;</button>`;
+    if (i === 1) pillHtml = `<button class="pill-btn" id="pillOscB">&lt; ${["Wavetable","Saw","Fold","Organ"][oscBIdx % 4]} &gt;</button>`;
+    if (i === 2) pillHtml = `<button class="pill-btn" id="pillFilt">${["LP 12","BP 12","HP 12","LP 24"][filterIdx % 4]}</button>`;
+
+    sec.innerHTML = `<img class="plate" src="art/${L}_Module.png" alt="">
+      <div class="mod-head"><strong>${title}</strong><div class="head-right">${pillHtml}<img class="led" src="art/${L}_LED.png" alt=""></div></div>`;
+
+    if (i < 4) {
+      const scr = document.createElement("div");
+      scr.className = "mod-screen";
+      scr.innerHTML = `<img src="art/Ecran.png" alt=""><canvas width="236" height="62"></canvas>`;
+      sec.appendChild(scr);
+      drawModuleCanvas(scr.querySelector("canvas"), i, fam, patch);
+    }
+
+    if (i === 0) {
+      [makeKnob(L,"Potard",72,134,48,0.5,"MIX A/B",(v,l)=>l.textContent=`MIX ${Math.round(v*100)}%`),
+       makeKnob(L,"Potard",192,134,48,0.25,"SUB BASS",(v,l)=>l.textContent=`SUB ${Math.round(v*100)}%`)].flat().forEach(n=>sec.appendChild(n));
+    } else if (i === 1) {
+      [makeKnob(L,"Potard",72,134,48,0.35,"WT MORPH",(v,l)=>l.textContent=`WT ${Math.round(v*100)}%`),
+       makeKnob(L,"Potard",192,134,48,0.6,"DETUNE",(v,l)=>l.textContent=`DET ${Math.round((v-0.5)*72)}ct`)].flat().forEach(n=>sec.appendChild(n));
+    } else if (i === 2) {
+      const cNorm = Math.max(0, Math.min(1, Math.log2(Math.max(40, patch.cutoff_Hz)/40)/8.8));
+      [makeKnob(L,"Potard",72,134,48,cNorm,`${patch.cutoff_Hz} Hz`,(v,l)=>l.textContent=`${Math.round(40*Math.pow(2,v*8.8))} Hz`),
+       makeKnob(L,"Potard",192,134,48,0.30,"RÉSO 28%",(v,l)=>l.textContent=`RÉSO ${Math.round(v*92)}%`)].flat().forEach(n=>sec.appendChild(n));
+    } else if (i === 3) {
+      const aV = Math.min(1, patch.attaque_ms/100), dV = Math.min(1, patch.decay_ms/1200), sV = patch.sustain_pct/100, rV = Math.min(1, patch.release_ms/1000);
+      [makeKnob(L,"Potard",42,134,42,aV,"ATK",(v,l)=>l.textContent=`ATK ${Math.round(v*100)}`),
+       makeKnob(L,"Potard",102,134,42,dV,"DEC",(v,l)=>l.textContent=`DEC ${Math.round(v*100)}`),
+       makeKnob(L,"Potard",162,134,42,sV,"SUS",(v,l)=>l.textContent=`SUS ${Math.round(v*100)}`),
+       makeKnob(L,"Potard",222,134,42,rV,"REL",(v,l)=>l.textContent=`REL ${Math.round(v*100)}`)].flat().forEach(n=>sec.appendChild(n));
+    } else if (i === 4) {
+      const [mW, mL] = makeKnob(L,"Macro",78,98,92,macroVal,`AL DENTE ${Math.round(macroVal*100)}%`,(v,l)=>{ l.textContent=`AL DENTE ${Math.round(v*100)}%`; barFill.style.width=(v*100)+"%"; });
+      mL.style.left = "30px"; mL.style.top = "154px"; mL.style.width = "96px";
+      const [fW, fL] = makeKnob(L,"Potard",196,94,54,0.18,"FM DEPTH",(v,l)=>l.textContent=`FM ${Math.round(v*100)}%`);
+      fL.style.left = "154px"; fL.style.top = "130px"; fL.style.width = "84px";
+      const bar = document.createElement("div"); bar.className = "macro-bar";
+      const barFill = document.createElement("i"); barFill.style.width = (macroVal*100)+"%";
+      bar.appendChild(barFill);
+      sec.append(mW, mL, fW, fL, bar);
+    } else {
+      const [lW, lL] = makeKnob(L,"Potard",98,98,92,levelVal,`MASTER ${Math.round(levelVal*100)}%`,(v,l)=>{ levelVal=v; l.textContent=`MASTER ${Math.round(v*100)}%`; });
+      lL.style.left = "50px"; lL.style.top = "154px"; lL.style.width = "96px";
+      const mtr = document.createElement("div"); mtr.className = "meters";
+      for (let c=0; c<2; c++) {
+        const col = document.createElement("div"); col.className = "meter-col";
+        for (let s=0; s<10; s++) {
+          const seg = document.createElement("i");
+          if (s >= 8) seg.className = "peak"; else if (s >= 6) seg.className = "hot";
+          if (s < Math.round(activity * 9)) seg.classList.add("on");
+          col.appendChild(seg);
+        }
+        mtr.appendChild(col);
+      }
+      sec.append(lW, lL, mtr);
+    }
+    modulesRoot.appendChild(sec);
+  });
+  const pA = document.getElementById("pillOscA"); if (pA) pA.onclick = () => { oscAIdx++; buildModules(); };
+  const pB = document.getElementById("pillOscB"); if (pB) pB.onclick = () => { oscBIdx++; buildModules(); };
+  const pF = document.getElementById("pillFilt"); if (pF) pF.onclick = () => { filterIdx++; buildModules(); };
+  renderPortsAndCables();
+  if (effectsPreview.classList.contains("open")) renderEffectsBay();
+}
+
+function drawModuleCanvas(canvas, idx, fam, patch) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, 236, 62);
+  if (idx === 2) {
+    const cutN = Math.max(0.15, Math.min(0.95, Math.log2(Math.max(80, patch.cutoff_Hz) / 80) / 7.5));
+    for (let c=0; c<16; c++) {
+      const lit = c < Math.floor(cutN * 16);
+      ctx.fillStyle = lit ? "rgba(255,215,141,0.88)" : "rgba(255,215,141,0.16)";
+      const bh = (10 + ((c * 5) % 4) * 7) * (lit ? 1 : 0.45);
+      ctx.fillRect(14 + c * 13, 50 - bh, 8, bh);
+    }
+  } else {
+    ctx.beginPath();
+    ctx.strokeStyle = idx === 1 ? "#7ce8ff" : "#ffd78d";
+    ctx.lineWidth = 2.0;
+    for (let n=0; n<96; n++) {
+      const t = n / 95;
+      let val = 0;
+      if (idx === 3) {
+        const a = Math.max(0.05, Math.min(0.26, patch.attaque_ms * 0.0025));
+        const d = Math.max(0.12, Math.min(0.35, patch.decay_ms * 0.0005));
+        const s = Math.max(0.15, Math.min(0.9, patch.sustain_pct * 0.01));
+        if (t < a) val = t / a;
+        else if (t < a + d) val = 1 - (1 - s) * ((t - a) / d);
+        else if (t < 0.78) val = s;
+        else val = s * Math.max(0, 1 - (t - 0.78) / 0.22);
+        val = (val - 0.5) * 1.3;
+      } else {
+        val = Math.sin(t * (idx === 0 ? 12.56 : 18.85) + phase) * 0.65;
+      }
+      const px = 12 + t * 212, py = 31 - val * 16;
+      if (n === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+}
+
+function cubicPoint(ax, ay, bx, by, t) {
+  const dist = (bx - ax) * 0.34, sag = 42, u = 1 - t;
+  return [
+    u*u*u*ax + 3*u*u*t*(ax+dist) + 3*u*t*t*(bx-dist) + t*t*t*bx,
+    u*u*u*ay + 3*u*u*t*(ay+sag) + 3*u*t*t*(by+sag) + t*t*t*by
+  ];
+}
+
+function renderPortsAndCables() {
+  const L = famLetter(Math.floor(presetIdx / 20));
+  cablesSvg.innerHTML = "";
+  for (const [s, d] of edges) {
+    const x1 = 90, y1 = PORT_Y[s], x2 = 1110, y2 = PORT_Y[d];
+    const dist = (x2 - x1) * 0.34, sag = 42;
+    const dAttr = `M${x1} ${y1} C${x1+dist} ${y1+sag} ${x2-dist} ${y2+sag} ${x2} ${y2}`;
+    const strokeCol = s >= 3 ? "#e69150" : "#ffd78d";
+    for (const [c, w] of [["rgba(27,14,5,0.72)", 7.2], [strokeCol, 3.6], ["rgba(255,244,200,0.48)", 1.1]]) {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", dAttr); p.setAttribute("fill", "none"); p.setAttribute("stroke", c); p.setAttribute("stroke-width", w);
+      cablesSvg.appendChild(p);
+    }
+    if (activity > 0.05) {
+      const [px, py] = cubicPoint(x1, y1, x2, y2, 0.25 + 0.5 * ((s * 0.27) % 1));
+      const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("r", 6.5);
+      dot.setAttribute("fill", "#fff5c8"); dot.setAttribute("stroke", strokeCol); dot.setAttribute("stroke-width", "2.2");
+      cablesSvg.appendChild(dot);
+    }
+  }
+  portsRoot.innerHTML = "";
+  for (let i = 0; i < 12; i++) {
+    const isLeft = i < 6;
+    const btn = document.createElement("button");
+    const linked = isLeft ? edges.some(([s]) => s === i) : edges.some(([,d]) => d === i - 6);
+    const dim = activeDrag !== null && activeDrag !== i && !compatible(activeDrag, i);
+    btn.className = `jack-slot ${isLeft ? "left" : "right"} ${linked ? "linked" : ""} ${dim ? "dim" : ""}`;
+    btn.style.left = (isLeft ? 90 : 1110) + "px";
+    btn.style.top = PORT_Y[i % 6] + "px";
+    btn.innerHTML = `<img class="jack-bg" src="art/${L}_Jack.png" alt=""><img class="plug" src="art/Fiche.png" alt=""><img class="port-led" src="art/${L}_LED.png" alt="">`;
+    btn.addEventListener("mouseenter", () => {
+      jackTip.textContent = isLeft ? SOURCES[i] : DESTS[i - 6];
+      jackTip.style.left = (isLeft ? 112 : 924) + "px";
+      jackTip.style.top = (PORT_Y[i % 6] - 14) + "px";
+      jackTip.style.display = "block";
+    });
+    btn.addEventListener("mouseleave", () => jackTip.style.display = "none");
+    btn.addEventListener("click", () => {
+      if (activeDrag === null) activeDrag = i;
+      else if (activeDrag === i) activeDrag = null;
+      else if (compatible(activeDrag, i)) {
+        const s = Math.min(activeDrag, i), d = Math.max(activeDrag, i) - 6;
+        previousEdges = [...edges];
+        if (!edges.some(([x, y]) => x === s && y === d)) edges.push([s, d]);
+        activeDrag = null; activity = 0.7;
+      } else activeDrag = i;
+      renderPortsAndCables();
+    });
+    btn.addEventListener("contextmenu", e => {
+      e.preventDefault(); previousEdges = [...edges];
+      edges = edges.filter(([s, d]) => isLeft ? s !== i : d !== i - 6);
+      activeDrag = null; renderPortsAndCables();
+    });
+    portsRoot.appendChild(btn);
+  }
+  const p = PRESETS[presetIdx];
+  document.getElementById("statusText").textContent =
+    edges.length === 0 ? `${p.id} ${p.nom}  •  Au repos (0 câble)` :
+    `${p.id} ${p.nom}  •  ${edges.length} câble${edges.length>1?"s":""} actif${edges.length>1?"s":""}`;
+}
+
+const effectsButton = document.getElementById("effectsBtn");
+const effectsPreview = document.getElementById("effectsPreview");
+function renderEffectsBay() {
+  const L = famLetter(Math.floor(presetIdx / 20));
+  const specs = [["DRIVE",0.18,"Saturation lampe"],["CHORUS",0.22,"Modulation stéréo"],["DELAY",0.20,"Écho 1/4 sync"],["REVERB",0.26,"Espace salle"],["LARGEUR",0.76,"Image M/S"]];
+  effectsPreview.innerHTML = `<div class="fx-header"><strong>CHAÎNE D'EFFETS  •  DRIVE  →  CHORUS  →  DELAY  →  REVERB  →  LARGEUR</strong><button class="pill-btn" id="fxBackBtn">Retour Synthé</button></div>
+    <div class="fx-grid">${specs.map(([n,v,s], idx) => `<div class="fx-col">
+      <div class="fx-col-head"><span>${n}</span><img style="width:12px;height:12px" src="art/${L}_LED.png" alt=""></div>
+      <div class="fx-col-scr"><img src="art/Ecran.png" alt=""><canvas width="136" height="56" data-fxs="${idx}" data-fxv="${v}"></canvas></div>
+      <div class="fx-knob" data-fx="${idx}"><img src="art/${L}_Potard_Base.png" alt=""><img src="art/${L}_Potard_Needle.png" style="transform:rotate(${(v*288-144).toFixed(1)}deg);transform-origin:50% 50%" alt=""></div>
+      <div class="fx-sub">${s} • ${Math.round(v*100)}%</div>
+    </div>`).join("")}</div>`;
+  effectsPreview.querySelectorAll("canvas[data-fxs]").forEach(cv => {
+    const idx = +cv.dataset.fxs, val = +cv.dataset.fxv, ctx = cv.getContext("2d");
+    ctx.beginPath(); ctx.strokeStyle = "#ffd78d"; ctx.lineWidth = 2;
+    for (let n=0; n<36; n++) {
+      const u = n / 35;
+      const y = idx === 0 ? Math.tanh((u - 0.5) * (2 + val * 6)) * 0.42 : Math.sin(u * (7 + idx * 3)) * 0.36;
+      const px = 10 + u * 116, py = 28 - y * 44;
+      if (n === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  });
+  document.getElementById("fxBackBtn").onclick = () => toggleEffects(false);
+}
+function toggleEffects(open) {
+  effectsPreview.classList.toggle("open", open);
+  effectsButton.classList.toggle("lit", open);
+  effectsButton.setAttribute("aria-expanded", open);
+  modulesRoot.style.visibility = open ? "hidden" : "visible";
+  if (open) renderEffectsBay();
+}
+effectsButton.onclick = () => toggleEffects(!effectsPreview.classList.contains("open"));
+
+famSelect.onchange = () => { presetIdx = famSelect.value * 20; buildModules(); };
+preSelect.onchange = () => { presetIdx = +preSelect.value; buildModules(); };
+document.getElementById("prevPreset").onclick = () => { presetIdx = (presetIdx + 159) % 160; buildModules(); };
+document.getElementById("nextPreset").onclick = () => { presetIdx = (presetIdx + 1) % 160; buildModules(); };
+document.getElementById("prevFamily").onclick = () => { presetIdx = ((Math.floor(presetIdx/20) + 7) % 8) * 20; buildModules(); };
+document.getElementById("nextFamily").onclick = () => { presetIdx = ((Math.floor(presetIdx/20) + 1) % 8) * 20; buildModules(); };
+document.getElementById("repairBtn").onclick = () => { previousEdges = [...edges]; if (!edges.some(([a,b])=>a===0&&b===1)) edges.push([0,1]); activity = 0.7; renderPortsAndCables(); };
+document.getElementById("undoBtn").onclick = () => { [edges, previousEdges] = [previousEdges, edges]; renderPortsAndCables(); };
+document.getElementById("stopBtn").onclick = () => { activity = 0; renderPortsAndCables(); };
+document.getElementById("infoBtn").onclick = () => {
+  showHelp = !showHelp;
+  const info = document.getElementById("infoBtn");
+  info.classList.toggle("lit", showHelp);
+  info.querySelector("img").src = showHelp ? "art/Info_1.png" : "art/Info_0.png";
+  document.getElementById("helpCard").style.display = showHelp ? "block" : "none";
+};
+
+buildModules();
+if (qs.get("effects") === "1") toggleEffects(true);
+</script></body></html>

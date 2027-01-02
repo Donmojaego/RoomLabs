@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Spaghetti7 VERSION 0.2.0 LANGUAGES C CXX)
+project(Spaghetti7 VERSION 0.2.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(CTest)
@@ -18,6 +18,7 @@ juce_add_plugin(Spaghetti7
   PRODUCT_NAME Spaghetti7 PLUGIN_NAME "Spaghetti7" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE
   AU_MAIN_TYPE kAudioUnitType_MusicDevice FORMATS ${formats})
 juce_add_binary_data(Spaghetti7Art SOURCES art/recipe0.jpg art/recipe1.jpg art/recipe2.jpg art/recipe3.jpg art/recipe4.jpg art/recipe5.jpg art/recipe6.jpg art/recipe7.jpg art/Presets.json ../common/brand/rl_eprouvette_mask.png
+  art/Console_Dock.png art/Socle_Prises.png art/Recipe_Pill_Rest.png art/Recipe_Pill_Selected.png
   art/Cadre.png art/Cadre_Chrome.png art/Bandeau.png art/Armature.png art/Ecran.png art/Fiche.png art/Fourchette.png art/Cuillere.png art/Potard.png
   art/A_Module.png art/B_Module.png art/C_Module.png art/D_Module.png art/E_Module.png art/F_Module.png art/G_Module.png art/H_Module.png
   art/A_Potard_Base.png art/B_Potard_Base.png art/C_Potard_Base.png art/D_Potard_Base.png art/E_Potard_Base.png art/F_Potard_Base.png art/G_Potard_Base.png art/H_Potard_Base.png
