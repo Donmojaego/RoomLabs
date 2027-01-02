@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.7.3 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.7.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -85,7 +85,7 @@ function(rl_add_plugin target)
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/_commandes/*.webp
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/meta.json
         ${CMAKE_CURRENT_SOURCE_DIR}/../common/licensing/rl_license_ui.js)
-    if(A_DIR MATCHES "^(noise(_tools)?|surgical|audio_to_midi)$")
+    if(A_DIR MATCHES "^(noise(_tools)?|surgical|audio_to_midi|rack)$")
         list(APPEND ui ${CMAKE_CURRENT_SOURCE_DIR}/../common/brand/rl_eprouvette_mask.png)
     endif()
     # kit édition 2 (façades Signature / Studio noir / Pocket blanc) : seulement les finitions demandées par le plugin
@@ -137,6 +137,6 @@ rl_add_plugin(SurgicalLabs NAME "7th Surgical Labs" CODE Srg7 PRODUCT vst/7th_su
     SOURCES plugins/surgical/SurgicalProcessor.cpp plugins/surgical/SurgicalDSP.cpp plugins/noise_tools/NoiseToolsDSP.cpp
     CATEGORIES Fx Restoration)
 
-rl_add_plugin(SevenRoomRack NAME "7 Room Rack" CODE Rk7R PRODUCT rack/chassis DIR rack FACE 960 540 KIT2 studio_noir verre_bleu pocket_blanc rack_graphite bois
+rl_add_plugin(SevenRoomRack NAME "7 Room Rack" CODE Rk7R PRODUCT rack/chassis DIR rack FACE 1200 580
     SOURCES plugins/rack/RackProcessor.cpp plugins/rack/RackDSP.cpp plugins/noise/NoiseDSP.cpp plugins/reverb/ReverbDSP.cpp plugins/loop_remix_lab/RemixDSP.cpp
     CATEGORIES Fx)

@@ -1,15 +1,76 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>7 Room Rack — Room Labs Audio</title></head>
+<html lang="fr"><head><meta charset="utf-8"><title>7 Rack — Room Labs Audio</title>
+<style>
+/* 7 Rack — refonte 02/01/2027 : baie 19" avec les façades 1U du kit Room Labs (une façade par module).
+   Mêmes paramètres et identifiants qu'avant : m1..m3, on1..on3, a/b/c/x 1..3, out. Le son ne change pas. */
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b0c0e;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+#stage{position:absolute;left:0;top:0;width:1200px;height:580px;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 20%,#24272c 0%,#15171a 55%,#0c0d0f 100%)}
+.rail{position:absolute;top:0;width:46px;height:580px;background:url(rk_ear.webp) 0 0/46px 164px repeat-y;filter:drop-shadow(0 0 6px rgba(0,0,0,.7))}
+.rail.l{left:2px}.rail.r{right:2px;transform:scaleX(-1)}
+.hdl{position:absolute;top:150px;width:24px;height:280px;background:url(rk_handle.webp) center/100% 100% no-repeat;filter:drop-shadow(3px 4px 5px rgba(0,0,0,.7))}
+.hdl.l{left:48px}.hdl.r{right:48px;transform:scaleX(-1)}
+#head{position:absolute;left:82px;top:14px;width:1036px;height:78px;border-radius:6px;
+  background:linear-gradient(180deg,#2b2e33,#1a1c20 60%,#141518);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.6),0 6px 14px rgba(0,0,0,.5);border:1px solid #3a3d42}
+#logo{position:absolute;left:22px;top:13px;width:26px;height:52px;background:#d8a24a;-webkit-mask:url(rl_eprouvette_mask.png) center/contain no-repeat;mask:url(rl_eprouvette_mask.png) center/contain no-repeat;filter:drop-shadow(0 0 6px rgba(216,162,74,.45))}
+#brand{position:absolute;left:60px;top:16px;color:#c9ccd1;font:700 12px inherit;letter-spacing:5px}
+#title{position:absolute;left:58px;top:32px;color:#f1f2f4;font:800 30px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:6px}
+#chain{position:absolute;left:330px;top:12px;width:470px;height:54px;border-radius:4px;background:#07090b;box-shadow:inset 0 0 0 1px #2d3036,inset 0 2px 8px #000}
+.lab{position:absolute;transform:translate(-50%,0);min-width:64px;text-align:center;padding:2px 8px;border-radius:7px;background:#0a0b0d;color:#e9ecef;font:700 12px/16px "Segoe UI",system-ui,sans-serif;letter-spacing:.5px;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.07)}
+.lab.off{color:#6f757c}
+.kn{position:absolute;border-radius:50%;cursor:ns-resize;touch-action:none}
+.kn img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+.kn.dis{cursor:default;filter:saturate(.2) brightness(.6)}
+.kn:focus-visible,.bt:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+.mod{position:absolute;left:82px;width:1036px;height:87px;filter:drop-shadow(0 7px 10px rgba(0,0,0,.65))}
+.mod>.face{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scr{position:absolute;z-index:-1;background:#050607}
+.scr canvas{position:absolute;inset:0;width:100%;height:100%}
+.bt{position:absolute;border-radius:6px;cursor:pointer}
+.bt:hover{box-shadow:0 0 10px rgba(255,255,255,.25)}
+.bt.dis{cursor:default}.bt.dis:hover{box-shadow:none}
+.led{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;transition:background .12s,box-shadow .12s}
+#tip{position:absolute;z-index:9;display:none;padding:5px 9px;border-radius:6px;background:#0c0d10;color:#f0f0f0;font:600 12px "Segoe UI",sans-serif;box-shadow:0 0 0 1px #3a3d42,0 6px 14px rgba(0,0,0,.6);pointer-events:none;max-width:320px}
+#lic{position:absolute;right:96px;top:14px;color:#c9ccd1;font:700 12px "Segoe UI",sans-serif;letter-spacing:1px;cursor:pointer;opacity:.8}
+#lic:hover{opacity:1;color:#fff}
+#panel{position:absolute;inset:0;z-index:20;display:none;background:rgba(0,0,0,.6)}
+#panel>div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;padding:20px 24px;border-radius:10px;background:#16181b;color:#e8eaed;font:13px/1.5 "Segoe UI",sans-serif;box-shadow:0 0 0 1px #3a3d42}
+</style></head>
 <body>
+<div id="stage">
+  <div class="rail l"></div><div class="rail r"></div>
+  <div id="head"><div id="logo"></div><div id="brand">ROOM LABS AUDIO</div><div id="title">7 RACK</div><canvas id="chain" width="940" height="108"></canvas></div>
+  <div id="lic" title="Licence et à propos">LICENCE · AIDE</div>
+  <div class="hdl l"></div><div class="hdl r"></div>
+  <div id="mods"></div>
+  <div id="tip"></div>
+  <div id="panel"><div id="panelIn"></div></div>
+</div>
 <script src="rl_license_ui.js"></script>
-<script src="rl2.js"></script>
 <script>
 "use strict";
-// 7 Room Rack — édition 2 : bandeau Room Rack + 5 habillages (Studio noir, Verre bleu, Pocket blanc, Graphite rack, Bois).
-// Mêmes paramètres et identifiants : m1..m3, on1..on3, a/b/c/x 1..3, out. Routage, sauvegarde et comportement inchangés.
-// Les 3 onglets = les 3 emplacements de la chaîne (même géométrie dans tous les habillages) ; l'onglet choisi est un état d'interface.
+const NATIVE = !!(window.__JUCE__ && window.__JUCE__.backend);
+const call = NATIVE ? (() => { let n = 0; const pend = new Map();
+  window.__JUCE__.backend.addEventListener("__juce__complete", ({ promiseId, result }) => { const f = pend.get(promiseId); if (f) { pend.delete(promiseId); f(result); } });
+  return (name, ...params) => new Promise(res => { const id = n++; pend.set(id, res); window.__JUCE__.backend.emitEvent("__juce__invoke", { name, params, resultId: id }); });
+})() : (() => Promise.resolve(null));
+const $ = s => document.querySelector(s);
+const el = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; (p || document.body).appendChild(e); return e; };
+
+// ---- paramètres -------------------------------------------------------------
+const params = {}, ranges = {}, watchers = {};
+const P = id => params[id] ?? 0;
+const R = id => ranges[id] || [0, 1, 0, 1];
+const watch = (id, f) => (watchers[id] = watchers[id] || []).push(f);
+function set(id, v, fromHost) { params[id] = v; (watchers[id] || []).forEach(f => f(v)); if (!fromHost) call("setParam", id, v); }
+const gesture = (id, b) => NATIVE && call("gesture", id, b);
+const toN = (id, v) => { const [a, b] = R(id); return Math.min(1, Math.max(0, (v - a) / (b - a))); };
+const fromN = (id, n) => { const [a, b] = R(id); return a + (b - a) * Math.min(1, Math.max(0, n)); };
+
+// ---- modules ----------------------------------------------------------------
 const MODS = ["VIDE", "NOISE", "REVERB", "LOOP REMIX LAB"];
-const TAB = ["VIDE", "NOISE", "REVERB", "REMIX"];
+const FACE = ["04", "01", "02", "03"];              // une façade 1U du kit par module (vide = façade métal brossé)
 const STY = ["Glitch", "Stutter", "Tape", "Dub", "Lo-Fi", "Trap Roll", "Reverse", "Scratch", "Gate", "Ambient", "Chaos", "Minimal"];
 const pct = v => Math.round(v * 100) + " %";
 const MAC = {
@@ -17,73 +78,133 @@ const MAC = {
   1: [["Niveau", v => (-60 + 60 * v).toFixed(0) + " dB"], ["Couleur", v => (v > .5 ? "+" : "") + Math.round((v * 2 - 1) * 100) + " %"], ["Largeur", pct]],
   2: [["Espace", v => (v < .34 ? "Room " : v < .67 ? "Hall " : "Plate ") + Math.round(v * 100)], ["Déclin", v => (0.2 * Math.pow(60, v)).toFixed(1) + " s"], ["Amorti", v => { const h = 1500 * Math.pow(12, v); return h >= 1000 ? (h / 1000).toFixed(1) + " kHz" : Math.round(h) + " Hz"; }]],
   3: [["Style", v => STY[Math.round(v * 11)]], ["Densité", pct], ["Filtre LFO", pct]] };
-const mod = k => Math.round(RL2.P("m" + k));
-const formats = { out: v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB" };
-for (const k of [1, 2, 3]) { formats["x" + k] = pct; ["a", "b", "c"].forEach((p, j) => formats[p + k] = v => MAC[mod(k)][j][1](v)); }
-const SLOT = ["a", "b", "c", "x", "on", "m"];
-let sel = 1;
-try { sel = +(localStorage.getItem("rl_rack_sel") || 1) || 1; } catch (e) {}
-const hist = [];
-function chain(c, w, h, f) {
-  const R = RL2, s = document.querySelector("#stage"), cs = n => getComputedStyle(s).getPropertyValue(n).trim(), ink = cs("--scrInk"), grid = cs("--grid");
-  c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, w, h);
-  c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top"; c.fillStyle = ink;
-  c.fillText("CHAÎNE (de haut en bas) — rack vide : le son passe intact", 8, 5);
-  const top = 24, bh = 44, gap = 14, bw = (w - 16 - gap * 2) / 3;
-  [1, 2, 3].forEach((k, i) => {
-    const x = 8 + i * (bw + gap), m = mod(k), on = R.P("on" + k) > .5, lv = f.lvl ? f.lvl[k - 1] : -120;
-    c.globalAlpha = m && on ? 1 : .4; c.strokeStyle = ink; c.lineWidth = k === sel ? 2.2 : 1; c.strokeRect(x + .5, top + .5, bw - 1, bh - 1);
-    c.fillStyle = grid; c.fillRect(x + 1, top + 1, bw - 2, bh - 2); c.fillStyle = ink;
-    c.font = "800 12px Segoe UI, system-ui, sans-serif"; c.fillText(k + " · " + MODS[m] + (m && !on ? " (OFF)" : ""), x + 8, top + 5);
-    c.globalAlpha = .25; c.fillRect(x + 8, top + 28, bw - 16, 5); c.globalAlpha = m && on ? 1 : .4;
-    c.fillRect(x + 8, top + 28, (bw - 16) * Math.max(0, Math.min(1, (lv + 60) / 60)), 5);
-    if (i < 2) { c.globalAlpha = 1; c.beginPath(); const ax = x + bw + 3, ay = top + bh / 2; c.moveTo(ax, ay - 5); c.lineTo(ax + 8, ay); c.lineTo(ax, ay + 5); c.fill(); }
-  });
-  c.globalAlpha = 1;
-  if (f.out !== undefined) { hist.push(f.out); while (hist.length > 200) hist.shift(); }
-  const y0 = top + bh + 8, gh = h - y0 - 4;
-  c.strokeStyle = ink; c.lineWidth = 2; c.shadowColor = ink; c.shadowBlur = 6; c.beginPath();
-  hist.forEach((v, i) => { const x = 8 + (w - 16) * i / 200, y = y0 + gh - gh * Math.max(0, Math.min(1, (v + 60) / 60)); i ? c.lineTo(x, y) : c.moveTo(x, y); });
-  c.stroke(); c.shadowBlur = 0;
-  c.textAlign = "right"; c.textBaseline = "bottom"; c.fillText("SORTIE " + (hist.length ? hist[hist.length - 1].toFixed(1) + " dB RMS" : "—"), w - 8, h - 3); c.textAlign = "left";
+const mod = k => Math.round(P("m" + k));
+
+// géométrie de la façade source (1946 x 163) → 1036 px de large
+const FW = 1946, F = 1036 / FW, Y0 = [112, 268, 424];
+const G = { by: [218, 82], led: [218, 35], k1: [357, 78], s1: [537, 82], s2: [635, 82], ent: [1313, 82], k2: [1443, 78], mix: [1568, 78], out: [1695, 78], scr: [738, 42, 1207, 121], lab: 123 };
+const fx = x => x * F, fy = y => y * F;
+
+const tip = $("#tip");
+function tipOn(e, t) { if (!t) return; tip.textContent = t; tip.style.display = "block"; const r = $("#stage").getBoundingClientRect(), s = r.width / 1200;
+  const b = e.getBoundingClientRect(); tip.style.left = Math.min(900, (b.left - r.left) / s) + "px"; tip.style.top = ((b.bottom - r.top) / s + 6) + "px"; }
+function tipOff() { tip.style.display = "none"; }
+
+function label(parent, cx, text) { const l = el("div", "lab", parent); l.style.left = fx(cx) + "px"; l.style.top = fy(G.lab) + "px"; l.textContent = text; return l; }
+
+// molette : le disque central du bouton d'origine tourne (−135° → +135°), la couronne graduée reste fixe
+function knob(parent, o) {
+  const d = o.d, k = el("div", "kn", parent); k.tabIndex = 0;
+  k.style.cssText += `left:${fx(o.c[0]) - d / 2}px;top:${fy(o.c[1]) - d / 2}px;width:${d}px;height:${d}px`;
+  const im = el("img", "", k); im.src = o.img; im.alt = "";
+  const steps = o.steps || 0;
+  const norm = () => o.disabled ? .5 : toN(o.id, P(o.id));
+  const draw = () => { let n = norm(); if (steps) n = Math.round(n * (steps - 1)) / (steps - 1); im.style.transform = `rotate(${-135 + 270 * n}deg)`; if (o.onChange) o.onChange(); };
+  if (o.disabled) { k.classList.add("dis"); draw(); return { draw }; }
+  let y0 = 0, n0 = 0, acc = 0;
+  k.addEventListener("pointerdown", ev => { if (ev.button) return; ev.preventDefault(); k.setPointerCapture(ev.pointerId); y0 = ev.clientY; n0 = norm(); acc = 0; gesture(o.id, true);
+    const mv = e => { const sc = $("#stage").getBoundingClientRect().width / 1200; let n = n0 + (y0 - e.clientY) / sc / (e.shiftKey ? 600 : 160);
+      if (steps) n = Math.round(Math.min(1, Math.max(0, n)) * (steps - 1)) / (steps - 1); set(o.id, fromN(o.id, n)); };
+    const up = () => { k.removeEventListener("pointermove", mv); k.removeEventListener("pointerup", up); gesture(o.id, false); };
+    k.addEventListener("pointermove", mv); k.addEventListener("pointerup", up); });
+  k.addEventListener("dblclick", () => { if (o.def != null) set(o.id, o.def); });
+  k.addEventListener("wheel", ev => { ev.preventDefault(); const st = steps ? 1 / (steps - 1) : (ev.shiftKey ? .004 : .02); set(o.id, fromN(o.id, norm() - Math.sign(ev.deltaY) * st)); }, { passive: false });
+  k.addEventListener("keydown", ev => { const dd = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key]; if (dd) { ev.preventDefault(); set(o.id, fromN(o.id, norm() + dd * (steps ? 1 / (steps - 1) : .02))); } });
+  k.addEventListener("pointerenter", () => tipOn(k, o.tip)); k.addEventListener("pointerleave", tipOff);
+  watch(o.id, draw); draw(); return { draw };
 }
-const VIEWS = [["studio_noir", "studio_noir", "full", "Studio noir"], ["verre_bleu", "verre_bleu", "full", "Verre bleu"], ["pocket_blanc", "pocket_blanc", "full", "Pocket blanc"],
-  ["rack_graphite", "rack_graphite", "full", "Graphite rack"], ["bois", "bois", "full", "Bois"]];
-const layout = {
-  title: "7 Room Rack", views: VIEWS,
-  help: "Rack de 3 emplacements chaînés de haut en bas. Les 3 onglets du bandeau ouvrent chaque emplacement. Choisis son module (NOISE, REVERB, LOOP REMIX LAB), règle ses 3 macros et son MIX. ON coupe l'emplacement sans clic (la queue de la Reverb continue). ▲ fait monter l'emplacement d'un cran. Rack vide : le son passe intact. Le bouton d'habillage passe Studio noir → Verre bleu → Pocket blanc → Graphite rack → Bois, sans toucher au son.",
-  formats,
-  full: { title: [96, 40], titleSize: 22, tools: [640, 124],
-    build(R) {
-      // bandeau 960 x 112 (fond 1920 x 224) + 3 onglets aux coordonnées du kit (identiques dans les 5 habillages)
-      const b = document.createElement("img"); b.src = R.img("bandeau"); b.className = "p"; b.style.cssText = "left:0;top:0;width:960px;height:112px;pointer-events:none";
-      document.querySelector("#stage").appendChild(b);
-      document.querySelectorAll("#stage .title").forEach(t => { t.style.letterSpacing = "6px"; t.style.textTransform = "uppercase"; t.style.zIndex = 2; document.querySelector("#stage").appendChild(t); });
-      [1, 2, 3].forEach((k, i) => {
-        const e = R.button({ sprite: "onglet", label: k + " · " + TAB[mod(k)], x: [352, 523, 694][i], y: 28, w: 155, h: 56, tip: "Ouvre l'emplacement " + k,
-          onClick: () => { sel = k; try { localStorage.setItem("rl_rack_sel", k); } catch (err) {} R.rerender(); } });
-        e.classList.toggle("on", k === sel);
-        R.watch("m" + k, () => { e.querySelector("span").textContent = k + " · " + TAB[mod(k)]; });
-      });
-      const k = sel;
-      R.text({ x: 110, y: 131, html: "EMPLACEMENT " + k, cls: "brand" });
-      R.button({ id: "m" + k, choice: true, names: () => MODS, label: "", x: 250, y: 122, w: 200, h: 34, menuTitle: "EMPLACEMENT " + k, tip: "Module de l'emplacement " + k });
-      R.button({ id: "on" + k, label: "ON", x: 456, y: 122, w: 72, h: 34, tip: "Active l'emplacement" });
-      if (k > 1) R.button({ label: "▲", x: 534, y: 122, w: 52, h: 34, tip: "Monter cet emplacement d'un cran", onClick: () => {
-        const a = {}, b2 = {}; SLOT.forEach(p => { a[p] = R.P(p + k); b2[p] = R.P(p + (k - 1)); });
-        SLOT.forEach(p => { R.set(p + k, b2[p]); R.set(p + (k - 1), a[p]); }); sel = k - 1; R.rerender(); } });
-      R.screen({ x: 110, y: 168, w: 670, h: 164, draw: chain });
-      R.vu({ x: 801, y: 168, w: 58, h: 164, get: f => [f.out ?? -60, f.out ?? -60], tip: "Niveau de sortie du rack" });
-      ["a", "b", "c"].forEach((p, i) => R.knob({ id: p + k, label: MAC[mod(k)][i][0], cx: 175 + i * 150, cy: 400, d: 96, tip: "Macro " + (i + 1) + " du module" }));
-      R.knob({ id: "x" + k, label: "Mix", cx: 625, cy: 400, d: 96, tip: "Dosage de l'emplacement" });
-      R.knob({ id: "out", label: "Sortie", cx: 790, cy: 400, d: 96, tip: "Niveau de sortie (0 dB par défaut)" });
-      const m0 = mod(k); R.watch("m" + k, v => { if (Math.round(v) !== m0) setTimeout(() => R.rerender(), 0); });
-    } },
-  async mockState() { const r = { out: [-24, 6, 0, 1] }, defA = [.5, .4, .3];
-    [1, 2, 3].forEach(k => { r["m" + k] = [0, 3, [2, 3, 1][k - 1], 1, ["Vide", "Noise", "Reverb", "Loop Remix Lab"]]; r["on" + k] = [0, 1, 1, 1]; r["a" + k] = [0, 1, defA[k - 1], 1]; r["b" + k] = [0, 1, .5, 1]; r["c" + k] = [0, 1, .5, 1]; r["x" + k] = [0, 1, k === 1 ? .3 : 1, 1]; });
-    const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },
-  mock: () => Promise.resolve(null),
-  mockFb() { return { lvl: [-14 + Math.random() * 3, -13 + Math.random() * 3, -12 + Math.random() * 3], out: -11 + Math.random() * 2 }; }
-};
-RL2.start(layout);
+function button(parent, o) {
+  const b = el("div", "bt", parent); b.tabIndex = 0; const w = 78, h = 52;
+  b.style.cssText += `left:${fx(o.c[0] - w / 2)}px;top:${fy(o.c[1] - h / 2)}px;width:${fx(w)}px;height:${fy(h)}px`;
+  if (o.disabled) b.classList.add("dis"); else { b.addEventListener("click", o.onClick); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); o.onClick(); } }); }
+  b.addEventListener("pointerenter", () => tipOn(b, o.tip)); b.addEventListener("pointerleave", tipOff);
+  return b;
+}
+
+const screens = [];
+function buildSlot(k) {
+  const box = el("div", "mod", $("#mods")); box.style.top = Y0[k - 1] + "px";
+  const m = mod(k), face = FACE[m];
+  const [sx0, sy0, sx1, sy1] = G.scr, sc = el("div", "scr", box);
+  sc.style.cssText += `left:${fx(sx0)}px;top:${fy(sy0)}px;width:${fx(sx1 - sx0)}px;height:${fy(sy1 - sy0)}px`;
+  const cv = el("canvas", "", sc); cv.width = Math.round(fx(sx1 - sx0) * 2); cv.height = Math.round(fy(sy1 - sy0) * 2);
+  const im = el("img", "face", box); im.src = `rk_${face}_face.webp`; im.alt = "";
+  const on = () => P("on" + k) > .5;
+  const led = el("div", "led", box); led.style.left = fx(G.led[0]) + "px"; led.style.top = fy(G.led[1]) + "px";
+  const drawLed = () => { const a = m && on(); led.style.background = a ? "#7dffb0" : "#1c2320"; led.style.boxShadow = a ? "0 0 8px 3px rgba(125,255,176,.75)" : "inset 0 1px 2px #000"; };
+  watch("on" + k, drawLed); drawLed();
+  button(box, { c: G.by, tip: "Active / coupe l'emplacement " + k + " (sans clic ; la queue de la Reverb continue)", onClick: () => set("on" + k, on() ? 0 : 1) });
+  const lOn = label(box, G.by[0], "ON"); watch("on" + k, () => lOn.classList.toggle("off", !on())); lOn.classList.toggle("off", !on());
+  const big = `rk_${face}_kb.webp`, small = `rk_${face}_ks.webp`;
+  const names = MAC[m];
+  knob(box, { id: "a" + k, c: G.k1, d: 34, img: big, def: [.5, .4, .3][k - 1], tip: "Macro 1 : " + names[0][0] });
+  label(box, G.k1[0], names[0][0]);
+  knob(box, { id: "b" + k, c: G.s1, d: 21, img: small, def: .5, tip: "Macro 2 : " + names[1][0] });
+  knob(box, { id: "c" + k, c: G.s2, d: 21, img: small, def: .5, tip: "Macro 3 : " + names[2][0] });
+  const up = () => { const SL = ["a", "b", "c", "x", "on", "m"], A = {}, B = {};
+    SL.forEach(p => { A[p] = P(p + k); B[p] = P(p + (k - 1)); }); SL.forEach(p => { set(p + k, B[p]); set(p + (k - 1), A[p]); }); rebuild(); };
+  button(box, { c: G.ent, disabled: k === 1, tip: k > 1 ? "Monte cet emplacement d'un cran dans la chaîne" : "", onClick: up });
+  const lUp = label(box, G.ent[0], k > 1 ? "MONTER" : "—"); if (k === 1) lUp.classList.add("off");
+  knob(box, { id: "m" + k, c: G.k2, d: 34, img: big, steps: 4, def: 0, tip: "Module de l'emplacement " + k + " : Vide, Noise, Reverb, Loop Remix Lab" });
+  label(box, G.k2[0], "MODULE");
+  knob(box, { id: "x" + k, c: G.mix, d: 34, img: big, def: k === 1 ? .3 : 1, tip: "Dosage de l'emplacement " + k });
+  label(box, G.mix[0], "MIX");
+  if (k === 3) { knob(box, { id: "out", c: G.out, d: 34, img: big, def: 0, tip: "Niveau de sortie du rack (0 dB par défaut)" }); label(box, G.out[0], "SORTIE"); }
+  else { knob(box, { id: "out", c: G.out, d: 34, img: big, disabled: true }); label(box, G.out[0], "—").classList.add("off"); }
+  watch("m" + k, v => { if (Math.round(v) !== m) { clearTimeout(buildSlot.t); buildSlot.t = setTimeout(rebuild, 0); } });
+  // écran : module, état, 3 macros et niveau
+  const ink = ["#cfd6dc", "#7fe9ff", "#d9a6ff", "#ffe27a"][m];
+  let lv = -120;
+  const draw = () => { const c = cv.getContext("2d"), W = cv.width, H = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#050708"; c.fillRect(0, 0, W, H);
+    c.scale(2, 2); const w = W / 2, h = H / 2; c.fillStyle = ink; c.globalAlpha = m && on() ? 1 : .45;
+    c.font = "800 13px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top"; c.fillText(k + " · " + MODS[m] + (m && !on() ? "  (COUPÉ)" : ""), 8, 3);
+    c.font = "600 12px Segoe UI, system-ui, sans-serif"; c.textAlign = "right"; c.fillText("MIX " + pct(P("x" + k)), w - 8, 4); c.textAlign = "left";
+    let t2;
+    if (m) { const v = ["a", "b", "c"].map((p, i) => names[i][1](P(p + k)));
+      t2 = names.map((n, i) => n[0] + " " + v[i]).join("  ·  "); if (c.measureText(t2).width > w - 16) t2 = names.slice(1).map((n, i) => n[0] + " " + v[i + 1]).join("  ·  ");
+      if (c.measureText(t2).width > w - 16) t2 = v.join("  ·  "); }
+    else t2 = "Vide : le son passe intact. Tourne MODULE.";
+    c.fillText(t2, 8, 20);
+    c.globalAlpha = .2; c.fillRect(8, h - 5, w - 16, 3); c.globalAlpha = m && on() ? 1 : .45;
+    c.fillRect(8, h - 5, (w - 16) * Math.max(0, Math.min(1, (lv + 60) / 60)), 3); c.globalAlpha = 1; };
+  ["a", "b", "c", "x", "on"].forEach(p => watch(p + k, draw));
+  screens.push(f => { if (f && f.lvl) lv = f.lvl[k - 1]; draw(); });
+  draw();
+}
+function rebuild() { $("#mods").innerHTML = ""; screens.length = 0; for (const k in watchers) watchers[k] = watchers[k].filter(f => f.keep); [1, 2, 3].forEach(buildSlot); }
+
+// écran de tête : la chaîne et la sortie
+const hist = [];
+function drawChain(f) {
+  const c = $("#chain").getContext("2d"), W = 940, H = 108; c.setTransform(2, 0, 0, 2, 0, 0); const w = W / 2, h = H / 2;
+  c.fillStyle = "#07090b"; c.fillRect(0, 0, w, h);
+  if (f && f.out !== undefined) { hist.push(f.out); while (hist.length > 160) hist.shift(); }
+  c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top"; c.fillStyle = "#ffd27a";
+  c.fillText([1, 2, 3].map(k => MODS[mod(k)] === "VIDE" ? "—" : (MODS[mod(k)] === "LOOP REMIX LAB" ? "REMIX" : MODS[mod(k)])).join("  →  "), 8, 5);
+  c.textAlign = "right"; c.fillText("SORTIE " + (hist.length ? hist[hist.length - 1].toFixed(1) + " dB" : "—") + "   GAIN " + (P("out") > 0 ? "+" : "") + P("out").toFixed(1) + " dB", w - 8, 5); c.textAlign = "left";
+  c.strokeStyle = "#ffd27a"; c.lineWidth = 1.5; c.beginPath();
+  hist.forEach((v, i) => { const x = 8 + (w - 16) * i / 160, y = h - 4 - 26 * Math.max(0, Math.min(1, (v + 60) / 60)); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+}
+function onFb(f) { if (document.hidden) return; screens.forEach(s => s(f)); drawChain(f); }
+
+// mise à l'échelle : la baie remplit la fenêtre en gardant ses proportions
+function fit() { const s = Math.min(innerWidth / 1200, innerHeight / 580), st = $("#stage"); st.style.transform = `scale(${s})`; st.style.left = (innerWidth - 1200 * s) / 2 + "px"; st.style.top = (innerHeight - 580 * s) / 2 + "px"; }
+addEventListener("resize", fit);
+
+$("#lic").addEventListener("click", () => { const p = $("#panel"), i = $("#panelIn"); p.style.display = "block";
+  i.innerHTML = "<b>7 Rack</b><br>Baie de 3 emplacements chaînés de haut en bas. Tourne <b>MODULE</b> pour choisir Noise, Reverb ou Loop Remix Lab : la façade change avec le module. Les trois molettes de gauche sont les macros du module (leurs valeurs s'affichent sur l'écran), <b>MIX</b> dose l'emplacement, <b>ON</b> le coupe sans clic, <b>MONTER</b> le fait remonter d'un cran. <b>SORTIE</b> (dernier emplacement) règle le niveau final. Double-clic sur une molette : valeur par défaut. Maj + glisser : réglage fin.";
+  if (window.RLLicenseUI) RLLicenseUI.mount(i, { call, native: NATIVE, product: "7 Rack" }); });
+$("#panel").addEventListener("click", e => { if (e.target.id === "panel") e.currentTarget.style.display = "none"; });
+
+(async () => {
+  let s;
+  if (NATIVE) s = await call("getState");
+  else { const r = { out: [-24, 6, 0, 1] }; [1, 2, 3].forEach(k => { r["m" + k] = [0, 3, [2, 3, 1][k - 1], 1]; r["on" + k] = [0, 1, 1, 1]; r["a" + k] = [0, 1, [.5, .4, .3][k - 1], 1]; r["b" + k] = [0, 1, .5, 1]; r["c" + k] = [0, 1, .5, 1]; r["x" + k] = [0, 1, k === 1 ? .3 : 1, 1]; });
+    const p = {}; for (const k in r) p[k] = r[k][2]; s = { params: p, ranges: r }; }
+  Object.assign(ranges, s.ranges || {}); Object.assign(params, s.params || {});
+  const keepOut = () => drawChain(); keepOut.keep = true; watch("out", keepOut);
+  fit(); rebuild(); drawChain();
+  if (NATIVE) { window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) set(k, o[k], true); }); window.__JUCE__.backend.addEventListener("fb", onFb); }
+  else setInterval(() => onFb({ lvl: [-14 + Math.random() * 3, -13 + Math.random() * 3, -12 + Math.random() * 3], out: -11 + Math.random() * 2 }), 33);
+})();
 </script></body></html>
