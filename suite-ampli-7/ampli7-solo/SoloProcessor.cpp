@@ -8,6 +8,25 @@ Ampli7SoloProcessor::Ampli7SoloProcessor()
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts_(*this, nullptr, "Ampli7SoloParams", createParameterLayout())
 {
+    p_.inputDb  = apvts_.getRawParameterValue("input_db");
+    p_.outputDb = apvts_.getRawParameterValue("output_db");
+    p_.ampModel = apvts_.getRawParameterValue("amp_model");
+    p_.power    = apvts_.getRawParameterValue("power");
+    p_.analog   = apvts_.getRawParameterValue("analog");
+    p_.gain     = apvts_.getRawParameterValue("gain");
+    p_.bass     = apvts_.getRawParameterValue("bass");
+    p_.middle   = apvts_.getRawParameterValue("middle");
+    p_.treble   = apvts_.getRawParameterValue("treble");
+    p_.presence = apvts_.getRawParameterValue("presence");
+    p_.master   = apvts_.getRawParameterValue("master");
+    for (int s = 0; s < kNumFxSlots; ++s) {
+        const auto pfx = "fx" + juce::String(s) + "_";
+        p_.fx[s].type   = apvts_.getRawParameterValue(pfx + "type");
+        p_.fx[s].bypass = apvts_.getRawParameterValue(pfx + "bypass");
+        p_.fx[s].p1     = apvts_.getRawParameterValue(pfx + "p1");
+        p_.fx[s].p2     = apvts_.getRawParameterValue(pfx + "p2");
+        p_.fx[s].p3     = apvts_.getRawParameterValue(pfx + "p3");
+    }
     license_.start();
 }
 
@@ -66,34 +85,36 @@ bool Ampli7SoloProcessor::isBusesLayoutSupported(const BusesLayout& layouts) con
 }
 
 void Ampli7SoloProcessor::syncEngineFromParams() {
-    auto val = [this](const juce::String& id) { return apvts_.getRawParameterValue(id)->load(); };
+    auto load = [](const std::atomic<float>* a, float def = 0.0f) noexcept {
+        return a ? a->load(std::memory_order_relaxed) : def;
+    };
 
     rla::Ampli7GlobalParams gp;
-    gp.inputGainDb = val("input_db");
-    gp.outputGainDb = val("output_db");
+    gp.inputGainDb = load(p_.inputDb);
+    gp.outputGainDb = load(p_.outputDb);
     gp.prePostRouting = false;
     engine_.setGlobalParams(gp);
 
     rla::AmpHeadParams ap;
-    ap.model = static_cast<rla::AmpModel>(juce::jlimit(0, 7, static_cast<int>(val("amp_model"))));
-    ap.powerOn = val("power") > 0.5f;
-    ap.analogLevel = val("analog");
-    ap.gain = val("gain");
-    ap.bass = val("bass");
-    ap.middle = val("middle");
-    ap.treble = val("treble");
-    ap.presence = val("presence");
-    ap.master = val("master");
+    ap.model = static_cast<rla::AmpModel>(juce::jlimit(0, 7, static_cast<int>(load(p_.ampModel))));
+    ap.powerOn = load(p_.power, 1.0f) > 0.5f;
+    ap.analogLevel = load(p_.analog, 0.3f);
+    ap.gain = load(p_.gain, 0.55f);
+    ap.bass = load(p_.bass, 0.5f);
+    ap.middle = load(p_.middle, 0.58f);
+    ap.treble = load(p_.treble, 0.62f);
+    ap.presence = load(p_.presence, 0.52f);
+    ap.master = load(p_.master, 0.65f);
     engine_.setAmpParams(ap);
 
     for (int s = 0; s < kNumFxSlots; ++s) {
-        const auto pfx = "fx" + juce::String(s) + "_";
+        const auto& fp = p_.fx[s];
         rla::PedalSlotParams pp;
-        pp.type = static_cast<rla::PedalType>(juce::jlimit(0, 28, static_cast<int>(val(pfx + "type"))));
-        pp.bypassed = val(pfx + "bypass") > 0.5f;
-        pp.p1 = val(pfx + "p1");
-        pp.p2 = val(pfx + "p2");
-        pp.p3 = val(pfx + "p3");
+        pp.type = static_cast<rla::PedalType>(juce::jlimit(0, 28, static_cast<int>(load(fp.type))));
+        pp.bypassed = load(fp.bypass) > 0.5f;
+        pp.p1 = load(fp.p1, 0.5f);
+        pp.p2 = load(fp.p2, 0.5f);
+        pp.p3 = load(fp.p3, 0.5f);
         engine_.setPedalSlot(s, pp);
     }
 }

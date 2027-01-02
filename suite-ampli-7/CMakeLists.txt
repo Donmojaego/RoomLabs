@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(SuiteAmpli7 VERSION 0.1.1 LANGUAGES C CXX)
+project(SuiteAmpli7 VERSION 0.1.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -189,4 +189,17 @@ if(MSVC)
         target_compile_options(${tgt} PRIVATE /utf-8 $<$<CONFIG:Release>:/Zi>)
         target_link_options(${tgt} PRIVATE $<$<CONFIG:Release>:/DEBUG> $<$<CONFIG:Release>:/OPT:REF> $<$<CONFIG:Release>:/OPT:ICF>)
     endforeach()
+endif()
+
+option(RENDER_SKINS "Outils de capture hors-ecran Ampli 7" OFF)
+if(RENDER_SKINS)
+    add_executable(RenderSolo tests/RenderSkins.cpp)
+    target_compile_definitions(RenderSolo PRIVATE AMPLI7_RENDER_RACK=0 JUCE_USE_CURL=0)
+    target_include_directories(RenderSolo PRIVATE ampli7-solo source ${RL_COMMON_DIR}/licensing ${RL_COMMON_DIR}/brand)
+    target_link_libraries(RenderSolo PRIVATE Ampli7Solo SuiteAmpli7Data juce::juce_audio_utils juce::juce_dsp juce::juce_gui_extra)
+
+    add_executable(RenderRackFX3 tests/RenderSkins.cpp)
+    target_compile_definitions(RenderRackFX3 PRIVATE AMPLI7_RENDER_RACK=1 JUCE_USE_CURL=0)
+    target_include_directories(RenderRackFX3 PRIVATE ampli7-rack-fx3 source ${RL_COMMON_DIR}/licensing ${RL_COMMON_DIR}/brand)
+    target_link_libraries(RenderRackFX3 PRIVATE Ampli7RackFX3 SuiteAmpli7Data juce::juce_audio_utils juce::juce_dsp juce::juce_gui_extra)
 endif()

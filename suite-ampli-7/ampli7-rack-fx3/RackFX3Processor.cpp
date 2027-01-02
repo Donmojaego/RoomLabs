@@ -7,6 +7,35 @@ Ampli7RackFX3Processor::Ampli7RackFX3Processor()
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts_(*this, nullptr, "Ampli7RackFX3Params", createParameterLayout())
 {
+    p_.inputDb    = apvts_.getRawParameterValue("input_db");
+    p_.outputDb   = apvts_.getRawParameterValue("output_db");
+    p_.mute       = apvts_.getRawParameterValue("mute");
+    p_.bypassAll  = apvts_.getRawParameterValue("bypass_all");
+    p_.prePost    = apvts_.getRawParameterValue("pre_post");
+    p_.syncTempo  = apvts_.getRawParameterValue("sync_tempo");
+    p_.tempoBpm   = apvts_.getRawParameterValue("tempo_bpm");
+    p_.viewMode   = apvts_.getRawParameterValue("view_mode");
+    p_.tunerMute  = apvts_.getRawParameterValue("tuner_mute");
+    p_.tunerRefHz = apvts_.getRawParameterValue("tuner_ref_hz");
+    p_.ampModel   = apvts_.getRawParameterValue("amp_model");
+    p_.analog     = apvts_.getRawParameterValue("analog");
+    p_.cabType    = apvts_.getRawParameterValue("cab_type");
+    p_.micType    = apvts_.getRawParameterValue("mic_type");
+    p_.cabAir     = apvts_.getRawParameterValue("cab_air");
+    p_.cabDelayMs = apvts_.getRawParameterValue("cab_delay_ms");
+    p_.cabVolDb   = apvts_.getRawParameterValue("cab_vol_db");
+    p_.cabPan     = apvts_.getRawParameterValue("cab_pan");
+    for (int s = 0; s < kNumSlots; ++s) {
+        const auto pfx = "slot" + juce::String(s) + "_";
+        p_.slots[s].id     = apvts_.getRawParameterValue(pfx + "id");
+        p_.slots[s].bypass = apvts_.getRawParameterValue(pfx + "bypass");
+        p_.slots[s].p1     = apvts_.getRawParameterValue(pfx + "p1");
+        p_.slots[s].p2     = apvts_.getRawParameterValue(pfx + "p2");
+        p_.slots[s].p3     = apvts_.getRawParameterValue(pfx + "p3");
+        p_.slots[s].p4     = apvts_.getRawParameterValue(pfx + "p4");
+        p_.slots[s].p5     = apvts_.getRawParameterValue(pfx + "p5");
+        p_.slots[s].p6     = apvts_.getRawParameterValue(pfx + "p6");
+    }
     license_.start();
 }
 
@@ -74,16 +103,18 @@ bool Ampli7RackFX3Processor::isBusesLayoutSupported(const BusesLayout& layouts) 
 }
 
 void Ampli7RackFX3Processor::syncEngineFromParams() {
-    auto val = [this](const juce::String& id) { return apvts_.getRawParameterValue(id)->load(); };
+    auto load = [](const std::atomic<float>* a, float def = 0.0f) noexcept {
+        return a ? a->load(std::memory_order_relaxed) : def;
+    };
 
     rla::Ampli7GlobalParams gp;
-    gp.inputGainDb = val("input_db");
-    gp.outputGainDb = val("output_db");
-    gp.mute = val("mute") > 0.5f;
-    gp.bypassAll = val("bypass_all") > 0.5f;
-    gp.prePostRouting = val("pre_post") > 0.5f;
-    gp.syncTempo = val("sync_tempo") > 0.5f;
-    gp.tempoBpm = val("tempo_bpm");
+    gp.inputGainDb = load(p_.inputDb);
+    gp.outputGainDb = load(p_.outputDb);
+    gp.mute = load(p_.mute) > 0.5f;
+    gp.bypassAll = load(p_.bypassAll) > 0.5f;
+    gp.prePostRouting = load(p_.prePost) > 0.5f;
+    gp.syncTempo = load(p_.syncTempo) > 0.5f;
+    gp.tempoBpm = load(p_.tempoBpm, 120.0f);
     if (gp.syncTempo) {
         if (auto* ph = getPlayHead()) {
             if (auto pos = ph->getPosition()) {
@@ -91,34 +122,34 @@ void Ampli7RackFX3Processor::syncEngineFromParams() {
             }
         }
     }
-    gp.tunerActive = (static_cast<int>(val("view_mode")) == 1);
-    gp.tunerMute = val("tuner_mute") > 0.5f;
-    gp.tunerRefHz = val("tuner_ref_hz");
+    gp.tunerActive = (static_cast<int>(load(p_.viewMode)) == 1);
+    gp.tunerMute = load(p_.tunerMute, 1.0f) > 0.5f;
+    gp.tunerRefHz = load(p_.tunerRefHz, 440.0f);
     engine_.setGlobalParams(gp);
 
     rla::AmpHeadParams ap;
     ap.powerOn = true;
-    ap.model = static_cast<rla::AmpModel>(juce::jlimit(0, 7, static_cast<int>(val("amp_model"))));
-    ap.analogLevel = val("analog");
+    ap.model = static_cast<rla::AmpModel>(juce::jlimit(0, 7, static_cast<int>(load(p_.ampModel))));
+    ap.analogLevel = load(p_.analog, 0.32f);
     ap.gain = 0.58f; ap.bass = 0.50f; ap.middle = 0.56f; ap.treble = 0.62f; ap.presence = 0.52f; ap.master = 0.68f;
     engine_.setAmpParams(ap);
 
     rla::CabMicParams cm;
-    cm.cab = static_cast<rla::CabType>(juce::jlimit(0, 6, static_cast<int>(val("cab_type"))));
-    cm.mic = static_cast<rla::MicType>(juce::jlimit(0, 3, static_cast<int>(val("mic_type"))));
-    cm.air = val("cab_air");
-    cm.delayMs = val("cab_delay_ms");
-    cm.volumeDb = val("cab_vol_db");
-    cm.pan = val("cab_pan");
+    cm.cab = static_cast<rla::CabType>(juce::jlimit(0, 6, static_cast<int>(load(p_.cabType, 1.0f))));
+    cm.mic = static_cast<rla::MicType>(juce::jlimit(0, 3, static_cast<int>(load(p_.micType))));
+    cm.air = load(p_.cabAir, 0.35f);
+    cm.delayMs = load(p_.cabDelayMs, 1.5f);
+    cm.volumeDb = load(p_.cabVolDb);
+    cm.pan = load(p_.cabPan);
     engine_.setCabMicParams(cm);
 
     for (int s = 0; s < kNumSlots; ++s) {
-        const auto pfx = "slot" + juce::String(s) + "_";
+        const auto& spPtr = p_.slots[s];
         rla::PedalSlotParams sp;
-        sp.type = static_cast<rla::PedalType>(juce::jlimit(0, 28, static_cast<int>(val(pfx + "id"))));
-        sp.bypassed = val(pfx + "bypass") > 0.5f;
-        sp.p1 = val(pfx + "p1"); sp.p2 = val(pfx + "p2"); sp.p3 = val(pfx + "p3");
-        sp.p4 = val(pfx + "p4"); sp.p5 = val(pfx + "p5"); sp.p6 = val(pfx + "p6");
+        sp.type = static_cast<rla::PedalType>(juce::jlimit(0, 28, static_cast<int>(load(spPtr.id))));
+        sp.bypassed = load(spPtr.bypass) > 0.5f;
+        sp.p1 = load(spPtr.p1, 0.5f); sp.p2 = load(spPtr.p2, 0.5f); sp.p3 = load(spPtr.p3, 0.5f);
+        sp.p4 = load(spPtr.p4, 0.5f); sp.p5 = load(spPtr.p5, 0.5f); sp.p6 = load(spPtr.p6, 0.5f);
         engine_.setPedalSlot(s, sp);
     }
 }

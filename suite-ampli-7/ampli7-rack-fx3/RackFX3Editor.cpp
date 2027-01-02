@@ -61,9 +61,14 @@ Ampli7RackFX3Editor::Ampli7RackFX3Editor(Ampli7RackFX3Processor& p)
     settingsBtn_.onClick = [this] { openSettingsDialog(); };
     addAndMakeVisible(settingsBtn_);
 
-    for (auto* hb : { &syncBtn_, &tapBtn_, &routingBtn_, &muteBtn_, &bypassBtn_, &tunerRefBtn_, &tunerMuteBtn_ }) {
+    for (auto* hb : { &syncBtn_, &tapBtn_, &routingBtn_, &muteBtn_, &bypassBtn_ }) {
         hb->setAlpha(0.06f);
         addAndMakeVisible(*hb);
+    }
+    for (auto* tb : { &tunerRefBtn_, &tunerMuteBtn_ }) {
+        tb->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1c232e));
+        tb->setColour(juce::TextButton::textColourOffId, juce::Colour(0xffe2e8f0));
+        addAndMakeVisible(*tb);
     }
     syncAtt_    = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(proc_.getAPVTS(), "sync_tempo", syncBtn_);
     routingAtt_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(proc_.getAPVTS(), "pre_post",   routingBtn_);
@@ -91,7 +96,7 @@ Ampli7RackFX3Editor::Ampli7RackFX3Editor(Ampli7RackFX3Processor& p)
         const float next = kRefs[(idx + 1) % 7];
         if (auto* rp = proc_.getAPVTS().getParameter("tuner_ref_hz"))
             rp->setValueNotifyingHost(rp->convertTo0to1(next));
-        repaint();
+        rebuildViewState();
     };
 
     globalInKnob_.setKnobMipMap(rackKnobMip_);  globalInKnob_.setReadoutSuffix(" dB");
@@ -190,11 +195,34 @@ Ampli7RackFX3Editor::Ampli7RackFX3Editor(Ampli7RackFX3Processor& p)
         proc_.getAPVTS().addParameterListener("slot" + juce::String(s) + "_bypass", this);
     }
 
-    setSize(kRackW, kRackH);
     setResizeLimits(760, 520, 1200, 900);
+    applyBoundedSize();
     rebuildViewState();
     rebuildInspectorAttachments();
-    startTimerHz(30);
+    updateTimer();
+}
+
+void Ampli7RackFX3Editor::visibilityChanged() { updateTimer(); }
+void Ampli7RackFX3Editor::parentHierarchyChanged() { updateTimer(); }
+void Ampli7RackFX3Editor::updateTimer() {
+    if (isShowing()) startTimerHz(25);
+    else stopTimer();
+}
+
+void Ampli7RackFX3Editor::applyBoundedSize() {
+    int w = kRackW, h = kRackH;
+    if (const auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
+        const auto ua = d->userArea;
+        if (!ua.isEmpty()) {
+            const float maxArea = static_cast<float>(ua.getWidth()) * static_cast<float>(ua.getHeight()) * 0.45f;
+            float s = std::min(1.0f, std::sqrt(maxArea / static_cast<float>(w * h)));
+            s = std::min(s, (ua.getWidth() * 0.90f) / static_cast<float>(w));
+            s = std::min(s, (ua.getHeight() * 0.90f) / static_cast<float>(h));
+            w = juce::jmax(760, static_cast<int>(std::floor(w * s)));
+            h = juce::jmax(520, static_cast<int>(std::floor(h * s)));
+        }
+    }
+    setSize(w, h);
 }
 
 Ampli7RackFX3Editor::~Ampli7RackFX3Editor() {
@@ -244,6 +272,12 @@ void Ampli7RackFX3Editor::rebuildViewState() {
     inspBypassBtn_.setVisible(isStomp); inspLeftBtn_.setVisible(isStomp);
     inspRightBtn_.setVisible(isStomp);  inspSwapBtn_.setVisible(isStomp);
 
+    const float refHz = proc_.getAPVTS().getRawParameterValue("tuner_ref_hz")->load();
+    const bool tMute = proc_.getAPVTS().getRawParameterValue("tuner_mute")->load() > 0.5f;
+    tunerRefBtn_.setButtonText("REF : " + juce::String(static_cast<int>(std::round(refHz))) + " Hz");
+    tunerMuteBtn_.setButtonText(tMute ? "MUTE WHILE TUNING : ON" : "MUTE WHILE TUNING : OFF");
+    tunerMuteBtn_.setColour(juce::TextButton::buttonColourId, tMute ? juce::Colour(0xff23693d) : juce::Colour(0xff1c232e));
+    tunerMuteBtn_.setColour(juce::TextButton::textColourOffId, tMute ? juce::Colour(0xffdcffe8) : juce::Colour(0xffe2e8f0));
     tunerRefBtn_.setVisible(isTuner);
     tunerMuteBtn_.setVisible(isTuner);
 
@@ -366,9 +400,9 @@ void Ampli7RackFX3Editor::resized() {
     const float footerH = 26.0f;
 
     topBarArea_ = { pad, 8.0f, w - pad * 2.0f, 34.0f };
-    tabStomp_.setBounds(static_cast<int>(w * 0.28f), 11, 134, 28);
-    tabTuner_.setBounds(static_cast<int>(w * 0.28f + 140), 11, 134, 28);
-    tabAmp_.setBounds(static_cast<int>(w * 0.28f + 280), 11, 140, 28);
+    tabStomp_.setBounds(static_cast<int>(w * 0.34f), 11, 134, 28);
+    tabTuner_.setBounds(static_cast<int>(w * 0.34f + 140), 11, 134, 28);
+    tabAmp_.setBounds(static_cast<int>(w * 0.34f + 280), 11, 140, 28);
     settingsBtn_.setBounds(static_cast<int>(w - pad - 96), 11, 90, 28);
 
     const float availH = h - topBarArea_.getBottom() - footerH - 12.0f;
@@ -419,9 +453,9 @@ void Ampli7RackFX3Editor::resized() {
     inspSwapBtn_.setBounds(static_cast<int>(actX), static_cast<int>(drawer2uArea_.getY() + h2U * 0.64f), static_cast<int>(actW), static_cast<int>(h2U * 0.21f));
 
     // Shared Strip Controls
-    stripStomp_.setBounds(stripArea_.getX() + rackW * 0.272f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.043f, hStrip * 0.39f);
-    stripAmp_.setBounds(stripArea_.getX() + rackW * 0.317f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.043f, hStrip * 0.39f);
-    stripTuner_.setBounds(stripArea_.getX() + rackW * 0.362f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.043f, hStrip * 0.39f);
+    stripStomp_.setBounds(stripArea_.getX() + rackW * 0.258f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.056f, hStrip * 0.39f);
+    stripAmp_.setBounds(  stripArea_.getX() + rackW * 0.318f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.050f, hStrip * 0.39f);
+    stripTuner_.setBounds(stripArea_.getX() + rackW * 0.372f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.056f, hStrip * 0.39f);
 
     syncBtn_.setBounds(stripArea_.getX() + rackW * 0.142f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.044f, hStrip * 0.26f);
     tapBtn_.setBounds(stripArea_.getX() + rackW * 0.191f, stripArea_.getY() + hStrip * 0.29f, rackW * 0.044f, hStrip * 0.26f);
@@ -438,23 +472,19 @@ void Ampli7RackFX3Editor::resized() {
     globalOutKnob_.setBounds(juce::Rectangle<float>(stripArea_.getX() + rackW * 0.897f - gkSz * 0.5f,
                                                     stripArea_.getY() + hStrip * 0.545f - gkSz * 0.5f, gkSz, gkSz).toNearestInt());
 
-    // Side Vertical LEDs (Tuner vs Amp positions exact!)
+    // Side Vertical LEDs & Drawer 2U bindings for View 2 & View 3
     if (curView_ == 1) {
         sideInL_.setBounds(rack3uArea_.getX() + rackW * 0.087f, rack3uArea_.getY() + h3U * 0.205f, rackW * 0.010f, h3U * 0.533f);
         sideInR_.setBounds(rack3uArea_.getX() + rackW * 0.106f, rack3uArea_.getY() + h3U * 0.205f, rackW * 0.010f, h3U * 0.533f);
         sideOutL_.setBounds(rack3uArea_.getX() + rackW * 0.884f, rack3uArea_.getY() + h3U * 0.205f, rackW * 0.009f, h3U * 0.533f);
         sideOutR_.setBounds(rack3uArea_.getX() + rackW * 0.903f, rack3uArea_.getY() + h3U * 0.205f, rackW * 0.009f, h3U * 0.533f);
-        tunerRefBtn_.setBounds(rack3uArea_.getX() + rackW * 0.160f, rack3uArea_.getY() + h3U * 0.25f, rackW * 0.110f, h3U * 0.18f);
-        tunerMuteBtn_.setBounds(rack3uArea_.getX() + rackW * 0.802f, rack3uArea_.getY() + h3U * 0.32f, rackW * 0.048f, h3U * 0.19f);
+        tunerRefBtn_.setBounds(drawer2uArea_.getX() + rackW * 0.085f, drawer2uArea_.getY() + h2U * 0.62f, rackW * 0.180f, h2U * 0.22f);
+        tunerMuteBtn_.setBounds(drawer2uArea_.getX() + rackW * 0.725f, drawer2uArea_.getY() + h2U * 0.62f, rackW * 0.195f, h2U * 0.22f);
     } else if (curView_ == 2) {
         sideInL_.setBounds(rack3uArea_.getX() + rackW * 0.086f, rack3uArea_.getY() + h3U * 0.414f, rackW * 0.009f, h3U * 0.398f);
         sideInR_.setBounds(rack3uArea_.getX() + rackW * 0.105f, rack3uArea_.getY() + h3U * 0.414f, rackW * 0.009f, h3U * 0.398f);
         sideOutL_.setBounds(rack3uArea_.getX() + rackW * 0.887f, rack3uArea_.getY() + h3U * 0.414f, rackW * 0.009f, h3U * 0.398f);
         sideOutR_.setBounds(rack3uArea_.getX() + rackW * 0.905f, rack3uArea_.getY() + h3U * 0.414f, rackW * 0.009f, h3U * 0.398f);
-
-        ampModelBox_.setBounds(rack3uArea_.getX() + rackW * 0.136f, rack3uArea_.getY() + h3U * 0.435f, rackW * 0.072f, h3U * 0.125f);
-        cabTypeBox_.setBounds(rack3uArea_.getX() + rackW * 0.640f, rack3uArea_.getY() + h3U * 0.435f, rackW * 0.086f, h3U * 0.115f);
-        micTypeBox_.setBounds(rack3uArea_.getX() + rackW * 0.760f, rack3uArea_.getY() + h3U * 0.435f, rackW * 0.091f, h3U * 0.115f);
 
         const float ak = rackW * 0.032f;
         analogKnob_.setBounds(juce::Rectangle<float>(rack3uArea_.getX() + rackW * 0.172f - ak * 0.5f, rack3uArea_.getY() + h3U * 0.720f - ak * 0.5f, ak, ak).toNearestInt());
@@ -463,6 +493,13 @@ void Ampli7RackFX3Editor::resized() {
         delayKnob_.setBounds(juce::Rectangle<float>(rack3uArea_.getX() + rackW * 0.684f - ck * 0.5f, rack3uArea_.getY() + h3U * 0.712f - ck * 0.5f, ck, ck).toNearestInt());
         cabVolKnob_.setBounds(juce::Rectangle<float>(rack3uArea_.getX() + rackW * 0.738f - ck * 0.5f, rack3uArea_.getY() + h3U * 0.712f - ck * 0.5f, ck, ck).toNearestInt());
         panKnob_.setBounds(juce::Rectangle<float>(rack3uArea_.getX() + rackW * 0.790f - ck * 0.5f, rack3uArea_.getY() + h3U * 0.712f - ck * 0.5f, ck, ck).toNearestInt());
+
+        // Selecteurs pleine largeur sans troncature dans le tiroir 2U
+        const float dy = drawer2uArea_.getY() + h2U * 0.42f;
+        const float dh = juce::jmax(28.0f, h2U * 0.17f);
+        ampModelBox_.setBounds(drawer2uArea_.getX() + rackW * 0.340f, dy, rackW * 0.195f, dh);
+        cabTypeBox_.setBounds( drawer2uArea_.getX() + rackW * 0.545f, dy, rackW * 0.195f, dh);
+        micTypeBox_.setBounds( drawer2uArea_.getX() + rackW * 0.750f, dy, rackW * 0.170f, dh);
     }
 }
 
@@ -474,7 +511,7 @@ void Ampli7RackFX3Editor::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0xffe6ecf2));
     g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
-    g.drawFittedText("/// ROOM LABS AUDIO  |  AMPLI 7 RACK FX 3", 14, 11, 270, 28, juce::Justification::centredLeft, 1);
+    g.drawFittedText("/// ROOM LABS AUDIO  |  AMPLI 7 RACK FX 3", 14, 11, static_cast<int>(getWidth() * 0.33f - 18), 28, juce::Justification::centredLeft, 1);
 
     if (curView_ == 0) {
         for (int s = 0; s < 5; ++s) {
@@ -485,9 +522,12 @@ void Ampli7RackFX3Editor::paint(juce::Graphics& g) {
             const int pid = juce::jlimit(0, 28, static_cast<int>(proc_.getAPVTS().getRawParameterValue(pfx + "id")->load()));
             const bool byp = proc_.getAPVTS().getRawParameterValue(pfx + "bypass")->load() > 0.5f;
             auto stage = br.withTrimmedTop(br.getHeight() * 0.17f).reduced(br.getWidth() * 0.08f, br.getHeight() * 0.03f);
+            g.saveState();
+            g.reduceClipRegion(br.toNearestInt());
             g.setOpacity((pid > 0 && byp) ? 0.45f : 1.0f);
             pedalMips_[pid].draw(g, stage, juce::RectanglePlacement::centred);
             g.setOpacity(1.0f);
+            g.restoreState();
             if (s == selectedSlot_) {
                 g.setColour(juce::Colour(0xd9f3cf7c));
                 g.drawRect(br, 2.0f);
@@ -497,23 +537,21 @@ void Ampli7RackFX3Editor::paint(juce::Graphics& g) {
     } else if (curView_ == 1) {
         tuner3UMip_.draw(g, rack3uArea_, juce::RectanglePlacement::stretchToFit);
 
-        // Live dynamic tuner display
+        // Live dynamic tuner display dans la fenetre LCD nettoyee (x=582..728 / 908)
         const float rx = rack3uArea_.getX(), ry = rack3uArea_.getY();
         const float rw = rack3uArea_.getWidth(), rh = rack3uArea_.getHeight();
-        juce::Rectangle<float> noteCover(rx + rw * 0.626f, ry + rh * 0.26f, rw * 0.165f, rh * 0.36f);
-        g.setColour(juce::Colour(0xff080d0e));
-        g.fillRoundedRectangle(noteCover, 4.0f);
+        juce::Rectangle<float> noteArea(rx + rw * 0.642f, ry + rh * 0.31f, rw * 0.156f, rh * 0.43f);
         g.setColour(juce::Colour(0xff54ff8a));
         g.setFont(juce::Font(juce::FontOptions(28.0f, juce::Font::bold)));
         g.drawFittedText(lastTel_.tunerValid ? midiNoteName(lastTel_.tunerMidiNote) : "--",
-                         noteCover.removeFromLeft(noteCover.getWidth() * 0.52f).toNearestInt(), juce::Justification::centred, 1);
-        g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
+                         noteArea.removeFromLeft(noteArea.getWidth() * 0.46f).toNearestInt(), juce::Justification::centred, 1);
+        g.setFont(juce::Font(juce::FontOptions(12.5f, juce::Font::bold)));
         const juce::String hzTxt = (lastTel_.tunerValid ? juce::String(lastTel_.tunerFreqHz, 1) : "--.-") + " Hz\n"
                                  + (lastTel_.tunerValid ? ((lastTel_.tunerCents >= 0.f ? "+" : "") + juce::String(lastTel_.tunerCents, 1)) : "0.0") + " cts";
-        g.drawFittedText(hzTxt, noteCover.toNearestInt(), juce::Justification::centredLeft, 2);
+        g.drawFittedText(hzTxt, noteArea.toNearestInt(), juce::Justification::centredLeft, 2);
 
-        const float pivX = rx + rw * 0.50f;
-        const float pivY = ry + rh * 0.60f;
+        const float pivX = rx + rw * 0.502f;
+        const float pivY = ry + rh * 0.72f;
         const float len  = rh * 0.30f;
         const float angle = juce::jlimit(-0.6f, 0.6f, lastTel_.tunerValid ? (lastTel_.tunerCents * 0.012f) : 0.0f);
         g.setColour(std::abs(lastTel_.tunerCents) < 3.0f ? juce::Colour(0xff54ff8a) : juce::Colour(0xfff59e0b));
@@ -528,6 +566,26 @@ void Ampli7RackFX3Editor::paint(juce::Graphics& g) {
         ampMips_[ampIdx].draw(g, bay.expanded(rw * 0.015f, rh * 0.04f), juce::RectanglePlacement::fillDestination);
         g.restoreState();
         amp3UMip_.draw(g, rack3uArea_, juce::RectanglePlacement::stretchToFit);
+
+        // Masquer proprement les 3 anciens cadres texte miniatures et afficher le modele actif sans troncature
+        const auto& cat = rla::getAmpCatalog();
+        const auto& am = cat[ampIdx];
+        auto drawSmallPlate = [&](juce::Rectangle<float> r, const juce::String& txt) {
+            g.setColour(juce::Colour(0xff14181e));
+            g.fillRoundedRectangle(r, 3.0f);
+            g.setColour(juce::Colour(0x44ffffff));
+            g.drawRoundedRectangle(r, 3.0f, 1.0f);
+            g.setColour(juce::Colour(0xffe4ebf2));
+            g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+            g.drawFittedText(txt, r.toNearestInt().reduced(3, 1), juce::Justification::centred, 1);
+        };
+        drawSmallPlate({ rx + rw * 0.132f, ry + rh * 0.435f, rw * 0.078f, rh * 0.125f }, "#" + juce::String(am.id));
+        const int cabIdx = juce::jlimit(0, 6, cabTypeBox_.getSelectedId() - 1);
+        static const char* kShortCab[7] = { "BYP", "4x12B", "4x12M", "2x12", "1x12", "8x10", "1x15" };
+        drawSmallPlate({ rx + rw * 0.625f, ry + rh * 0.435f, rw * 0.103f, rh * 0.115f }, kShortCab[cabIdx]);
+        const int micIdx = juce::jlimit(0, 3, micTypeBox_.getSelectedId() - 1);
+        static const char* kShortMic[4] = { "DYN 57", "CON 87", "RIB 121", "DYN 421" };
+        drawSmallPlate({ rx + rw * 0.754f, ry + rh * 0.435f, rw * 0.099f, rh * 0.115f }, kShortMic[micIdx]);
     }
 
     stripCleanMip_.draw(g, stripArea_, juce::RectanglePlacement::stretchToFit);
@@ -572,6 +630,92 @@ void Ampli7RackFX3Editor::paint(juce::Graphics& g) {
                 g.drawFittedText(juce::String(pct) + "%", kb.getX() - 14, kb.getBottom() + 4, kb.getWidth() + 28, 16, juce::Justification::centred, 1);
             }
         }
+    } else if (curView_ == 1) {
+        drawer2UMip_.draw(g, drawer2uArea_, juce::RectanglePlacement::stretchToFit);
+        const float dx = drawer2uArea_.getX(), dy = drawer2uArea_.getY();
+        const float dw = drawer2uArea_.getWidth(), dh = drawer2uArea_.getHeight();
+
+        // Masquer le texte grave STOMPBOX PARAMETERS et placer le stroboscope en haut
+        g.setColour(juce::Colour(0xff14171d));
+        g.fillRoundedRectangle(dx + dw * 0.305f, dy + dh * 0.045f, dw * 0.430f, dh * 0.115f, 3.0f);
+        juce::Rectangle<float> panel(dx + dw * 0.078f, dy + dh * 0.075f, dw * 0.844f, dh * 0.485f);
+        g.setColour(juce::Colour(0xff0b0f14));
+        g.fillRoundedRectangle(panel, 6.0f);
+        g.setColour(juce::Colour(0x28ffffff));
+        g.drawRoundedRectangle(panel, 6.0f, 1.0f);
+
+        g.setFont(juce::Font(juce::FontOptions(12.5f, juce::Font::bold)));
+        g.setColour(juce::Colour(0xffe0c178));
+        g.drawFittedText("ACCORDEUR STROBOSCOPIQUE & CALIBRATION CHROMATIQUE",
+                         panel.getX() + 12, panel.getY() + 6, panel.getWidth() - 24, 18, juce::Justification::centredLeft, 1);
+
+        // Ruban stroboscopique 25 LEDs
+        juce::Rectangle<float> strobe(panel.getX() + 14.0f, panel.getY() + 30.0f, panel.getWidth() - 28.0f, 22.0f);
+        constexpr int kSegs = 25;
+        const float gap = 3.0f;
+        const float segW = (strobe.getWidth() - gap * (kSegs - 1)) / static_cast<float>(kSegs);
+        const float cNorm = juce::jlimit(-1.0f, 1.0f, lastTel_.tunerValid ? (lastTel_.tunerCents / 50.0f) : 0.0f);
+        const int activeIdx = lastTel_.tunerValid ? static_cast<int>(std::round((cNorm * 0.5f + 0.5f) * (kSegs - 1))) : -1;
+        for (int i = 0; i < kSegs; ++i) {
+            const float x = strobe.getX() + i * (segW + gap);
+            const bool isCenter = (i == kSegs / 2);
+            const bool lit = (i == activeIdx);
+            juce::Colour col = isCenter ? juce::Colour(0xff38e26e)
+                              : (std::abs(i - kSegs / 2) <= 3 ? juce::Colour(0xfff59e0b) : juce::Colour(0xffef4444));
+            g.setColour(lit ? col : col.withAlpha(isCenter ? 0.25f : 0.12f));
+            g.fillRoundedRectangle(x, strobe.getY(), segW, strobe.getHeight(), 2.0f);
+        }
+
+        const juce::String statusTxt = !lastTel_.tunerValid ? "EN ATTENTE D'UN SIGNAL GUITARE / BASSE"
+            : (std::abs(lastTel_.tunerCents) < 3.0f ? "ACCORDE (JUSTE)"
+            : (lastTel_.tunerCents < 0.0f ? "TROP BAS (MONTER LA CORDE)" : "TROP HAUT (DETENDRE LA CORDE)"));
+        g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
+        g.setColour(!lastTel_.tunerValid ? juce::Colour(0xff9bb0c9)
+                  : (std::abs(lastTel_.tunerCents) < 3.0f ? juce::Colour(0xff54ff8a) : juce::Colour(0xfff59e0b)));
+        g.drawFittedText(statusTxt,
+                         static_cast<int>(dx + dw * 0.28f), static_cast<int>(dy + dh * 0.62f),
+                         static_cast<int>(dw * 0.43f), static_cast<int>(dh * 0.22f), juce::Justification::centred, 1);
+    } else {
+        drawer2UMip_.draw(g, drawer2uArea_, juce::RectanglePlacement::stretchToFit);
+        const float dx = drawer2uArea_.getX(), dy = drawer2uArea_.getY();
+        const float dw = drawer2uArea_.getWidth(), dh = drawer2uArea_.getHeight();
+
+        const int ampIdx = juce::jlimit(0, 7, static_cast<int>(proc_.getAPVTS().getRawParameterValue("amp_model")->load()));
+        const auto& am = rla::getAmpCatalog()[ampIdx];
+
+        // Grande vignette HD de la tete d'ampli dans le tiroir 2U
+        juce::Rectangle<float> thumb(dx + dw * 0.082f, dy + dh * 0.14f, dw * 0.235f, dh * 0.72f);
+        g.setColour(juce::Colour(0xff0b0f14));
+        g.fillRoundedRectangle(thumb, 6.0f);
+        ampMips_[ampIdx].draw(g, thumb.reduced(6.0f), juce::RectanglePlacement::centred);
+
+        // Masquer le texte grave STOMPBOX PARAMETERS
+        g.setColour(juce::Colour(0xff14171d));
+        g.fillRoundedRectangle(dx + dw * 0.305f, dy + dh * 0.045f, dw * 0.430f, dh * 0.115f, 3.0f);
+        // Cartouche selection Ampli / Cabinet / Micro sans troncature
+        juce::Rectangle<float> ctrlBox(dx + dw * 0.330f, dy + dh * 0.075f, dw * 0.600f, dh * 0.785f);
+        g.setColour(juce::Colour(0xff0b0f14));
+        g.fillRoundedRectangle(ctrlBox, 6.0f);
+        g.setColour(juce::Colour(0x28ffffff));
+        g.drawRoundedRectangle(ctrlBox, 6.0f, 1.0f);
+
+        g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+        g.setColour(juce::Colour(0xfff3cf7c));
+        g.drawFittedText(juce::String(am.name).toUpperCase() + juce::String::fromUTF8("  \xE2\x80\x94  ") + am.subtitle,
+                         static_cast<int>(ctrlBox.getX() + 12), static_cast<int>(ctrlBox.getY() + 8),
+                         static_cast<int>(ctrlBox.getWidth() - 24), 20, juce::Justification::centredLeft, 1);
+
+        g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+        g.setColour(juce::Colour(0xffb9c5d3));
+        g.drawFittedText("AMPLI",   ampModelBox_.getX(), ampModelBox_.getY() - 18, ampModelBox_.getWidth(), 16, juce::Justification::centredLeft, 1);
+        g.drawFittedText("CABINET", cabTypeBox_.getX(),  cabTypeBox_.getY() - 18,  cabTypeBox_.getWidth(),  16, juce::Justification::centredLeft, 1);
+        g.drawFittedText("MICRO",   micTypeBox_.getX(),  micTypeBox_.getY() - 18,  micTypeBox_.getWidth(),  16, juce::Justification::centredLeft, 1);
+
+        g.setFont(juce::Font(juce::FontOptions(12.0f)));
+        g.setColour(juce::Colour(0xff8fa3ba));
+        g.drawFittedText(juce::String::fromUTF8("Protection 3 \xC3\x89tages : Comp Doux \xE2\x80\xA2 Limiteur -0,2 dB \xE2\x80\xA2 Brickwall -0,1 dB"),
+                         static_cast<int>(ctrlBox.getX() + 12), static_cast<int>(ctrlBox.getBottom() - 24),
+                         static_cast<int>(ctrlBox.getWidth() - 24), 18, juce::Justification::centredLeft, 1);
     }
 
     int badgeSize = 0;

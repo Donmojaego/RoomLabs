@@ -16,9 +16,13 @@ public:
 
     void paint(juce::Graphics& g) override;
     void resized() override;
+    void visibilityChanged() override;
+    void parentHierarchyChanged() override;
 
 private:
     void timerCallback() override;
+    void updateTimer();
+    void applyBoundedSize();
     void parameterChanged(const juce::String& paramID, float newValue) override;
     void rebuildModelView();
     void openFxPickerForSlot(int slotIndex, juce::Component* anchor);

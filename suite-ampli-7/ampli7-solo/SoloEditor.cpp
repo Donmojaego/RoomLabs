@@ -117,10 +117,33 @@ Ampli7SoloEditor::Ampli7SoloEditor(Ampli7SoloProcessor& p)
         proc_.getAPVTS().addParameterListener("fx" + juce::String(s) + "_bypass", this);
     }
 
-    setSize(kSoloW, kSoloH);
-    setResizeLimits(760, 500, 1200, 900);
+    setResizeLimits(720, 476, 1200, 900);
+    applyBoundedSize();
     rebuildModelView();
-    startTimerHz(30);
+    updateTimer();
+}
+
+void Ampli7SoloEditor::visibilityChanged() { updateTimer(); }
+void Ampli7SoloEditor::parentHierarchyChanged() { updateTimer(); }
+void Ampli7SoloEditor::updateTimer() {
+    if (isShowing()) startTimerHz(25);
+    else stopTimer();
+}
+
+void Ampli7SoloEditor::applyBoundedSize() {
+    int w = kSoloW, h = kSoloH;
+    if (const auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
+        const auto ua = d->userArea;
+        if (!ua.isEmpty()) {
+            const float maxArea = static_cast<float>(ua.getWidth()) * static_cast<float>(ua.getHeight()) * 0.45f;
+            float s = std::min(1.0f, std::sqrt(maxArea / static_cast<float>(w * h)));
+            s = std::min(s, (ua.getWidth() * 0.90f) / static_cast<float>(w));
+            s = std::min(s, (ua.getHeight() * 0.90f) / static_cast<float>(h));
+            w = juce::jmax(720, static_cast<int>(std::floor(w * s)));
+            h = juce::jmax(476, static_cast<int>(std::floor(h * s)));
+        }
+    }
+    setSize(w, h);
 }
 
 Ampli7SoloEditor::~Ampli7SoloEditor() {
@@ -162,8 +185,10 @@ void Ampli7SoloEditor::rebuildModelView() {
         const auto& pMeta = pCat[fxType];
 
         fxSlots_[s].ledBtn.setVisible(fxType > 0);
-        fxSlots_[s].nameBtn.setButtonText(fxType > 0 ? pMeta.name : "+ SELECT EFFECT");
-        fxSlots_[s].nameBtn.setAlpha(0.18f);
+        fxSlots_[s].nameBtn.setButtonText(fxType > 0 ? juce::String(pMeta.name).toUpperCase() : "+ SELECT EFFECT");
+        fxSlots_[s].nameBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff14171d));
+        fxSlots_[s].nameBtn.setColour(juce::TextButton::textColourOffId, fxType > 0 ? juce::Colour(0xfff0cf86) : juce::Colour(0xff9bb0c9));
+        fxSlots_[s].nameBtn.setAlpha(0.94f);
         fxSlots_[s].ledBtn.setAlpha(byp ? 0.25f : 0.90f);
 
         for (int k = 0; k < 3; ++k) {
@@ -227,17 +252,17 @@ void Ampli7SoloEditor::resized() {
                            headerArea_.getY() + headerArea_.getHeight() * 0.16f,
                            headerArea_.getWidth() * 0.098f,
                            headerArea_.getHeight() * 0.68f);
-    modelBox_.setBounds(headerArea_.getX() + headerArea_.getWidth() * 0.600f,
+    modelBox_.setBounds(headerArea_.getX() + headerArea_.getWidth() * 0.610f,
                         headerArea_.getY() + headerArea_.getHeight() * 0.18f,
-                        headerArea_.getWidth() * 0.138f,
+                        headerArea_.getWidth() * 0.128f,
                         headerArea_.getHeight() * 0.64f);
-    presetBox_.setBounds(headerArea_.getX() + headerArea_.getWidth() * 0.801f,
+    presetBox_.setBounds(headerArea_.getX() + headerArea_.getWidth() * 0.810f,
                          headerArea_.getY() + headerArea_.getHeight() * 0.18f,
-                         headerArea_.getWidth() * 0.107f,
+                         headerArea_.getWidth() * 0.098f,
                          headerArea_.getHeight() * 0.64f);
-    settingsBtn_.setBounds(headerArea_.getX() + headerArea_.getWidth() * 0.915f,
+    settingsBtn_.setBounds(headerArea_.getX() + headerArea_.getWidth() * 0.916f,
                            headerArea_.getY() + headerArea_.getHeight() * 0.16f,
-                           headerArea_.getWidth() * 0.030f,
+                           headerArea_.getWidth() * 0.032f,
                            headerArea_.getHeight() * 0.68f);
 
     const float stripH = 74.0f;

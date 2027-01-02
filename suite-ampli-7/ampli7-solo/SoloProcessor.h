@@ -45,6 +45,29 @@ public:
 private:
     void syncEngineFromParams();
 
+    struct FxSlotPtrs {
+        std::atomic<float>* type = nullptr;
+        std::atomic<float>* bypass = nullptr;
+        std::atomic<float>* p1 = nullptr;
+        std::atomic<float>* p2 = nullptr;
+        std::atomic<float>* p3 = nullptr;
+    };
+
+    struct CachedParams {
+        std::atomic<float>* inputDb = nullptr;
+        std::atomic<float>* outputDb = nullptr;
+        std::atomic<float>* ampModel = nullptr;
+        std::atomic<float>* power = nullptr;
+        std::atomic<float>* analog = nullptr;
+        std::atomic<float>* gain = nullptr;
+        std::atomic<float>* bass = nullptr;
+        std::atomic<float>* middle = nullptr;
+        std::atomic<float>* treble = nullptr;
+        std::atomic<float>* presence = nullptr;
+        std::atomic<float>* master = nullptr;
+        std::array<FxSlotPtrs, kNumFxSlots> fx{};
+    } p_;
+
     juce::AudioProcessorValueTreeState apvts_;
     rla::Ampli7Engine engine_;
     rl::License license_;

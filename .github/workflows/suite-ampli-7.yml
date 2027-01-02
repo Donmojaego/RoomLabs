@@ -57,13 +57,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-Content RAPPORT-TESTS.md
 
-      - name: pluginval niveau 7
+      - name: pluginval niveau 10
         shell: pwsh
         run: |
           Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile pluginval.zip
           Expand-Archive pluginval.zip -DestinationPath pv -Force
           $pv = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
-          Add-Content RAPPORT-TESTS.md "`n## Validation Hôte VST3 (pluginval niveau 7)`n"
+          Add-Content RAPPORT-TESTS.md "`n## Validation Hôte VST3 (pluginval niveau 10)`n"
           $targets = @(
             "build-vst\Ampli7Solo_artefacts\Release\VST3\Ampli 7 Solo.vst3",
             "build-vst\Ampli7RackFX3_artefacts\Release\VST3\Ampli 7 Rack FX 3.vst3"
@@ -72,13 +72,13 @@ jobs:
             $vst = (Resolve-Path $rel).Path
             $name = Split-Path $vst -Leaf
             $log = Join-Path (Get-Location) "pv-$name.txt"
-            $p = Start-Process -FilePath $pv -ArgumentList "--strictness-level 7 --timeout-ms 300000 --verbose --validate `"$vst`"" -RedirectStandardOutput $log -Wait -PassThru -NoNewWindow
+            $p = Start-Process -FilePath $pv -ArgumentList "--strictness-level 10 --timeout-ms 300000 --verbose --validate `"$vst`"" -RedirectStandardOutput $log -Wait -PassThru -NoNewWindow
             Get-Content $log -Tail 30
             if ($p.ExitCode -ne 0) {
-              Add-Content RAPPORT-TESTS.md "- [ÉCHEC] $name pluginval niveau 7"
+              Add-Content RAPPORT-TESTS.md "- [ÉCHEC] $name pluginval niveau 10"
               exit 1
             }
-            Add-Content RAPPORT-TESTS.md "- [OK] $name pluginval niveau 7"
+            Add-Content RAPPORT-TESTS.md "- [OK] $name pluginval niveau 10"
           }
 
       - name: Installeurs Windows Inno Setup
@@ -120,7 +120,7 @@ jobs:
           cmake -B build-vst -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           cmake --build build-vst --config Release --target Ampli7EngineTest Ampli7Solo_VST3 Ampli7Solo_AU Ampli7Solo_Standalone Ampli7RackFX3_VST3 Ampli7RackFX3_AU Ampli7RackFX3_Standalone --parallel 2 -- -quiet
 
-      - name: Tests moteur + auval + pluginval niveau 7
+      - name: Tests moteur + auval + pluginval niveau 10
         run: |
           ./build-vst/Release/Ampli7EngineTest RAPPORT-MAC.md
           curl -L -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
@@ -142,7 +142,7 @@ jobs:
             "$HOME/Library/Audio/Plug-Ins/Components/Ampli 7 Solo.component" \
             "build-vst/Ampli7RackFX3_artefacts/Release/VST3/Ampli 7 Rack FX 3.vst3" \
             "$HOME/Library/Audio/Plug-Ins/Components/Ampli 7 Rack FX 3.component"; do
-            if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv.txt 2>&1; then echo "- [OK] pluginval $(basename "$T")" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] pluginval $(basename "$T")" >> RAPPORT-MAC.md; fi
+            if "$PV" --strictness-level 10 --timeout-ms 300000 --validate "$T" > pv.txt 2>&1; then echo "- [OK] pluginval $(basename "$T")" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] pluginval $(basename "$T")" >> RAPPORT-MAC.md; fi
           done
           cat RAPPORT-MAC.md
           test "$fail" = 0

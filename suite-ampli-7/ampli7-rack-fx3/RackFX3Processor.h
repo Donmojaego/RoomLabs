@@ -46,6 +46,39 @@ public:
 private:
     void syncEngineFromParams();
 
+    struct SlotPtrs {
+        std::atomic<float>* id = nullptr;
+        std::atomic<float>* bypass = nullptr;
+        std::atomic<float>* p1 = nullptr;
+        std::atomic<float>* p2 = nullptr;
+        std::atomic<float>* p3 = nullptr;
+        std::atomic<float>* p4 = nullptr;
+        std::atomic<float>* p5 = nullptr;
+        std::atomic<float>* p6 = nullptr;
+    };
+
+    struct CachedParams {
+        std::atomic<float>* inputDb = nullptr;
+        std::atomic<float>* outputDb = nullptr;
+        std::atomic<float>* mute = nullptr;
+        std::atomic<float>* bypassAll = nullptr;
+        std::atomic<float>* prePost = nullptr;
+        std::atomic<float>* syncTempo = nullptr;
+        std::atomic<float>* tempoBpm = nullptr;
+        std::atomic<float>* viewMode = nullptr;
+        std::atomic<float>* tunerMute = nullptr;
+        std::atomic<float>* tunerRefHz = nullptr;
+        std::atomic<float>* ampModel = nullptr;
+        std::atomic<float>* analog = nullptr;
+        std::atomic<float>* cabType = nullptr;
+        std::atomic<float>* micType = nullptr;
+        std::atomic<float>* cabAir = nullptr;
+        std::atomic<float>* cabDelayMs = nullptr;
+        std::atomic<float>* cabVolDb = nullptr;
+        std::atomic<float>* cabPan = nullptr;
+        std::array<SlotPtrs, kNumSlots> slots{};
+    } p_;
+
     juce::AudioProcessorValueTreeState apvts_;
     rla::Ampli7Engine engine_;
     rl::License license_;

@@ -17,9 +17,13 @@ public:
     void paint(juce::Graphics& g) override;
     void resized() override;
     void mouseDown(const juce::MouseEvent& e) override;
+    void visibilityChanged() override;
+    void parentHierarchyChanged() override;
 
 private:
     void timerCallback() override;
+    void updateTimer();
+    void applyBoundedSize();
     void parameterChanged(const juce::String& paramID, float newValue) override;
     void rebuildViewState();
     void rebuildInspectorAttachments();
