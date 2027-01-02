@@ -99,7 +99,7 @@ function(rl_add_plugin target)
     target_include_directories(${target} PRIVATE common plugins/${A_DIR})
     list(GET A_FACE 0 fw)
     list(GET A_FACE 1 fh)
-    if(A_DIR STREQUAL "reverb")
+    if(A_DIR MATCHES "^(reverb|noise_tools|noise|rack)$")   # 02/01 : étendu aux 4 plugins de la suite
         target_compile_definitions(${target} PUBLIC RL_OPTIM=1)   # optimisation CPU (16/12/2026), plugin par plugin
     endif()
     target_compile_definitions(${target} PUBLIC

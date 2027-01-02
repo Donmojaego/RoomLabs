@@ -23,8 +23,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
 }
 class RackProcessor : public rl::Processor
 {
+    std::array<std::atomic<float>*, 19> prm {};
 public:
-    RackProcessor() : rl::Processor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true), makeLayout(), "rack/chassis") {}
+    RackProcessor() : rl::Processor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true), makeLayout(), "rack/chassis")
+    {
+        // optimisation 02/01 : pointeurs des paramètres mis en cache une fois (avant : 18 chaînes créées à chaque bloc audio)
+        const char* k[6] = { "m", "on", "a", "b", "c", "x" };
+        for (int s = 0; s < 3; ++s) for (int i = 0; i < 6; ++i)
+            prm[(size_t) (s * 6 + i)] = state.getRawParameterValue (juce::String (k[i]) + juce::String (s + 1));
+        prm[18] = state.getRawParameterValue ("out");
+    }
     bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::mono() || o == juce::AudioChannelSet::stereo()) && l.getMainInputChannelSet() == o; }
     void prepareToPlay (double sr, int bs) override { eng.prepare (sr, juce::jmax (64, bs)); maxBlock = juce::jmax (64, bs); }
     double getTailLengthSeconds() const override { return 20.0; }
@@ -32,13 +40,13 @@ public:
     {
         juce::ScopedNoDenormals nd;
         rl::rack::Params q;
+        auto v = [this] (int i) { return prm[(size_t) i]->load (std::memory_order_relaxed); };
         for (int k = 0; k < 3; ++k)
         {
-            const juce::String n (k + 1); auto& s = q.slot[(size_t) k];
-            s.module = (int) p (("m" + n).toRawUTF8()); s.on = p (("on" + n).toRawUTF8()) > .5f;
-            s.a = p (("a" + n).toRawUTF8()); s.b = p (("b" + n).toRawUTF8()); s.c = p (("c" + n).toRawUTF8()); s.mix = p (("x" + n).toRawUTF8());
+            auto& s = q.slot[(size_t) k]; const int o = k * 6;
+            s.module = (int) v (o); s.on = v (o + 1) > .5f; s.a = v (o + 2); s.b = v (o + 3); s.c = v (o + 4); s.mix = v (o + 5);
         }
-        q.outDb = p ("out"); eng.setParams (q);
+        q.outDb = v (18); eng.setParams (q);
         double bpm = 120, ppq = 0; bool play = false;
         if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition())
         { if (auto v = pos->getBpm()) bpm = *v; if (auto v = pos->getPpqPosition()) ppq = *v; play = pos->getIsPlaying(); }
