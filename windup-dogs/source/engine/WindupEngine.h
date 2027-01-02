@@ -94,6 +94,7 @@ private:
     Params prm;
     double sr = 48000, invSr = 1.0 / 48000, bpm = 120, ppq = -1, freeBeats = 0;
     std::array<Voice, 16> voices {};
+    int pipeOff = 0;   // échantillons restants avant le relâchement de l'accord des tuyaux
     std::array<Click, 24> clicks {};
     uint64_t ageCounter = 0; uint32_t rng = 0x9E3779B9u;
     std::array<int, 16> held {}; int heldCount = 0;

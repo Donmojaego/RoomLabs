@@ -114,7 +114,10 @@ void WindupEngine::poke (int part)
         case 3: { const Inst keep = prm.inst; prm.inst = Inst::Drum;                                       // le batteur tape sur son tambour
                   startVoice (60, 202, 0.75f); prm.inst = keep;
                   addClick (240, 620, 0.32f, 24.f, -0.2f, (int) (0.13 * sr)); addClick (3100, 5200, 0.08f, 3.f, -0.2f, (int) (0.13 * sr)); break; }
-        case 4: addClick (900, 1800, 0.18f, 40.f, 0.f); break;                                             // tuyaux : souffle
+        case 4: {                                                                                           // tuyaux : accord de Do majeur de l'instrument choisi (02/01/2027)
+                  static const int chord[4] = { 60, 64, 67, 72 };
+                  for (int k = 0; k < 4; ++k) startVoice (chord[k], 203 + k, 0.5f + 0.05f * (float) k);
+                  pipeOff = (int) (0.9 * sr); addClick (900, 1800, 0.05f, 40.f, 0.f); break; }
         case 5: for (int k = 0; k < 5; ++k) addClick (3900 + 900 * noise(), 6800, 0.12f, 2.5f, 0.35f, (int) ((0.045 * k) * sr)); break;   // cylindre : picots
         default: break;
     }
@@ -302,6 +305,8 @@ void WindupEngine::renderVoice (Voice& v, float& l, float& r, double pitchMul)
 // ---------------------------------------------------------------------------
 void WindupEngine::render (float* outL, float* outR, int n)
 {
+    if (pipeOff > 0 && (pipeOff -= n) <= 0)   // fin de l'accord des tuyaux : relâchement naturel
+        for (auto& v : voices) if (v.active && ! v.released && v.key >= 203 && v.key <= 206) { v.released = true; v.stage = 3; }
     aInc = (float) (1.0 / (std::max (0.3f, prm.attackMs) * 0.001 * sr));
     dCoef = t60 (prm.decayMs * 0.001, sr); rCoef = t60 (prm.releaseMs * 0.001, sr);
     const float smA = onePole (15, sr), upA = onePole (40, sr), downA = onePole (2.5, sr);
