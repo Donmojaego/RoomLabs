@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Audio to MIDI — Room Labs Audio</title><link rel="stylesheet" href="rl.css"><style>
+<html lang="fr"><head><meta charset="utf-8"><title>Audio 7 to MIDI — Room Labs Audio</title><link rel="stylesheet" href="rl.css"><style>
+#stage #face, #stage #cadres { display: none !important; }
 #stage {
   border-radius: 24px; overflow: hidden; color: var(--letter);
   background: linear-gradient(150deg,var(--upper),var(--lower));
@@ -69,12 +70,12 @@
 const NAMES = ["Do", "Do#", "Ré", "Ré#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
 const nn = n => n < 0 ? "—" : NAMES[n % 12] + (Math.floor(n / 12) - 1);
 const layout = {
-  product: "vst/audio_to_midi", title: "AUDIO TO MIDI", customFace: true,
+  product: "vst/audio_to_midi", title: "AUDIO 7 TO MIDI", customFace: true,
   header: { x: 30, y: 22, bx: 476 },
   help: "MÉLODIE suit une ligne seule. ACCORDS transcrit les notes simultanées et nomme les accords reconnus. BATTERIE détecte les attaques. EXPORT .MID enregistre les notes capturées.",
   formats: { thresh: v => v.toFixed(1) + " dB", minlen: v => Math.round(v) + " ms", transpose: v => (v > 0 ? "+" : "") + Math.round(v) + " dt", low: v => nn(Math.round(v)), high: v => nn(Math.round(v)), velsens: v => Math.round(v * 100) + " %" },
   build(RL) {
-    const stage = document.querySelector("#stage");
+    const stage = document.querySelector("#stage"); layout.w = 640; layout.h = 690; if (RL.st && RL.st.meta) { RL.st.meta.size = [640, 690]; RL.st.meta.frames = []; } stage.style.width = "640px"; stage.style.height = "690px";
     stage.querySelector(".hdr .brand").textContent = "ROOM LABS AUDIO";
     const detail = (name, x, y, w, h) => {
       const piece = document.createElement("div");
@@ -103,7 +104,7 @@ const layout = {
     RL.screen({ rect: [36,394,564,115], pad: 0, draw: drawNow }).e.classList.add("a2m-reading");
     [["thresh", "SEUIL", "Niveau minimum pour déclencher une note"], ["minlen", "DURÉE MIN", "Durée minimale (évite les notes parasites)"], ["transpose", "TRANSPO", "Transposition en demi-tons"],
      ["low", "NOTE BASSE", "Note la plus grave acceptée"], ["high", "NOTE HAUTE", "Note la plus aiguë acceptée"], ["velsens", "VÉLOCITÉ", "0 % : vélocité fixe · 100 % : suit le niveau"]]
-      .forEach(([id, label, tip], i) => RL.knob({ id, label, tip, x: 66 + i * 101, y: 586, d: 66, size: 2, artPointer: true }));
+      .forEach(([id, label, tip], i) => RL.knob({ id, label, tip, x: 68 + i * 100, y: 584, d: 64, size: 2, artPointer: true })); dispatchEvent(new Event("resize"));
   },
   async mockState() { const r = { mode: [0, 2, 0, 1, ["Mélodie", "Batterie", "Accords"]], thresh: [-70, -10, -45, 1], minlen: [20, 400, 60, 1], transpose: [-24, 24, 0, 1], low: [0, 127, 28, 1], high: [0, 127, 96, 1], velsens: [0, 1, .7, 1], rec: [0, 1, 1, 1] };
     const params = {}; for (const k in r) params[k] = r[k][2]; return { params, ranges: r }; },
@@ -116,8 +117,8 @@ const layout = {
     });
     const cur = mel[(Math.floor(t * 2) % 8 + 8) % 8]; return { note: cur, hz: 440 * Math.pow(2, (cur - 69) / 12), conf: .93, db: -16, t, count: 42, roll: r, wave }; }
 };
-let roll = [];
-function drawRoll(c, w, h, f) {
+let roll = [], lastDrawRoll = 0, lastDrawNow = 0, lastRollT = -1, lastNowT = -1;
+function drawRoll(c, w, h, f) { if (document.hidden) return; const ft = f ? f.t : undefined; if (ft !== undefined && ft !== lastRollT) { const nowMs = performance.now(); if (nowMs - lastDrawRoll < 32) return; lastDrawRoll = nowMs; lastRollT = ft; }
   c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
   const ink = RL.css("--scrInk"); c.fillStyle = ink; c.strokeStyle = ink;
   if (f && f.roll) roll = f.roll;
@@ -153,7 +154,7 @@ function drawRoll(c, w, h, f) {
   c.globalAlpha = 1; c.font = "700 12px " + RL.css("--ui"); c.textBaseline = "top";
   c.fillText(`NOTES CAPTURÉES · ${f && f.count !== undefined ? f.count : 0}`, 8, 4); c.textAlign = "right"; c.fillText("8 DERNIÈRES SECONDES", w - 8, 4); c.textAlign = "left";
 }
-function drawNow(c, w, h, f) {
+function drawNow(c, w, h, f) { if (document.hidden) return; const ft = f ? f.t : undefined; if (ft !== undefined && ft !== lastNowT) { const nowMs = performance.now(); if (nowMs - lastDrawNow < 32) return; lastDrawNow = nowMs; lastNowT = ft; }
   c.fillStyle = RL.css("--scr"); c.fillRect(0, 0, w, h);
   const ink = RL.css("--scrInk"); c.fillStyle = ink; f = f || {};
   const mode = Math.round(RL.P("mode")), drum = mode === 1, chords = mode === 2, n = f.note ?? -1;
@@ -179,5 +180,5 @@ function drawNow(c, w, h, f) {
   c.fillRect(X(th) - 1, 50, 2, 25);
   c.fillText("SEUIL " + th.toFixed(0) + " dB", x0, 84);
 }
-RL.start(layout);
+RL.start(layout); document.addEventListener("visibilitychange", () => { if (!document.hidden) dispatchEvent(new Event("resize")); });
 </script></body></html>

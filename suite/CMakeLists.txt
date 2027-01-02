@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.7.3 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.7.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -99,7 +99,7 @@ function(rl_add_plugin target)
     target_include_directories(${target} PRIVATE common plugins/${A_DIR})
     list(GET A_FACE 0 fw)
     list(GET A_FACE 1 fh)
-    if(A_DIR MATCHES "^(reverb|noise_tools|noise|rack)$")   # 02/01 : étendu aux 4 plugins de la suite
+    if(A_DIR MATCHES "^(reverb|noise_tools|noise|rack|audio_to_midi)$")   # étendu à audio_to_midi (fenêtre 45%, isShowing)
         target_compile_definitions(${target} PUBLIC RL_OPTIM=1)   # optimisation CPU (16/12/2026), plugin par plugin
     endif()
     target_compile_definitions(${target} PUBLIC
@@ -129,7 +129,7 @@ rl_add_plugin(LoopRemixLab NAME "Loop Remix Lab" CODE LpRx PRODUCT vst/loop_remi
     SOURCES plugins/loop_remix_lab/RemixProcessor.cpp plugins/loop_remix_lab/RemixDSP.cpp
     CATEGORIES Fx)
 
-rl_add_plugin(AudioToMidi NAME "Audio to MIDI" CODE A2Md PRODUCT vst/audio_to_midi DIR audio_to_midi FACE 640 690 MIDIOUT
+rl_add_plugin(AudioToMidi NAME "Audio 7 to MIDI" CODE A2Md PRODUCT vst/audio_to_midi DIR audio_to_midi FACE 640 690 MIDIOUT
     SOURCES plugins/audio_to_midi/A2MProcessor.cpp plugins/audio_to_midi/A2MDSP.cpp
     CATEGORIES Fx Analyzer)
 

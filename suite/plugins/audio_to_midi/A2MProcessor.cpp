@@ -22,22 +22,34 @@ struct Wave { double t; float minimum, maximum; };
 class A2MProcessor : public rl::Processor
 {
 public:
-    A2MProcessor() : rl::Processor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true), makeLayout(), "vst/audio_to_midi") { fifoBuf.resize (4096); cap.reserve (20000); }
+    A2MProcessor() : rl::Processor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true), makeLayout(), "vst/audio_to_midi")
+    {
+        fifoBuf.resize (4096); cap.reserve (20000);
+        pMode      = state.getRawParameterValue ("mode");
+        pThresh    = state.getRawParameterValue ("thresh");
+        pMinLen    = state.getRawParameterValue ("minlen");
+        pTranspose = state.getRawParameterValue ("transpose");
+        pLow       = state.getRawParameterValue ("low");
+        pHigh      = state.getRawParameterValue ("high");
+        pVelSens   = state.getRawParameterValue ("velsens");
+        pRec       = state.getRawParameterValue ("rec");
+    }
     bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::mono() || o == juce::AudioChannelSet::stereo()) && l.getMainInputChannelSet() == o; }
     void prepareToPlay (double sr, int) override { eng.prepare (sr); rate = sr; waveCount = 0; waveMin = waveMax = 0; }
     double getTailLengthSeconds() const override { return 0; }
     void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& midi) override
     {
         juce::ScopedNoDenormals nd;
-        rl::a2m::Params q; q.mode = (int) p ("mode"); q.threshDb = p ("thresh"); q.minLenMs = p ("minlen"); q.transpose = (int) p ("transpose");
-        q.lowNote = (int) p ("low"); q.highNote = (int) p ("high"); q.velSens = p ("velsens");
+        auto load = [] (const std::atomic<float>* a, float def = 0.f) noexcept { return a ? a->load (std::memory_order_relaxed) : def; };
+        rl::a2m::Params q; q.mode = (int) load (pMode); q.threshDb = load (pThresh, -45.f); q.minLenMs = load (pMinLen, 60.f); q.transpose = (int) load (pTranspose);
+        q.lowNote = (int) load (pLow, 28.f); q.highNote = (int) load (pHigh, 96.f); q.velSens = load (pVelSens, 0.7f);
         eng.setParams (q);
         midi.clear();
         if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) if (auto v = pos->getBpm(); v && std::isfinite (*v) && *v > 0) bpm.store (*v);
         if (b.getNumChannels() == 0 || b.getNumSamples() == 0) return;
         rl::a2m::Event ev[rl::a2m::Engine::kMaxEvents];
         const int n = eng.process (b.getArrayOfReadPointers(), b.getNumChannels(), b.getNumSamples(), ev);
-        const bool rec = p ("rec") > .5f;
+        const bool rec = load (pRec, 1.f) > .5f;
         for (int i = 0; i < n; ++i)
         {
             const auto& e = ev[i]; const int off = juce::jlimit (0, b.getNumSamples() - 1, e.offset);
@@ -93,7 +105,7 @@ public:
         if (name == "export")
         {
             drain(); if (cap.empty()) return false;
-            chooser = std::make_unique<juce::FileChooser> ("Exporter les notes en MIDI", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Audio to MIDI.mid"), "*.mid");
+            chooser = std::make_unique<juce::FileChooser> ("Exporter les notes en MIDI", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Audio 7 to MIDI.mid"), "*.mid");
             chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
                 [this] (const juce::FileChooser& fc) { auto f = fc.getResult(); if (f != juce::File()) writeMidi (f.withFileExtension ("mid")); });
             return true;
@@ -144,5 +156,6 @@ private:
     juce::AbstractFifo fifo { 4096 }; std::vector<Cap> fifoBuf, cap;
     int capturedNotes = 0;
     std::unique_ptr<juce::FileChooser> chooser;
+    std::atomic<float> *pMode{}, *pThresh{}, *pMinLen{}, *pTranspose{}, *pLow{}, *pHigh{}, *pVelSens{}, *pRec{};
 };
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new A2MProcessor(); }
