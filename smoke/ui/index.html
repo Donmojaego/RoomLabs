@@ -614,29 +614,36 @@ const blink = (() => {
   const eo = () => $("#eyesOpen");
   function update() {
     clearTimeout(tm); const e = eo(); if (!e) return;
-    const on = e.dataset.ok && prefs.visual !== "statique"; e.style.opacity = on ? "1" : "0"; if (on) schedule();
+    const on = e.dataset.ok && prefs.visual !== "statique"; e.style.opacity = on ? "1" : "0"; if (on && !document.hidden) schedule();
   }
   function schedule() { tm = setTimeout(close, 2500 + Math.random() * 3500); }
   function close() { const e = eo(); if (!e || !e.dataset.ok || prefs.visual === "statique") return; e.style.opacity = "0";
-    setTimeout(() => { e.style.opacity = "1"; if (Math.random() < .18) setTimeout(() => { e.style.opacity = "0"; setTimeout(() => { e.style.opacity = "1"; schedule(); }, 130); }, 180); else schedule(); }, 140); }
+    tm = setTimeout(() => { e.style.opacity = "1"; if (Math.random() < .18) tm = setTimeout(() => { e.style.opacity = "0"; tm = setTimeout(() => { e.style.opacity = "1"; schedule(); }, 130); }, 180); else schedule(); }, 140); }
+  document.addEventListener("visibilitychange", update);
   return {update};
 })();
 
 const anim = (() => {
-  let holdT = 0, running = false, last = 0, idle = 0, e = 0, red = 0, blurQ = -1, emberQ = -1, redQ = -1, hazeQ = -1;
+  let holdT = 0, running = false, frameId = null, last = 0, idle = 0, e = 0, red = 0, blurQ = -1, emberQ = -1, redQ = -1, hazeQ = -1;
   const ember = $("#ember"), eyesRed = $("#eyesRed"), eyes = $("#eyes"), haze = $("#haze");
   function paintStatic() { ember.style.opacity = ".35"; ember.style.transform = ""; eyesRed.style.opacity = "0"; eyes.style.filter = ""; haze.style.opacity = "0"; blurQ = emberQ = redQ = hazeQ = -1; }
   function wake() {
     idle = performance.now();
     if (prefs.visual === "statique") { running = false; fx.clear(); tipSmoke.clear(); paintStatic(); return; }
     fx.setRes(prefs.visual === "reduit" ? .45 : .6); if (fx !== tipSmoke) tipSmoke.setRes(prefs.visual === "reduit" ? .45 : .6);
-    if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    if (!running && !document.hidden) { running = true; last = performance.now(); frameId = requestAnimationFrame(frame); }
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { wake(); return; }
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+    running = false;
+  });
   function frame(t) {
-    if (!running) return;
-    const reduit = prefs.visual === "reduit", minDt = reduit ? 1 / 31 : 0, dt = Math.min(.05, (t - last) / 1000);
-    if (dt < minDt - .002) { requestAnimationFrame(frame); return; }
+    frameId = null;
+    if (!running || document.hidden) { running = false; return; }
+    const reduit = prefs.visual === "reduit", minDt = reduit ? 1 / 24 : 1 / 30, dt = Math.min(.05, (t - last) / 1000);
+    if (dt < minDt) { frameId = requestAnimationFrame(frame); return; }
     last = t; const t0 = performance.now(), amt = reduit ? .55 : 1;
     // valeurs lissées : montée rapide, descente lente (la fumée retombe doucement)
     const te = Math.min(1, fbk.e * 1.3), ti = Math.min(1, fbk.i);
@@ -665,7 +672,7 @@ const anim = (() => {
     const quiet = e < .004 && Math.abs(red - ti) < .004 && ti < .004 && !fx.busy() && !tipSmoke.busy() && performance.now() - fbk.at > 200;
     if ((quiet && t - idle > 1000) || document.hidden) { running = false; perf.idle(); return; }
     if (!quiet) idle = t;
-    requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
   }
   return {wake};
 })();
