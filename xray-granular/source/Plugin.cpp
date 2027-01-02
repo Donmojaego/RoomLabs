@@ -47,7 +47,7 @@ public:
         for (size_t i = 0; i < toggles.size(); ++i) flags[i] = state.getRawParameterValue(toggles[i].first);
         division = state.getRawParameterValue("division");
     }
-    const juce::String getName() const override { return "X-Ray Crystalizer"; }
+    const juce::String getName() const override { return "X-Ray Granular"; }
     double getTailLengthSeconds() const override { return 6.0; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
@@ -105,10 +105,11 @@ private:
         for (int c = getTotalNumInputChannels(); c < buffer.getNumChannels(); ++c) buffer.clear(c, 0, buffer.getNumSamples());
         if (buffer.getNumChannels() == 0) return;
         for (const auto m : midi) {   // dernière note tenue = hauteur (par rapport au Do 3, MIDI 60)
+            if (m.numBytes != 3) continue;
             const auto msg = m.getMessage();
             if (msg.isNoteOn()) midiNote = msg.getNoteNumber();
             else if (msg.isNoteOff() && msg.getNoteNumber() == midiNote) midiNote = -1;
-            else if (msg.isAllNotesOff()) midiNote = -1;
+            else if (msg.isAllNotesOff() || msg.isAllSoundOff()) midiNote = -1;
         }
         double tempo = 120;
         if (auto* ph = getPlayHead()) if (const auto pos = ph->getPosition()) tempo = pos->getBpm().orFallback(120.0);
@@ -146,7 +147,7 @@ public:
         setSize(juce::roundToInt(784 * scale), juce::roundToInt(592 * scale));
         web.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
         processor.license.start();
-        startTimerHz(25);
+        updateTimer();
     }
     ~Editor() override { stopTimer(); processor.license.closePanel(); }
     void resized() override { web.setBounds(getLocalBounds()); }
@@ -202,7 +203,21 @@ private:
         r->setProperty("presets", names);
         return juce::var(r.release());
     }
+    void visibilityChanged() override { updateTimer(); }
+    void parentHierarchyChanged() override { updateTimer(); }
+    void updateTimer() {
+        if (isShowing()) {
+            if (!isTimerRunning()) startTimerHz(25);
+        } else {
+            stopTimer();
+        }
+    }
+
     void timerCallback() override {
+        if (!isShowing()) {
+            stopTimer();
+            return;
+        }
         juce::Array<juce::var> fb;
         fb.add(processor.inLevel.load(std::memory_order_relaxed)); fb.add(processor.wetLevel.load(std::memory_order_relaxed));
         fb.add(processor.bpm.load(std::memory_order_relaxed)); fb.add(processor.noteShown.load(std::memory_order_relaxed));

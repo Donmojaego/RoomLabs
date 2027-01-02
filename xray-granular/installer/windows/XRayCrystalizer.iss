@@ -7,7 +7,7 @@
 
 [Setup]
 AppId={{C30CC3A5-F059-49DA-9FCA-40378D90D152}
-AppName=X-Ray Crystalizer
+AppName=X-Ray Granular
 AppVersion={#AppVersion}
 AppPublisher=Room Labs Audio
 AppPublisherURL=https://roomlabsaudio.com/
@@ -18,7 +18,7 @@ PrivilegesRequired=admin
 DefaultGroupName=Room Labs Audio
 LicenseFile=..\..\docs\LICENCE.txt
 OutputDir=output
-OutputBaseFilename=X-Ray-Crystalizer-Windows-{#AppVersion}
+OutputBaseFilename=X-Ray-Granular-Windows-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -31,4 +31,4 @@ Source: "{#BuildDir}\VST3\XRayCrystalizer.vst3\*"; DestDir: "{commoncf64}\VST3\X
 Source: "{#BuildDir}\Standalone\XRayCrystalizer.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\X-Ray Crystalizer"; Filename: "{app}\XRayCrystalizer.exe"
+Name: "{group}\X-Ray Granular"; Filename: "{app}\XRayCrystalizer.exe"

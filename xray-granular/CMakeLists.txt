@@ -3,7 +3,7 @@ if(CMAKE_HOST_APPLE)
   set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
   set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "")
 endif()
-project(XRayCrystalizer VERSION 0.1.0 LANGUAGES C CXX)
+project(XRayCrystalizer VERSION 0.1.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -34,7 +34,8 @@ endif()
 juce_add_plugin(XRayCrystalizer
   COMPANY_NAME "Room Labs Audio" COMPANY_WEBSITE "https://roomlabsaudio.com/plugins"
   BUNDLE_ID com.roomlabsaudio.xraycrystalizer
-  PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE XrCy PLUGIN_NAME "X-Ray Crystalizer" PRODUCT_NAME "XRayCrystalizer"
+  PLUGIN_MANUFACTURER_CODE Rmlb PLUGIN_CODE XrCy PLUGIN_NAME "X-Ray Granular" PRODUCT_NAME "XRayCrystalizer"
+  DESCRIPTION "Écho granulaire inversé avec pitch shifting"
   AU_MAIN_TYPE kAudioUnitType_MusicEffect NEEDS_MIDI_INPUT TRUE
   FORMATS ${formats} NEEDS_WEB_BROWSER TRUE ${webview_options})
 juce_add_binary_data(XRayAssets SOURCES

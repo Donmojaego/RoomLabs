@@ -1,8 +1,8 @@
-name: X-Ray Crystalizer
+name: X-Ray Granular
 
 on:
   push:
-    paths: ['xray-crystalizer/**', 'common/licensing/**', '.github/workflows/xray-crystalizer.yml']
+    paths: ['xray-granular/**', 'common/licensing/**', '.github/workflows/xray-crystalizer.yml']
   workflow_dispatch:
     inputs:
       draft_release:
@@ -15,7 +15,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: xray-crystalizer
+    working-directory: xray-granular
 
 jobs:
   windows:
@@ -41,7 +41,7 @@ jobs:
           $exe = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
           $vst = (Resolve-Path 'build/XRayCrystalizer_artefacts/Release/VST3/XRayCrystalizer.vst3').Path
           $log = Join-Path $PWD 'build/pluginval-Windows.txt'
-          $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','10','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
           Get-Content $log
           if ($result.ExitCode) { exit $result.ExitCode }
       - name: Installeur Windows
@@ -54,17 +54,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: X-Ray-Crystalizer-Windows
+          name: X-Ray-Granular-Windows
           path: |
-            xray-crystalizer/installer/windows/output/*.exe
-            xray-crystalizer/build/RAPPORT-TESTS.md
-            xray-crystalizer/build/pluginval-Windows.txt*
+            xray-granular/installer/windows/output/*.exe
+            xray-granular/build/RAPPORT-TESTS.md
+            xray-granular/build/pluginval-Windows.txt*
   macos:
     runs-on: macos-15
     defaults:
       run:
         shell: bash
-        working-directory: xray-crystalizer
+        working-directory: xray-granular
     steps:
       - uses: actions/checkout@v4
       - name: Compilation universelle
@@ -103,8 +103,8 @@ jobs:
             if ! grep -qi "didn't find the component" build/auval.txt; then break; fi
           done
           test "$valid" -eq 1
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/XRayCrystalizer.component" 2>&1 | tee build/pluginval-AU.txt
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/XRayCrystalizer.vst3" 2>&1 | tee build/pluginval-VST3.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$components/XRayCrystalizer.component" 2>&1 | tee build/pluginval-AU.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$release/VST3/XRayCrystalizer.vst3" 2>&1 | tee build/pluginval-VST3.txt
       - name: Installeur macOS
         run: |
           version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')
@@ -112,12 +112,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: X-Ray-Crystalizer-macOS
+          name: X-Ray-Granular-macOS
           path: |
-            xray-crystalizer/X-Ray-Crystalizer-macOS-*.dmg
-            xray-crystalizer/build/RAPPORT-TESTS.md
-            xray-crystalizer/build/auval.txt
-            xray-crystalizer/build/pluginval-*.txt
+            xray-granular/X-Ray-Granular-macOS-*.dmg
+            xray-granular/build/RAPPORT-TESTS.md
+            xray-granular/build/auval.txt
+            xray-granular/build/pluginval-*.txt
   release:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.draft_release)
     needs: [windows, macos]
@@ -128,10 +128,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          path: xray-crystalizer/livraison
+          path: xray-granular/livraison
       - name: Mettre à disposition les builds validés
         shell: bash
-        working-directory: xray-crystalizer
+        working-directory: xray-granular
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
@@ -142,7 +142,7 @@ jobs:
           mapfile -t assets < <(find livraison -type f \( -name '*.exe' -o -name '*.dmg' \))
           test "${#assets[@]}" -eq 2
           for platform in Windows macOS; do
-            report=$(find "livraison/X-Ray-Crystalizer-$platform" -type f -name RAPPORT-TESTS.md -print -quit)
+            report=$(find "livraison/X-Ray-Granular-$platform" -type f -name RAPPORT-TESTS.md -print -quit)
             cp "$report" "livraison/RAPPORT-TESTS-$platform.md"
             assets+=("livraison/RAPPORT-TESTS-$platform.md")
           done
@@ -154,5 +154,5 @@ jobs:
             flags=(--prerelease)
             if [ "$EVENT_NAME" = "workflow_dispatch" ]; then flags+=(--draft); fi
             gh release create "$tag" --target "$GITHUB_SHA" "${flags[@]}" \
-              --title "X-Ray Crystalizer $version · compilation $RUN_NUMBER" --notes "$notes" "${assets[@]}"
+              --title "X-Ray Granular $version · compilation $RUN_NUMBER" --notes "$notes" "${assets[@]}"
           fi
