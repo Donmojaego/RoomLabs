@@ -39,7 +39,7 @@
     },
     {
       "id": "rack",
-      "name": "7 Room Rack",
+      "name": "7 Rack",
       "target": "SevenRoomRack",
       "description": "Rack 3 emplacements : Noise, Reverb, Loop Remix Lab",
       "status": "prototype",
