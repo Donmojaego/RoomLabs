@@ -257,7 +257,11 @@ function ribbon(rect, eng, col, glowBoost) {
   for (let x = 0; x <= w; x += 4) { const u = x / w, y = mid + amp * Math.sin(u * cyc * Math.PI * 2 - ph); x ? cx.lineTo(l + x, y) : cx.moveTo(l, y); }
   cx.stroke(); cx.restore(); beamY[eng] = mid; return true;
 }
+let frameId = null;
 function draw(now) {
+  frameId = null;
+  if (document.hidden) { running = false; return; }
+  if (now - last < 1000 / 30) { frameId = requestAnimationFrame(draw); return; }
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
   for (const e of ["ch", "fl"]) { const tgt = P.bypass > .5 ? 0 : Math.min(1, fb[e].wet * 12) * (fb[e].active > .001 ? 1 : 0); sm[e] += (tgt - sm[e]) * (tgt > sm[e] ? 1 - Math.exp(-dt / .025) : 1 - Math.exp(-dt / .1)); }
   cx.clearRect(0, 0, 720, 720);
@@ -265,10 +269,16 @@ function draw(now) {
   if (ui.skin === "A") { any = ribbon(sc[0], "ch", getComputedStyle(document.body).getPropertyValue("--c1"), P.mode == 2 && ui.focus === "ch" ? 1.3 : 1) | any; any = ribbon(sc[1], "fl", getComputedStyle(document.body).getPropertyValue("--c2"), P.mode == 2 && ui.focus === "fl" ? 1.3 : 1) | any; }
   else { any = ribbon(sc[0], "ch", "#41cfff", P.mode == 2 && ui.focus === "ch" ? 1.3 : 1) | any; any = ribbon(sc[0], "fl", "#ac80ff", P.mode == 2 && ui.focus === "fl" ? 1.3 : 1) | any; }
   // aucun mouvement autonome : sans signal, on arrête de redessiner
-  if (any || sm.ch > .004 || sm.fl > .004 || pendingData) { pendingData = false; requestAnimationFrame(draw); } else running = false;
+  if (any || sm.ch > .004 || sm.fl > .004 || pendingData) { pendingData = false; frameId = requestAnimationFrame(draw); } else running = false;
 }
 let pendingData = false;
-function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(draw); } }
+function wake() { if (!document.hidden && !running) { running = true; last = performance.now(); frameId = requestAnimationFrame(draw); } }
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { wake(); return; }
+  if (frameId !== null) cancelAnimationFrame(frameId);
+  frameId = null;
+  running = false;
+});
 
 // ---------------- réglages
 $("#brand").onclick = () => { const b = $("#setBox"); b.style.display = b.style.display === "block" ? "none" : "block"; };
