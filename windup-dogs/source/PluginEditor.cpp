@@ -135,7 +135,7 @@ WindupEditor::WindupEditor (WindupProcessor& p)
     applyZoom ((int) mergedPrefs().getProperty ("zoom", 100));
 
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (60);
+    startTimerHz (30);
 }
 
 WindupEditor::~WindupEditor()
@@ -148,13 +148,16 @@ WindupEditor::~WindupEditor()
 void WindupEditor::visibilityChanged()
 {
     // rendu suspendu quand la fenêtre est cachée
-    if (isShowing()) { if (! isTimerRunning()) startTimerHz (60); }
+    if (isShowing()) { if (! isTimerRunning()) startTimerHz (30); }
     else stopTimer();
 }
 
 void WindupEditor::applyZoom (int percent)
 {
     percent = juce::jlimit (50, 200, percent);
+    // 02/01 : jamais plus de 45 % de la surface de l'écran
+    if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        percent = juce::jmax (50, juce::jmin (percent, (int) (100.0 * std::sqrt (0.45 * d->userArea.getWidth() * d->userArea.getHeight() / ((double) baseW * baseH)))));
     setSize (baseW * percent / 100, baseH * percent / 100);
 }
 

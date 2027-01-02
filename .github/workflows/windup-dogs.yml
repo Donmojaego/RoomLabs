@@ -93,7 +93,7 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
-          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 5','--timeout-ms 180000','--output-dir pvlogs','"build\WindupDogs_artefacts\Release\VST3\WindupDogs.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
+          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 10','--timeout-ms 300000','--output-dir pvlogs','"build\WindupDogs_artefacts\Release\VST3\WindupDogs.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
           $out = (Get-Content pluginval.txt -Raw) + (Get-Content pluginval-err.txt -Raw)
           $lines = $out -split "`r?`n" | Where-Object { $_ -ne '' }
           $tail = ($lines | Select-Object -Last 70) -join '%0A'
@@ -233,7 +233,7 @@ jobs:
         run: |
           curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
           unzip -qo pv.zip
-          if ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --timeout-ms 180000 build/WindupDogs_artefacts/Release/VST3/WindupDogs.vst3 > pv.txt 2>&1; then
+          if ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 300000 build/WindupDogs_artefacts/Release/VST3/WindupDogs.vst3 > pv.txt 2>&1; then
             echo "::notice title=pluginval macOS::$(tail -n 2 pv.txt | tr '\n' ' ')"
           else
             echo "::error title=pluginval macOS::$(tail -n 60 pv.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
