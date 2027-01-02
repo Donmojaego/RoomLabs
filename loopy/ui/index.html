@@ -313,7 +313,7 @@ function refresh(id) {
   if (id === "mdSeed") $("#seedTx").textContent = "#" + Math.round(P.mdSeed);
   if (id === "bpm") $("#bpmIn").value = (+P.bpm).toFixed(1);
 }
-function frame() {
+function drawFrame() {
   for (let t = 0; t < 5; t++) {
     const L = LOOP[tracks[t]], cv = $("#lane" + t + " canvas"), beats = L ? L.bars * 4 : 4;
     const fr = fb.running && L ? ((fb.beat % beats) + beats) % beats / beats : -1;
@@ -328,7 +328,22 @@ function frame() {
   const ld = (fb.loading || []).filter(Boolean).length;
   $("#stTx").innerHTML = (fb.host ? `Lecture de l'hôte · <b>${(+fb.bpm).toFixed(1)} BPM</b>` : fb.play ? `Lecture interne · <b>${(+fb.bpm).toFixed(1)} BPM</b>` : `Arrêté · lance la lecture du projet ou ▶`) +
     (ld ? ` · calage de ${ld} piste${ld > 1 ? "s" : ""} au tempo…` : "") + (P.original > .5 ? " · <b>A/B : original sans effets</b>" : "");
-  requestAnimationFrame(frame);
+}
+let frameId = null, lastFrame = -Infinity;
+function frame(now) {
+  frameId = null;
+  if (document.hidden) return;
+  if (now - lastFrame >= 1000 / 30) { drawFrame(); lastFrame = now; }
+  frameId = requestAnimationFrame(frame);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+  } else if (frameId === null) {
+    lastFrame = -Infinity;
+    frameId = requestAnimationFrame(frame);
+  }
 }
 // ---------------------------------------------------------------- barre haute, effets, fenêtres
 function applyTheme() {
@@ -401,7 +416,9 @@ async function start() {
     setInterval(() => mock.tick(), 33); $("#verTx").textContent = "Aperçu de l'interface (sans son)";
   }
   for (const k in st.params) setParam(k, st.params[k], true);
-  setLib(st.library); if (!NATIVE && LIB.families.length) st.tracks = mock.loadFamily(LIB.families[0].id); setTracks(st.tracks); renderRoles(); applyTheme(); requestAnimationFrame(frame);
+  setLib(st.library); if (!NATIVE && LIB.families.length) st.tracks = mock.loadFamily(LIB.families[0].id); setTracks(st.tracks); renderRoles(); applyTheme();
+  document.addEventListener("visibilitychange", syncAnimation);
+  syncAnimation();
 }
 start();
 </script></body></html>

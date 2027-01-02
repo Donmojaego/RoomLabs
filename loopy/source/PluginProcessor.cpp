@@ -44,6 +44,16 @@ LoopyProcessor::LoopyProcessor()
       Thread ("LOOPY stretch"),
       state (*this, nullptr, "LOOPY", makeLayout())
 {
+    constexpr const char* prefixes[] = { "v", "p", "m", "s", "f" };
+    for (size_t t = 0; t < trackParams.size(); ++t)
+        for (size_t i = 0; i < trackParams[t].size(); ++i)
+            trackParams[t][i] = state.getRawParameterValue (prefixes[i] + juce::String (int (t)));
+    constexpr std::array<const char*, blockParamCount> ids {
+        "bpm", "master", "original", "stOn", "stDiv", "rvOn", "rvMode",
+        "chOn", "chRate", "chDepth", "chMix", "mdOn", "mdAmt", "mdSeed"
+    };
+    for (size_t i = 0; i < ids.size(); ++i)
+        blockParams[i] = state.getRawParameterValue (ids[i]);
     for (int t = 0; t < 5; ++t) transpose[(size_t) t] = state.getRawParameterValue ("k" + juce::String (t));
     keyParam = state.getRawParameterValue ("key");
     for (auto& b : loading) b = false;
@@ -177,8 +187,8 @@ void LoopyProcessor::setPreview (const juce::String& id)
 void LoopyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals nd;
-    juce::MidiBuffer midiIn; midiIn.swapWith (midi);
-    double bpm = state.getRawParameterValue ("bpm")->load(), ppq = 0; bool playing = false;
+    const auto f = [this] (BlockParam param) { return blockParams[param]->load(); };
+    double bpm = f (bpmParam), ppq = 0; bool playing = false;
     if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition())
     {
         if (auto v = pos->getBpm()) bpm = *v;
@@ -187,17 +197,17 @@ void LoopyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     }
     hostBpm = bpm; hostPlaying = playing;
     loopy::Params p;
-    auto f = [&] (const char* id) { return state.getRawParameterValue (id)->load(); };
-    for (int t = 0; t < 5; ++t)
+    for (size_t t = 0; t < trackParams.size(); ++t)
     {
-        const juce::String n (t); auto& tp = p.t[(size_t) t];
-        tp.volDb = f (("v" + n).toRawUTF8()); tp.pan = f (("p" + n).toRawUTF8()); tp.mute = f (("m" + n).toRawUTF8()) > .5f;
-        tp.solo = f (("s" + n).toRawUTF8()) > .5f; tp.fx = f (("f" + n).toRawUTF8()) > .5f;
+        const auto& inputs = trackParams[t];
+        auto& tp = p.t[t];
+        tp.volDb = inputs[0]->load(); tp.pan = inputs[1]->load(); tp.mute = inputs[2]->load() > .5f;
+        tp.solo = inputs[3]->load() > .5f; tp.fx = inputs[4]->load() > .5f;
     }
-    p.masterDb = f ("master"); p.original = f ("original") > .5f;
-    p.stutterOn = f ("stOn") > .5f; p.stutterDiv = (int) f ("stDiv"); p.reverseOn = f ("rvOn") > .5f; p.reverseMode = (int) f ("rvMode");
-    p.chorusOn = f ("chOn") > .5f; p.chorusRate = f ("chRate"); p.chorusDepth = f ("chDepth"); p.chorusMix = f ("chMix");
-    p.melodyOn = f ("mdOn") > .5f; p.melodyAmount = f ("mdAmt"); p.melodySeed = (uint32_t) f ("mdSeed");
+    p.masterDb = f (masterParam); p.original = f (originalParam) > .5f;
+    p.stutterOn = f (stOn) > .5f; p.stutterDiv = (int) f (stDiv); p.reverseOn = f (rvOn) > .5f; p.reverseMode = (int) f (rvMode);
+    p.chorusOn = f (chOn) > .5f; p.chorusRate = f (chRate); p.chorusDepth = f (chDepth); p.chorusMix = f (chMix);
+    p.melodyOn = f (mdOn) > .5f; p.melodyAmount = f (mdAmt); p.melodySeed = (uint32_t) f (mdSeed);
     engine.setParams (p);
     const bool own = internalPlay.load() || previewOn.load();     // lecture de LOOPY (écoute manuelle)
     const int n = buffer.getNumSamples();
@@ -213,14 +223,16 @@ void LoopyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
             engine.process (L + o, R + o, k); o += k;
         }
     };
-    for (const auto m : midiIn)
+    for (const auto m : midi)
     {
+        if (m.numBytes > 3) continue;
         const auto msg = m.getMessage(); const int at = juce::jlimit (0, n, m.samplePosition);
         run (at);
         if (msg.isNoteOn()) engine.noteOn (msg.getNoteNumber());
         else if (msg.isNoteOff()) engine.noteOff (msg.getNoteNumber());
         else if (msg.isAllNotesOff() || msg.isAllSoundOff()) engine.allNotesOff();
     }
+    midi.clear();
     run (n);
     if (wasHostPlaying && ! playing) engine.allNotesOff();          // arrêt de l'hôte : plus aucun stem tenu
     wasHostPlaying = playing;

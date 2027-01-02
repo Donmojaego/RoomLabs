@@ -104,11 +104,36 @@ LoopyEditor::LoopyEditor (LoopyProcessor& p) : AudioProcessorEditor (p), proc (p
     proc.license.onChanged = [this] { if (web) web->emitEventIfBrowserIsVisible ("license", proc.license.status()); };
     setResizable (true, true);
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / baseH);
-    setResizeLimits (baseW * 6 / 10, baseH * 6 / 10, baseW * 16 / 10, baseH * 16 / 10);
     const int z = juce::jlimit (60, 160, prefs().getIntValue ("zoom", 100));
-    setSize (baseW * z / 100, baseH * z / 100);
+    auto maximum = 1.6;
+    auto scale = z / 100.0;
+    if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto area = display->userArea;
+        const auto fit = juce::jmin (area.getWidth() / double (baseW), area.getHeight() / double (baseH));
+        maximum = juce::jmin (maximum, fit);
+        scale = juce::jmin (scale, fit, std::sqrt (0.45 * area.getWidth() * area.getHeight() / (baseW * baseH)));
+    }
+    const auto minimum = juce::jmin (0.6, scale);
+    setResizeLimits (int (baseW * minimum), int (baseH * minimum), int (baseW * maximum), int (baseH * maximum));
+    setSize (int (baseW * scale), int (baseH * scale));
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (30);
+    updateTimer();
+}
+
+void LoopyEditor::visibilityChanged() { updateTimer(); }
+void LoopyEditor::parentHierarchyChanged() { updateTimer(); }
+
+void LoopyEditor::updateTimer()
+{
+    if (web && isShowing())
+    {
+        if (! isTimerRunning()) startTimerHz (30);
+    }
+    else
+    {
+        stopTimer();
+    }
 }
 
 LoopyEditor::~LoopyEditor()
@@ -145,7 +170,11 @@ juce::var LoopyEditor::stateForUi() const
 
 void LoopyEditor::timerCallback()
 {
-    ++tick;
+    if (! isShowing())
+    {
+        stopTimer();
+        return;
+    }
     auto* changed = new juce::DynamicObject();
     for (auto* p : proc.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (p))

@@ -49,6 +49,10 @@ public:
     static const char* roleName (int t) { static const char* r[5] = { "drums", "top", "bass", "perc", "instru" }; return r[t]; }
 
 private:
+    std::array<std::array<std::atomic<float>*, 5>, 5> trackParams {};
+    enum BlockParam { bpmParam, masterParam, originalParam, stOn, stDiv, rvOn, rvMode,
+                      chOn, chRate, chDepth, chMix, mdOn, mdAmt, mdSeed, blockParamCount };
+    std::array<std::atomic<float>*, blockParamCount> blockParams {};
     struct Job { int slot; juce::String id; double bpm; double semis; double rate; };   // slot 5 = écoute
     void run() override;                                       // fil de calage (time-stretch)
     void timerCallback() override;                             // relances, libération des anciennes boucles

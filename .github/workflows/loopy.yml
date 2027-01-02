@@ -2,7 +2,7 @@ name: LOOPY
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, agent/loopy ]
     paths: [ 'loopy/**', 'common/licensing/**', '.github/workflows/loopy.yml' ]
   workflow_dispatch:
 
@@ -53,17 +53,17 @@ jobs:
         run: |
           & build/Release/LoopyEngineTest.exe RAPPORT-TESTS.md
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Validation du plugin (pluginval niveau 7)
+      - name: Validation du plugin (pluginval niveau 10)
         id: pv
         shell: pwsh
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
-          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 7','--timeout-ms 300000','"build\LOOPY_artefacts\Release\VST3\LOOPY.vst3"' -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
+          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 10','--timeout-ms 300000','"build\LOOPY_artefacts\Release\VST3\LOOPY.vst3"' -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
           $out = (Get-Content pluginval.txt -Raw) + (Get-Content pluginval-err.txt -Raw)
           $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 60) -join '%0A'
-          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 7)`n"
+          Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 10)`n"
           if ($p.ExitCode -ne 0) { Add-Content RAPPORT-TESTS.md "- [ÉCHEC]"; Write-Output "::error title=pluginval::$tail"; exit 1 }
           Add-Content RAPPORT-TESTS.md "- [OK] chargement, état, traitement à plusieurs fréquences et tailles de bloc, interface"
       - name: Installeur (Inno Setup)
@@ -117,6 +117,21 @@ jobs:
           codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/LOOPY.component
           killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
           if auval -v aumu LpyR Rmlb > auval.txt 2>&1; then echo "::notice title=auval::$(tail -n 3 auval.txt | tr '\n' ' ')"; else echo "::error title=auval::$(tail -n 40 auval.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; fi
+      - name: Validation AU et VST3 (pluginval niveau 10)
+        run: |
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pv.zip -d pv
+          PV=$(find pv -name pluginval -type f -perm +111 | head -1)
+          "$PV" --strictness-level 10 --timeout-ms 300000 --validate "$HOME/Library/Audio/Plug-Ins/Components/LOOPY.component" > pluginval-AU.txt 2>&1 || { cat pluginval-AU.txt; exit 1; }
+          "$PV" --strictness-level 10 --timeout-ms 300000 --validate "build/LOOPY_artefacts/Release/VST3/LOOPY.vst3" > pluginval-VST3.txt 2>&1 || { cat pluginval-VST3.txt; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loopy-macos-validation
+          path: |
+            loopy/auval.txt
+            loopy/pluginval-AU.txt
+            loopy/pluginval-VST3.txt
       - name: Installeur DMG
         run: installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/LOOPY_artefacts/Release
       - name: Publication dans Releases
