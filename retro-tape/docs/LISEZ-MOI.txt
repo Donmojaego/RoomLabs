@@ -3,3 +3,27 @@ Retro Tape · Room Labs Audio
 Instrument MIDI chiptune et vingt jeux originaux. Ouvre Synth pour
 jouer au MIDI, ou Play pour une partie. Les flèches et la croix
 directionnelle commandent le jeu. Échap rend le focus au DAW.
+
+------------------------------------------------------------
+CRÉÉ PAR ROOM LABS AUDIO
+------------------------------------------------------------
+Ce plugin est conçu et développé par Room Labs Audio (Bruxelles, Belgique).
+© 2027 Room Labs Audio — tous droits réservés. ℗ Room Labs Audio pour les sons et presets fournis.
+
+LICENCE
+- Logiciel propriétaire et commercial, vendu sous licence (voir LICENCE.txt).
+- Une licence = un utilisateur, activable sur 3 ordinateurs maximum.
+- Interdit : copier, revendre, partager, décompiler ou modifier le plugin, ses sons et ses visuels,
+  et reprendre ses concepts de design ou ses combinaisons d'effets.
+
+CONFIGURATION REQUISE
+- Windows 10 / 11 (64 bits) : VST3.
+- macOS 11 ou plus récent (Apple Silicon et Intel) : VST3 et AU.
+- Un logiciel de musique compatible (FL Studio, Ableton Live, Logic Pro, Cubase, Studio One, Reaper…).
+
+ASSISTANCE — EN CAS DE PROBLÈME, CONTACTEZ-NOUS
+- Site officiel : https://roomlabsaudio.com/
+- Tous nos plugins : https://roomlabsaudio.com/plugins
+- Contact et assistance : formulaire de contact sur https://roomlabsaudio.com/
+- Pour une aide rapide, indiquez : le nom et la version du plugin, votre système (Windows / macOS)
+  et votre logiciel de musique, avec une description ou une capture du problème.

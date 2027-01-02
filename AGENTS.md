@@ -26,6 +26,7 @@ Dépôt principal : **https://github.com/Donmojaego/RoomLabs** (public). Ce fich
 - **Livraison** :
   - Compiler sur GitHub Actions et donner les liens de la release.
   - Avant de compiler une grosse modification d'interface, faire un **aperçu HTML** (viewer) que Ghislain valide.
+- **LISEZ-MOI obligatoire** (`docs/LISEZ-MOI.txt`) dans chaque plugin, avec le bloc commun « CRÉÉ PAR ROOM LABS AUDIO » : créé par Room Labs Audio, © / ℗, licence (propriétaire, 3 ordinateurs, interdictions), configuration requise, et **assistance : « En cas de problème, contactez-nous »** avec les liens officiels. Modèle : fin de `windup-dogs/docs/LISEZ-MOI.txt`.
 - **© et ℗** affichés dans Paramètres. Économiser les crédits et les minutes de compilation.
 
 ---

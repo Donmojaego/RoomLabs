@@ -11,3 +11,27 @@ L701 : L7 + LOUDNESS (on/off), cible en LUFS (-24 à -8, défaut -14) et 4 répo
 - Bouton LAYOUT : change l'apparence sans toucher au son.
 - Double-clic sur un contrôle : valeur par défaut. Maj + glisser : réglage fin.
 - L701 : double-clic sur l'afficheur LUFS = remise à zéro de la mesure intégrée.
+
+------------------------------------------------------------
+CRÉÉ PAR ROOM LABS AUDIO
+------------------------------------------------------------
+Ce plugin est conçu et développé par Room Labs Audio (Bruxelles, Belgique).
+© 2027 Room Labs Audio — tous droits réservés. ℗ Room Labs Audio pour les sons et presets fournis.
+
+LICENCE
+- Logiciel propriétaire et commercial, vendu sous licence (voir LICENCE.txt).
+- Une licence = un utilisateur, activable sur 3 ordinateurs maximum.
+- Interdit : copier, revendre, partager, décompiler ou modifier le plugin, ses sons et ses visuels,
+  et reprendre ses concepts de design ou ses combinaisons d'effets.
+
+CONFIGURATION REQUISE
+- Windows 10 / 11 (64 bits) : VST3.
+- macOS 11 ou plus récent (Apple Silicon et Intel) : VST3 et AU.
+- Un logiciel de musique compatible (FL Studio, Ableton Live, Logic Pro, Cubase, Studio One, Reaper…).
+
+ASSISTANCE — EN CAS DE PROBLÈME, CONTACTEZ-NOUS
+- Site officiel : https://roomlabsaudio.com/
+- Tous nos plugins : https://roomlabsaudio.com/plugins
+- Contact et assistance : formulaire de contact sur https://roomlabsaudio.com/
+- Pour une aide rapide, indiquez : le nom et la version du plugin, votre système (Windows / macOS)
+  et votre logiciel de musique, avec une description ou une capture du problème.
