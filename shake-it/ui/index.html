@@ -514,16 +514,27 @@ const scene = (() => {
     const rg = q.createRadialGradient(128, 128, 0, 128, 128, 128); rg.addColorStop(0, acc + "cc"); rg.addColorStop(.4, acc + "44"); rg.addColorStop(1, acc + "00");
     q.fillStyle = rg; q.fillRect(0, 0, 256, 256);
   }
-  let staticDrawn = false;
-  function wake(why) { if (why === "motion" && prefs.visual === "statique" && staticDrawn) return; if (why !== "motion") staticDrawn = false; idleSince = performance.now(); if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  let staticDrawn = false, frameId = null;
+  function wake(why) {
+    if (why === "motion" && prefs.visual === "statique" && staticDrawn) return;
+    if (why !== "motion") staticDrawn = false;
+    idleSince = performance.now();
+    if (!running && !document.hidden) { running = true; last = performance.now(); frameId = requestAnimationFrame(frame); }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { wake(); return; }
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+    running = false;
+  });
 
   function frame(t) {
-    if (!running) return;
+    frameId = null;
+    if (!running || document.hidden) { running = false; return; }
     const restNow = motion.e < .003 && (performance.now() - motion.at > 300) && dance.atRest();
-    const vis = prefs.visual, minDt = vis === "reduit" || scale < .7 || restNow ? 1 / 31 : 0;
+    const vis = prefs.visual, minDt = vis === "reduit" || scale < .7 || restNow ? 1 / 24 : 1 / 30;
     const dtRaw = Math.min(.05, (t - last) / 1000);
-    if (dtRaw < minDt - .002) { requestAnimationFrame(frame); return; }
+    if (dtRaw < minDt) { frameId = requestAnimationFrame(frame); return; }
     last = t;
     const t0 = performance.now();
     if (vis === "statique") { staticDrawn = true; dance.reset(); draw({y:0, energy:0, groove:0, pose:0, poseFrom:0, poseT:1, sway:0, squat:0, phase:0, idle:0}, 0, t); }
@@ -533,7 +544,7 @@ const scene = (() => {
     const quiet = motion.e < .003 && (performance.now() - motion.at > 300) && dance.atRest();
     if (vis === "statique" || (vis === "reduit" && quiet && t - idleSince > 1000) || document.hidden) { running = false; perf.idle(); return; }
     if (!quiet) idleSince = t;
-    requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
   }
 
   function draw(s, dt, t) {

@@ -24,6 +24,7 @@ public:
     void resized() override;
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff141112)); }
     void visibilityChanged() override;
+    void parentHierarchyChanged() override { visibilityChanged(); }
 
     static constexpr int baseW = 1000, baseH = 640;
 
