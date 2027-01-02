@@ -169,7 +169,7 @@ public:
         setSize(juce::roundToInt(784 * scale), juce::roundToInt(592 * scale));
         web.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
         processor.license.start();
-        startTimerHz(20);
+        updateTimer();
     }
     ~Editor() override {
         stopTimer();
@@ -179,6 +179,15 @@ public:
     void resized() override { web.setBounds(getLocalBounds()); }
 
 private:
+    void visibilityChanged() override { updateTimer(); }
+    void parentHierarchyChanged() override { updateTimer(); }
+    void updateTimer() {
+        if (isShowing()) {
+            if (!isTimerRunning()) startTimerHz(20);
+        } else {
+            stopTimer();
+        }
+    }
     using Browser = juce::WebBrowserComponent;
     Browser::Options options() {
         auto opts = Browser::Options{}.withNativeIntegrationEnabled()
@@ -277,6 +286,10 @@ private:
         return juce::var(result.release());
     }
     void timerCallback() override {
+        if (!isShowing()) {
+            stopTimer();
+            return;
+        }
         juce::String result;
         {
             const std::lock_guard lock(resultMutex);

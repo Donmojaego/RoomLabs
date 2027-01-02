@@ -41,7 +41,7 @@ jobs:
           $exe = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
           $vst = (Resolve-Path 'build/ChopAndScrew_artefacts/Release/VST3/ChopAndScrew.vst3').Path
           $log = Join-Path $PWD 'build/pluginval-Windows.txt'
-          $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          $result = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','10','--timeout-ms','300000','--validate',('"' + $vst + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
           Get-Content $log
           if ($result.ExitCode) { exit $result.ExitCode }
       - name: Installeur Windows
@@ -103,8 +103,8 @@ jobs:
             if ! grep -qi "didn't find the component" build/auval.txt; then break; fi
           done
           test "$valid" -eq 1
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$components/ChopAndScrew.component" 2>&1 | tee build/pluginval-AU.txt
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/ChopAndScrew.vst3" 2>&1 | tee build/pluginval-VST3.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$components/ChopAndScrew.component" 2>&1 | tee build/pluginval-AU.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$release/VST3/ChopAndScrew.vst3" 2>&1 | tee build/pluginval-VST3.txt
       - name: Installeur macOS
         run: |
           version=$(grep -Eo 'VERSION [0-9.]+ LANGUAGES' CMakeLists.txt | awk '{print $2}')

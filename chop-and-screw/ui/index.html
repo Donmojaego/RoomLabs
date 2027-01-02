@@ -252,7 +252,7 @@ addEventListener('resize',fitPedal);
 G('settings').addEventListener('toggle',fitPedal);
 requestAnimationFrame(fitPedal);
 
-function animate(now) {
+function drawAnimation(now) {
   const dt=previous===null?0:Math.min(.05,(now-previous)/1000);
   previous=now;
   const audible=backend ? level : 0;
@@ -277,9 +277,26 @@ function animate(now) {
   stage.style.setProperty('--spin',wheelAngle+'deg');
   stage.style.setProperty('--lift',(left+right)*2.8*movement+'cqw');
   stage.style.setProperty('--rock',(right-left)*7.5*movement+'deg');
-  requestAnimationFrame(animate);
 }
-requestAnimationFrame(animate);
+let frameId = null, lastFrame = -Infinity;
+function animate(now) {
+  frameId = null;
+  if (document.hidden) return;
+  if (now - lastFrame >= 1000 / 30) { drawAnimation(now); lastFrame = now; }
+  frameId = requestAnimationFrame(animate);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+  } else if (frameId === null) {
+    previous = null;
+    lastFrame = -Infinity;
+    frameId = requestAnimationFrame(animate);
+  }
+}
+document.addEventListener("visibilitychange", syncAnimation);
+syncAnimation();
 </script>
 </body>
 </html>
