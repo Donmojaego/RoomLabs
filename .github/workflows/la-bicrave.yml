@@ -177,6 +177,16 @@ jobs:
             exit 1
           fi
           mapfile -d '' assets < <(find release -type f -size +0c -print0)
-          gh release create "labicrave-v$v" "${assets[@]}" --target "$GITHUB_SHA" --prerelease \
+          tag="labicrave-v$v"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            existing_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+            if [[ "$existing_sha" != "$GITHUB_SHA" ]]; then
+              echo "::error::Le tag $tag correspond déjà à un autre commit."
+              exit 1
+            fi
+            gh release upload "$tag" "${assets[@]}" --clobber
+            exit 0
+          fi
+          gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --prerelease \
             --title "LA BICRAVE $v" \
             --notes "Windows x64 (VST3 et Standalone) et macOS universel (VST3, AU et Standalone). Tests du moteur et pluginval niveau 7 validés sur les deux plateformes, auval sur macOS."

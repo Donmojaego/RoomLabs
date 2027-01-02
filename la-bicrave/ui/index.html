@@ -440,7 +440,7 @@ function drawPart(p) {
   cx.restore();
 }
 const FLOOR = 280;
-function frame(now) {
+function drawFrame(now) {
   const dt = Math.min(50, now - t0); t0 = now; const t = now / 1000, anim = prefs.anim;
   if (anim !== "off") {
     const amp = anim === "reduced" ? .4 : 1, sway = Math.sin(t * 1.7) * 1.6 * amp + Math.sin(t * 4.3) * .6 * amp * (1 + level * 3);
@@ -453,7 +453,23 @@ function frame(now) {
   cx.clearRect(0, 0, 86, 290); parts = parts.filter(p => p.life > 0);
   for (const p of parts) { p.vy += .05 * dt / 16; p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.r += p.vr; if (p.y > FLOOR) { p.y = FLOOR; p.vx *= .5; p.vy = 0; p.life -= dt / 900; } if (p.x < 2 || p.x > 84) p.life = 0; drawPart(p); }
   if (parts.length > 120) parts.splice(0, parts.length - 120);
-  requestAnimationFrame(frame);
+}
+let frameId = null, lastFrame = -Infinity;
+function frame(now) {
+  frameId = null;
+  if (document.hidden) return;
+  if (now - lastFrame >= 1000 / 30) { drawFrame(now); lastFrame = now; }
+  frameId = requestAnimationFrame(frame);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+  } else if (frameId === null) {
+    t0 = performance.now();
+    lastFrame = -Infinity;
+    frameId = requestAnimationFrame(frame);
+  }
 }
 
 async function start() {
@@ -472,7 +488,9 @@ async function start() {
     setInterval(() => { const t = performance.now() / 1000; level = Math.max(0, Math.sin(t * 2.3)) * .25; notes = level > .05 ? 3 : 0; }, 60); }
   markAnim(); document.querySelectorAll("#zoomBtns .chip").forEach(x => x.classList.toggle("on", +x.dataset.z === (prefs.zoom | 0)));
   if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "LA BICRAVE", version: init("version") || "0.1.1"});
-  showPreset(); refresh(); fit(); requestAnimationFrame(frame);
+  showPreset(); refresh(); fit();
+  document.addEventListener("visibilitychange", syncAnimation);
+  syncAnimation();
 }
 start();
 </script>
