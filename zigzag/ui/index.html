@@ -307,7 +307,7 @@ function zig(cv, col, mode, pan, prog) {
 }
 let t0 = performance.now(), last = t0, globeX = 0;
 function curve(p) { const a = p * 2 * Math.PI; if (S.mode === 1) return p < .5 ? -1 : 1; return -Math.cos(a); }
-function frame(now) {
+function drawFrame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (!backend) {   // aperçu : signal simulé, avec des silences pour voir le tracé s'éteindre
     const tm = (now - t0) / 1000, secs = S.sync ? [.5, 1, 2, 1.5, 4, 8][S.division] * .5 : S.seconds, p = (tm / Math.max(.05, secs)) % 1, pan = S.bypass ? 0 : S.centre + S.width * curve(p);
@@ -324,8 +324,8 @@ function frame(now) {
     G('wheel').style.transform = `rotate(${pan * 75}deg)`; G('hub').style.transform = `rotate(${pan * 75}deg)`;
     // tableau de bord fictif : un trajet en boucle de 24 s (vitesse, rapport, distance), indépendant du son
     const tt = (now / 1000) % 24, v = Math.max(0, 92 + 58 * Math.sin(tt / 24 * 2 * Math.PI) + 18 * Math.sin(tt * 1.3) + 6 * Math.sin(tt * 4.1));
-    if (!frame.hud || now - frame.hud > 90) { frame.hud = now; const g = v < 25 ? 1 : v < 50 ? 2 : v < 80 ? 3 : v < 110 ? 4 : v < 140 ? 5 : 6; frame.km = (frame.km || 285.6) + v / 3600 * .09;
-      G('spd').innerHTML = `${Math.round(v)}<span style="font-size:13px"> km/h</span>`; G('hud2').textContent = `RAPP. ${g} · ${(3000 + v * 38 % 4200 | 0)} tr/min · ${frame.km.toFixed(1)} km`; }
+    if (!drawFrame.hud || now - drawFrame.hud > 90) { drawFrame.hud = now; const g = v < 25 ? 1 : v < 50 ? 2 : v < 80 ? 3 : v < 110 ? 4 : v < 140 ? 5 : 6; drawFrame.km = (drawFrame.km || 285.6) + v / 3600 * .09;
+      G('spd').innerHTML = `${Math.round(v)}<span style="font-size:13px"> km/h</span>`; G('hud2').textContent = `RAPP. ${g} · ${(3000 + v * 38 % 4200 | 0)} tr/min · ${drawFrame.km.toFixed(1)} km`; }
     G('stage').textContent = `STAGE ${String((fb[7] | 0) % 99 + 1).padStart(2, '0')}`;
     zig(G('pathB'), '#ff5a14', 'B', pan, prog);
   } else {
@@ -337,12 +337,28 @@ function frame(now) {
     G('slotL').style.opacity = .55 + .45 * Math.min(1, l * 2); G('slotR').style.opacity = .55 + .45 * Math.min(1, r * 2);
     G('barL').src = A(`zz_C_barre_${env.lv > .05 ? 'on' : 'off'}.webp`); G('barR').src = G('barL').src;
   }
-  requestAnimationFrame(frame);
+}
+let frameId = null, lastFrame = -Infinity;
+function frame(now) {
+  frameId = null;
+  if (document.hidden) return;
+  if (now - lastFrame >= 1000 / 30) { drawFrame(now); lastFrame = now; }
+  frameId = requestAnimationFrame(frame);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+  } else if (frameId === null) {
+    lastFrame = -Infinity;
+    frameId = requestAnimationFrame(frame);
+  }
 }
 images(); buildDrawer(); fit();
 if (backend) native('license').then(st => { if (st && st.configured) { const b = document.createElement('button'); b.textContent = 'Licence'; b.onclick = () => native('license', 'ouvrir'); G('licBox').appendChild(b); } });
 if (backend) native('getState').then(v => { receive(v); build(); });
 else { const q = +new URLSearchParams(location.search).get('skin'); if ([0, 1, 2].includes(q)) S.skin = q; build(); }
-requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', syncAnimation);
+syncAnimation();
 </script>
 </body></html>

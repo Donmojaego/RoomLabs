@@ -173,15 +173,35 @@ public:
     explicit Editor(Processor& p) : AudioProcessorEditor(p), processor(p), web(options()) {
         addAndMakeVisible(web);
         setResizable(true, true);
-        setResizeLimits(490, 368, 1470, 1103); getConstrainer()->setFixedAspectRatio(980.0 / 735.0);
-        setSize(735, 551);   // taille par défaut : 75 % du dessin (980 × 735)
+        constexpr int width = 980, height = 735;
+        auto maximum = 1.5;
+        auto opening = 0.75;
+        if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
+            const auto area = display->userArea;
+            const auto fit = juce::jmin(area.getWidth() / double(width), area.getHeight() / double(height));
+            maximum = juce::jmin(maximum, fit);
+            opening = juce::jmin(opening, fit, std::sqrt(0.45 * area.getWidth() * area.getHeight() / (width * height)));
+        }
+        const auto minimum = juce::jmin(0.5, opening);
+        setResizeLimits(int(width * minimum), int(height * minimum), int(width * maximum), int(height * maximum));
+        getConstrainer()->setFixedAspectRatio(double(width) / height);
+        setSize(int(width * opening), int(height * opening));
         web.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
         processor.license.start();
-        startTimerHz(25);
+        updateTimer();
     }
-    ~Editor() override { processor.license.closePanel(); }
+    ~Editor() override { stopTimer(); processor.license.closePanel(); }
     void resized() override { web.setBounds(getLocalBounds()); }
 private:
+    void visibilityChanged() override { updateTimer(); }
+    void parentHierarchyChanged() override { updateTimer(); }
+    void updateTimer() {
+        if (isShowing()) {
+            if (!isTimerRunning()) startTimerHz(25);
+        } else {
+            stopTimer();
+        }
+    }
     using Browser = juce::WebBrowserComponent;
     Browser::Options options() {
         auto opts = Browser::Options{}.withNativeIntegrationEnabled()
@@ -244,6 +264,10 @@ private:
         return juce::var(result.release());
     }
     void timerCallback() override {
+        if (!isShowing()) {
+            stopTimer();
+            return;
+        }
         juce::Array<juce::var> fb;
         for (const auto& value : processor.feedback) fb.add(value.load(std::memory_order_relaxed));
         web.emitEventIfBrowserIsVisible("fb", juce::var(fb));
