@@ -256,7 +256,12 @@ public:
         getConstrainer()->setFixedAspectRatio(960. / 586.);
         applySkin();
         selectBand(0);
-        setSize(960, 586);
+        {   // 02/01 : ouverture limitée à 45 % de la surface de l'écran
+            double s = 1.0;
+            if (auto* d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
+                s = jlimit(0.75, 1.0, std::sqrt(0.45 * d->userArea.getWidth() * d->userArea.getHeight() / (960.0 * 586.0)));
+            setSize(roundToInt(960 * s), roundToInt(586 * s));
+        }
         startTimerHz(30);
     }
     ~Editor() override {

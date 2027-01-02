@@ -118,8 +118,8 @@ jobs:
             if auval -v "$type" "$subtype" "$manufacturer" 2>&1 | tee build/auval.txt; then break; fi
             if [[ "$i" == 5 ]] || ! grep -qi "didn't find the component" build/auval.txt; then exit 1; fi
           done
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$component" 2>&1 | tee build/pluginval-AU.txt
-          "$pv" --strictness-level 7 --timeout-ms 300000 --validate "$release/VST3/$PLUGIN.vst3" 2>&1 | tee build/pluginval-VST3.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$component" 2>&1 | tee build/pluginval-AU.txt
+          "$pv" --strictness-level 10 --timeout-ms 300000 --validate "$release/VST3/$PLUGIN.vst3" 2>&1 | tee build/pluginval-VST3.txt
       - name: DMG macOS & Publication Release
         if: runner.os == 'macOS'
         shell: bash
