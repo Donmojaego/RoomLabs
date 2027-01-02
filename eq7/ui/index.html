@@ -474,7 +474,26 @@ function onFb(f) {
   $("#status").textContent = (P.autoGain > .5 ? `Gain auto ${fmtDb(f.auto || 0)} · ` : "") + `Latence 0 ms · ${used().length} bandes` + (P.bypass > .5 ? " · BYPASS" : "");
   dirty();
 }
-function loop() { if (needDraw) { needDraw = false; if (ui.rack) drawRack(); else draw(); } requestAnimationFrame(loop); }
+let frameId = null, lastFrame = -Infinity;
+function loop(now) {
+  frameId = null;
+  if (document.hidden) return;
+  if (needDraw && now - lastFrame >= 1000 / 30) {
+    needDraw = false;
+    lastFrame = now;
+    if (ui.rack) drawRack(); else draw();
+  }
+  frameId = requestAnimationFrame(loop);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+  } else if (frameId === null) {
+    lastFrame = -Infinity;
+    frameId = requestAnimationFrame(loop);
+  }
+}
 // ---------------------------------------------------------------- démarrage
 async function start() {
   let st;
@@ -496,7 +515,8 @@ async function start() {
   sel = used()[0] || "lc"; buildBands(); applyDesign(); applyView(); refreshAll(); await fillPresets();
   history.st = [snapshot()]; history.pos = 0;
   if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "EQ7", version: init("version") || ""});
-  requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange", syncAnimation);
+  syncAnimation();
 }
 start();
 </script></body></html>

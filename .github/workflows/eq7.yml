@@ -2,7 +2,7 @@ name: EQ7
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, agent/eq7 ]
     paths: [ 'eq7/**', 'common/licensing/**', '.github/workflows/eq7.yml' ]
   workflow_dispatch:
 
@@ -62,7 +62,7 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv -Force
           $exe = Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1
-          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 5','--timeout-ms 180000','"build\EQ7_artefacts\Release\VST3\EQ7.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
+          $p = Start-Process $exe.FullName -ArgumentList '--strictness-level 10','--timeout-ms 300000','"build\EQ7_artefacts\Release\VST3\EQ7.vst3"' -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.txt -RedirectStandardError pluginval-err.txt
           $out = (Get-Content pluginval.txt -Raw) + (Get-Content pluginval-err.txt -Raw)
           $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 60) -join '%0A'
           Add-Content RAPPORT-TESTS.md "`n## Hôte VST3 (pluginval, niveau 5)`n"
@@ -119,6 +119,21 @@ jobs:
           codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/EQ7.component
           killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
           if auval -v aufx Eq7R Rmlb > auval.txt 2>&1; then echo "::notice title=auval::$(tail -n 3 auval.txt | tr '\n' ' ')"; else echo "::error title=auval::$(tail -n 40 auval.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; fi
+      - name: Validation AU et VST3 (pluginval niveau 10)
+        run: |
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pv.zip -d pv
+          PV=$(find pv -name pluginval -type f -perm +111 | head -1)
+          "$PV" --strictness-level 10 --timeout-ms 300000 --validate "$HOME/Library/Audio/Plug-Ins/Components/EQ7.component" > pluginval-AU.txt 2>&1 || { cat pluginval-AU.txt; exit 1; }
+          "$PV" --strictness-level 10 --timeout-ms 300000 --validate "build/EQ7_artefacts/Release/VST3/EQ7.vst3" > pluginval-VST3.txt 2>&1 || { cat pluginval-VST3.txt; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eq7-macos-validation
+          path: |
+            eq7/auval.txt
+            eq7/pluginval-AU.txt
+            eq7/pluginval-VST3.txt
       - name: Installeur DMG
         run: installer/macos/build_dmg.sh "${{ steps.v.outputs.version }}" build/EQ7_artefacts/Release
       - name: Publication dans Releases

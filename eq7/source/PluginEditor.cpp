@@ -49,8 +49,18 @@ void Eq7Editor::applySize()
 {
     const int w = rackView ? rackW : fullW, h = rackView ? rackH : fullH;
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) w / h);
-    setResizeLimits (w * 6 / 10, h * 6 / 10, w * 2, h * 2);
-    setSize (w * zoom / 100, h * zoom / 100);
+    auto maximum = 2.0;
+    auto scale = zoom / 100.0;
+    if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto area = display->userArea;
+        const auto fit = juce::jmin (area.getWidth() / double (w), area.getHeight() / double (h));
+        maximum = juce::jmin (maximum, fit);
+        scale = juce::jmin (scale, fit, std::sqrt (0.45 * area.getWidth() * area.getHeight() / (w * h)));
+    }
+    const auto minimum = juce::jmin (0.6, scale);
+    setResizeLimits (int (w * minimum), int (h * minimum), int (w * maximum), int (h * maximum));
+    setSize (int (w * scale), int (h * scale));
 }
 
 Eq7Editor::Eq7Editor (Eq7Processor& p) : AudioProcessorEditor (p), proc (p)
@@ -129,7 +139,7 @@ Eq7Editor::Eq7Editor (Eq7Processor& p) : AudioProcessorEditor (p), proc (p)
     setResizable (true, true);
     applySize();
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (30);
+    updateTimer();
 }
 
 Eq7Editor::~Eq7Editor()
@@ -180,8 +190,29 @@ juce::var Eq7Editor::spectrum (const std::array<float, eq7::Scope::N>& src, int 
     return out;
 }
 
+void Eq7Editor::visibilityChanged() { updateTimer(); }
+void Eq7Editor::parentHierarchyChanged() { updateTimer(); }
+
+void Eq7Editor::updateTimer()
+{
+    if (web && isShowing())
+    {
+        if (! isTimerRunning()) startTimerHz (30);
+    }
+    else
+    {
+        stopTimer();
+    }
+}
+
 void Eq7Editor::timerCallback()
 {
+    if (! isShowing())
+    {
+        stopTimer();
+        return;
+    }
+
     auto* changed = new juce::DynamicObject();
     for (auto* p : proc.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (p))
