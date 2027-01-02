@@ -311,7 +311,22 @@ function onFb(d) {
   if (auto && d.conf >= 60 && d.suggest > 0) { gesture("focus", true); setParam("focus", Math.min(16000, Math.max(2000, d.suggest))); gesture("focus", false); stopAuto(); }
   else if (auto && performance.now() - autoT > 15000) stopAuto();
 }
-function loop() { draw(); requestAnimationFrame(loop); }
+let frame = null, lastFrame = -Infinity;
+function loop(now) {
+  frame = null;
+  if (document.hidden) return;
+  if (now - lastFrame >= 1000 / 30) { draw(); lastFrame = now; }
+  frame = requestAnimationFrame(loop);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+  } else if (frame === null) {
+    lastFrame = -Infinity;
+    frame = requestAnimationFrame(loop);
+  }
+}
 
 // --- aperçu hors plugin : voix simulée avec sifflantes périodiques
 const mock = {t: 0, conf: 0};
@@ -332,10 +347,12 @@ async function start() {
     if (st.ui && st.ui.layout) ui = Object.assign(ui, st.ui);
     window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) P[k] = o[k]; if ("hq" in o) syncHq(); refresh(); });
     window.__JUCE__.backend.addEventListener("fb", onFb);
-  } else setInterval(mockFb, 40);
+  } else setInterval(() => { if (!document.hidden) mockFb(); }, 40);
   document.querySelectorAll("#zoomBtns .btn").forEach(x => x.classList.toggle("on", +x.dataset.z === (prefs.zoom | 0)));
   if (window.RLLicenseUI) RLLicenseUI.mount($("#licBox"), {call: (...a) => call(...a), native: NATIVE, product: "SIFLOR", version: init("version") || "0.1.0"});
-  syncHq(); applyLayout(); showPreset(); refresh(); fit(); loop();
+  syncHq(); applyLayout(); showPreset(); refresh(); fit();
+  document.addEventListener("visibilitychange", syncAnimation);
+  syncAnimation();
 }
 start();
 </script>

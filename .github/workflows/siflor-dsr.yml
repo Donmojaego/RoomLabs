@@ -2,7 +2,7 @@ name: SIFLOR
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, agent/siflor-dsr ]
     paths: [ 'siflor-dsr/**', 'common/licensing/**', '.github/workflows/siflor-dsr.yml' ]
   workflow_dispatch:
 
@@ -54,7 +54,7 @@ jobs:
         run: |
           & build/Release/SiflorEngineTest.exe RAPPORT-TESTS.md
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: pluginval niveau 7
+      - name: pluginval niveau 10
         id: pv
         shell: pwsh
         continue-on-error: true
@@ -70,12 +70,12 @@ jobs:
           foreach ($P in @('SIFLOR')) {
             $vst = (Resolve-Path "build\SiflorDSR_artefacts\Release\VST3\$P.vst3").Path
             $log = Join-Path (Get-Location) "pv-SiflorDSR.txt"; $err = Join-Path (Get-Location) "pv-SiflorDSR-err.txt"
-            $pr = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','7','--timeout-ms','300000','--validate',"`"$vst`"") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError $err
+            $pr = Start-Process -FilePath $exe -ArgumentList @('--strictness-level','10','--timeout-ms','300000','--validate',"`"$vst`"") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError $err
             $code = $pr.ExitCode
             if (Test-Path $err) { Get-Content $err | Add-Content $log }
             $out = Get-Content $log -Raw -ErrorAction SilentlyContinue
             Write-Output "===== pluginval $P (code $code) ====="; Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "!!!|FAIL|Starting tests|rror" -Context 0,6
-            Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 7`n"
+            Add-Content RAPPORT-TESTS.md "`n## $P VST3 Windows — pluginval niveau 10`n"
             if ($code -ne 0) { $fail = $true; Add-Content RAPPORT-TESTS.md "- [ÉCHEC] code $code"; $tail = (($out -split "`r?`n" | Where-Object { $_ -ne '' }) | Select-Object -Last 40) -join '%0A'; Write-Output "::error title=pluginval $P::$tail" }
             else { Add-Content RAPPORT-TESTS.md "- [OK] niveau 7 réussi (chargement, état, fréquences et tailles de bloc multiples, automation, interface)" }
           }
@@ -129,7 +129,7 @@ jobs:
         run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - name: Compilation
         run: cmake --build build --config Release --target SiflorDSR_VST3 SiflorDSR_AU SiflorDSR_Standalone --parallel -- -quiet
-      - name: auval + pluginval niveau 7 (AU et VST3)
+      - name: auval + pluginval niveau 10 (AU et VST3)
         run: |
           curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pv.zip -d pv
           PV=$(find pv -name pluginval -type f -perm +111 | head -1)
@@ -142,7 +142,7 @@ jobs:
           if auval -v aufx SfDs Rmlb > auval.txt 2>&1; then echo "- [OK] auval" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] auval" >> RAPPORT-MAC.md; echo "::error title=auval::$(tail -n 30 auval.txt | awk '{printf "%s%%0A", $0}')"; fi
           for F in VST3 AU; do
             if [ $F = VST3 ]; then T="$R/VST3/$P.vst3"; else T="$HOME/Library/Audio/Plug-Ins/Components/$P.component"; fi
-            if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > pv-$F.txt 2>&1; then echo "- [OK] $F pluginval niveau 7" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $F pluginval niveau 7" >> RAPPORT-MAC.md; grep -n -A6 "!!!" pv-$F.txt | head -60; echo "::error title=pluginval $F::$(tail -n 30 pv-$F.txt | awk '{printf "%s%%0A", $0}')"; fi
+            if "$PV" --strictness-level 10 --timeout-ms 300000 --validate "$T" > pv-$F.txt 2>&1; then echo "- [OK] $F pluginval niveau 10" >> RAPPORT-MAC.md; else fail=1; echo "- [ÉCHEC] $F pluginval niveau 10" >> RAPPORT-MAC.md; grep -n -A6 "!!!" pv-$F.txt | head -60; echo "::error title=pluginval $F::$(tail -n 30 pv-$F.txt | awk '{printf "%s%%0A", $0}')"; fi
           done
           cat RAPPORT-MAC.md
           echo "fail=$fail" >> "$GITHUB_ENV"

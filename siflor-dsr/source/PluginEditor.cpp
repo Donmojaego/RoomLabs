@@ -55,8 +55,19 @@ juce::PropertiesFile& SiflorEditor::prefs()
 void SiflorEditor::applySize()
 {
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) baseW / baseH);
-    setResizeLimits (baseW * 6 / 10, baseH * 6 / 10, baseW * 2, baseH * 2);
-    setSize (baseW * zoom / 100, baseH * zoom / 100);
+    auto maxScale = 2.0;
+    auto openingScale = zoom / 100.0;
+    if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto area = display->userArea;
+        const auto fit = juce::jmin (area.getWidth() / double (baseW), area.getHeight() / double (baseH));
+        maxScale = juce::jmin (maxScale, fit);
+        openingScale = juce::jmin (openingScale, fit, std::sqrt (0.45 * area.getWidth() * area.getHeight() / (baseW * baseH)));
+    }
+    const auto minScale = juce::jmin (0.6, openingScale);
+    setResizeLimits (int (baseW * minScale), int (baseH * minScale),
+                     int (baseW * maxScale), int (baseH * maxScale));
+    setSize (int (baseW * openingScale), int (baseH * openingScale));
 }
 
 SiflorEditor::SiflorEditor (SiflorProcessor& p) : AudioProcessorEditor (p), proc (p)
@@ -109,7 +120,22 @@ SiflorEditor::SiflorEditor (SiflorProcessor& p) : AudioProcessorEditor (p), proc
     setResizable (true, true);
     applySize();
     web->goToURL (WBC::getResourceProviderRoot());
-    startTimerHz (25);
+    updateTimer();
+}
+
+void SiflorEditor::visibilityChanged() { updateTimer(); }
+void SiflorEditor::parentHierarchyChanged() { updateTimer(); }
+
+void SiflorEditor::updateTimer()
+{
+    if (web && isShowing())
+    {
+        if (! isTimerRunning()) startTimerHz (25);
+    }
+    else
+    {
+        stopTimer();
+    }
 }
 
 SiflorEditor::~SiflorEditor()
@@ -139,6 +165,12 @@ juce::var SiflorEditor::stateForUi()
 
 void SiflorEditor::timerCallback()
 {
+    if (! isShowing())
+    {
+        stopTimer();
+        return;
+    }
+
     auto* changed = new juce::DynamicObject();
     for (auto* p : proc.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (p))

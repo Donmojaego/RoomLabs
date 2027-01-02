@@ -13,6 +13,9 @@ public:
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff141414)); }
     static constexpr int baseW = 960, baseH = 600;
 private:
+    void visibilityChanged() override;
+    void parentHierarchyChanged() override;
+    void updateTimer();
     void timerCallback() override;
     juce::var stateForUi();
     void setParamFromUi (const juce::String& id, float value);
