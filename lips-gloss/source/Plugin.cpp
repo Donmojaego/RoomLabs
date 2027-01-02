@@ -99,10 +99,11 @@ private:
         for (int c = getTotalNumInputChannels(); c < buffer.getNumChannels(); ++c) buffer.clear(c, 0, buffer.getNumSamples());
         if (buffer.getNumChannels() == 0) return;
         for (const auto m : midi) {   // dernière note tenue = hauteur (par rapport au Do 3, MIDI 60)
+            if (m.numBytes != 3) continue;
             const auto msg = m.getMessage();
             if (msg.isNoteOn()) midiNote = msg.getNoteNumber();
             else if (msg.isNoteOff() && msg.getNoteNumber() == midiNote) midiNote = -1;
-            else if (msg.isAllNotesOff()) midiNote = -1;
+            else if (msg.isAllNotesOff() || msg.isAllSoundOff()) midiNote = -1;
         }
         gloss::Settings s;
         s.mode = juce::jlimit(0, 2, static_cast<int>(mode->load())); s.pitch = v(0); s.formant = v(1); s.mix = v(2) / 100; s.drive = v(3) / 100;
@@ -136,12 +137,21 @@ public:
         setSize(juce::roundToInt(784 * scale), juce::roundToInt(592 * scale));
         web.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
         processor.license.start();
-        startTimerHz(25);
+        updateTimer();
     }
     ~Editor() override { stopTimer(); processor.license.closePanel(); }
     void resized() override { web.setBounds(getLocalBounds()); }
 
 private:
+    void visibilityChanged() override { updateTimer(); }
+    void parentHierarchyChanged() override { updateTimer(); }
+    void updateTimer() {
+        if (isShowing()) {
+            if (!isTimerRunning()) startTimerHz(25);
+        } else {
+            stopTimer();
+        }
+    }
     using Browser = juce::WebBrowserComponent;
     Browser::Options options() {
         auto o = Browser::Options{}.withNativeIntegrationEnabled()
@@ -193,6 +203,10 @@ private:
         return juce::var(r.release());
     }
     void timerCallback() override {
+        if (!isShowing()) {
+            stopTimer();
+            return;
+        }
         juce::Array<juce::var> fb;
         fb.add(processor.inLevel.load(std::memory_order_relaxed)); fb.add(processor.wetLevel.load(std::memory_order_relaxed));
         fb.add(processor.bpm.load(std::memory_order_relaxed)); fb.add(processor.noteShown.load(std::memory_order_relaxed)); fb.add(processor.detected.load(std::memory_order_relaxed));

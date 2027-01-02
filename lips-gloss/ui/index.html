@@ -159,10 +159,11 @@ if (backend) { native('getState').then(receive); native('license').then(s => { G
 // ------- animation : les lèvres s'ouvrent avec la voix, reflets de gloss
 const cv = G('fx'), cx = cv.getContext('2d'); let lv = 0, last = performance.now(), shine = 0;
 let fb = [0, 0, 120, -1, 0];
-function frame(now) {
+function drawFrame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (!backend) { const t = now / 1000; const on = (t % 5) < 3.4 ? Math.max(0, .45 + .4 * Math.sin(t * 9) * Math.sin(t * 2.3)) : 0; fb = [on, on, 120, -1, on > .1 ? 196 : 0]; }
-  const target = Math.min(1, fb[1] * 1.8); lv += (target - lv) * (target > lv ? .45 : .12);
+  const target = Math.min(1, fb[1] * 1.8);
+  lv += (target - lv) * (1 - Math.pow(target > lv ? .55 : .88, dt * 60));
   G('open').style.opacity = Math.min(1, lv * 1.4);
   const scl = 1 + .03 * lv; G('art').style.transform = G('open').style.transform = `translate(-50%,-50%) scale(${scl})`;
   const r = cv.getBoundingClientRect(), W = r.width / scale, H = r.height / scale, dpr = devicePixelRatio || 1;
@@ -173,8 +174,25 @@ function frame(now) {
   cx.globalCompositeOperation = 'lighter'; cx.fillStyle = g; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = 'source-over';
   const mode = ['TRANSPOSE', 'HARMONIC', 'ROBOTIC'][S.mode] || '';
   G('r1').textContent = mode; G('r2').textContent = S.midi && fb[3] >= 0 ? 'MIDI ' + NOTES[fb[3] % 12] + (Math.floor(fb[3] / 12) - 2) : (fb[4] > 0 ? Math.round(fb[4]) + ' Hz' : '');
-  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+let frameId = null, lastFrame = -Infinity;
+function frame(now) {
+  frameId = null;
+  if (document.hidden) return;
+  if (now - lastFrame >= 1000 / 30) { drawFrame(now); lastFrame = now; }
+  frameId = requestAnimationFrame(frame);
+}
+function syncAnimation() {
+  if (document.hidden) {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+  } else if (frameId === null) {
+    last = performance.now();
+    lastFrame = -Infinity;
+    frameId = requestAnimationFrame(frame);
+  }
+}
+document.addEventListener("visibilitychange", syncAnimation);
+syncAnimation();
 </script>
 </body></html>
