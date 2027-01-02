@@ -92,8 +92,10 @@ void Engine::process (float* const* io, int numCh, int n)
         // fondu : g descend vers 0 si le module a changé, puis on bascule et on remonte
         const bool tailOff = s.active == Reverb;   // en OFF la Reverb continue de sonner (queue)
         double acc = 0;
+        const float ogT = s.active == Empty ? 1.f : std::pow (10.f, p.outDb / 20.f);
         for (int i = 0; i < n; ++i)
         {
+            s.og += 0.002f * (ogT - s.og);                                   // sortie de l'emplacement, lissée (~10 ms)
             const float tgtG = p.module == s.active ? 1.f : 0.f;
             s.g = tgtG > s.g ? std::min (1.f, s.g + inc) : std::max (0.f, s.g - inc);
             s.onS = p.on ? std::min (1.f, s.onS + inc) : std::max (0.f, s.onS - inc);
@@ -106,7 +108,7 @@ void Engine::process (float* const* io, int numCh, int n)
                 else if (s.active == Reverb) y = d + e * m * 0.9f;               // effet parallèle : le direct reste entier
                 else if (s.active == Noise) y = d + e * s.g * s.onS * p.mix;      // le générateur s'ajoute (sa propre sortie = bruit seul)
                 else y = d * (1 - m) + e * m;
-                io[c][i] = std::isfinite (y) ? y : d;
+                io[c][i] = std::isfinite (y) ? y * s.og : d;
             }
             acc += (double) io[0][i] * io[0][i];
         }

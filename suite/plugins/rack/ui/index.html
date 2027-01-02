@@ -37,6 +37,22 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b0c0e;fon
 #tip{position:absolute;z-index:9;display:none;padding:5px 9px;border-radius:6px;background:#0c0d10;color:#f0f0f0;font:600 12px "Segoe UI",sans-serif;box-shadow:0 0 0 1px #3a3d42,0 6px 14px rgba(0,0,0,.6);pointer-events:none;max-width:320px}
 #lic{position:absolute;right:96px;top:14px;color:#c9ccd1;font:700 12px "Segoe UI",sans-serif;letter-spacing:1px;cursor:pointer;opacity:.8}
 #lic:hover{opacity:1;color:#fff}
+#plus{position:absolute;left:972px;top:46px;width:130px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#3a3024,#20190f);border:1px solid #d8a24a;color:#ffd27a;font:800 13px "Segoe UI",sans-serif;letter-spacing:1px;cursor:pointer;box-shadow:0 0 10px rgba(216,162,74,.25)}
+#plus:hover{box-shadow:0 0 16px rgba(216,162,74,.55);color:#fff}
+.pop{position:absolute;z-index:10;border-radius:10px;overflow:hidden;background:#111316;box-shadow:0 0 0 1px #3a3d42,0 18px 40px rgba(0,0,0,.8)}
+.popface{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:.35;pointer-events:none;filter:blur(1px)}
+.poptitle{position:absolute;left:24px;top:18px;color:#ffd27a;font:800 16px "Segoe UI",sans-serif;letter-spacing:2px}
+.popx{position:absolute;right:14px;top:10px;color:#ddd;font:700 18px sans-serif;cursor:pointer;padding:4px 8px}.popx:hover{color:#fff}
+.popv{position:absolute;top:264px;transform:translateX(-50%);color:#f1f2f4;font:600 13px "Segoe UI",sans-serif;white-space:nowrap}
+.popbtn{position:absolute;padding:6px 12px;border-radius:6px;background:#1d2024;border:1px solid #4a4e55;color:#e8eaed;font:800 12px "Segoe UI",sans-serif;letter-spacing:1px;cursor:pointer}
+.popbtn:hover{border-color:#ffd27a;color:#fff}.popbtn.off{color:#8a9096}
+.popbtn.small{position:relative;display:inline-block;margin-left:6px;padding:5px 10px}
+.popinfo{position:absolute;left:24px;right:24px;top:48px;color:#b9bec4;font:12px/1.45 "Segoe UI",sans-serif}
+.hrow{position:absolute;left:24px;right:24px;height:44px;display:flex;align-items:center;border-radius:6px;background:#181a1e;padding:0 10px}
+.hname{flex:1;color:#f1f2f4;font:700 13px "Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hlist{position:absolute;left:24px;right:24px;top:56px;bottom:20px;overflow:auto;color:#cfd3d8;font:13px "Segoe UI",sans-serif}
+.hsec{margin:10px 0 4px;color:#ffd27a;font:800 12px "Segoe UI",sans-serif;letter-spacing:2px}
+.hitem{padding:6px 10px;border-radius:5px;cursor:pointer;color:#eef0f2;font:600 13px "Segoe UI",sans-serif}.hitem:hover{background:#2a2d33}
 #panel{position:absolute;inset:0;z-index:20;display:none;background:rgba(0,0,0,.6)}
 #panel>div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;padding:20px 24px;border-radius:10px;background:#16181b;color:#e8eaed;font:13px/1.5 "Segoe UI",sans-serif;box-shadow:0 0 0 1px #3a3d42}
 </style></head>
@@ -45,8 +61,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b0c0e;fon
   <div class="rail l"></div><div class="rail r"></div>
   <div id="head"><div id="logo"></div><div id="brand">ROOM LABS AUDIO</div><div id="title">7 RACK</div><canvas id="chain" width="940" height="108"></canvas></div>
   <div id="lic" title="Licence et à propos">LICENCE · AIDE</div>
+  <div id="plus" tabindex="0" title="Ajouter un plugin VST3 / AU dans le rack">＋ PLUGIN</div>
   <div class="hdl l"></div><div class="hdl r"></div>
   <div id="mods"></div>
+  <div id="gout"></div>
   <div id="tip"></div>
   <div id="panel"><div id="panelIn"></div></div>
 </div>
@@ -113,7 +131,8 @@ function label(parent, cx, text) { const l = el("div", "lab", parent); l.style.l
 // molette : le disque central du bouton d'origine tourne (−135° → +135°), la couronne graduée reste fixe
 function knob(parent, o) {
   const d = o.d, k = el("div", "kn", parent); k.tabIndex = 0;
-  k.style.cssText += `left:${fx(o.c[0]) - d / 2}px;top:${fy(o.c[1]) - d / 2}px;width:${d}px;height:${d}px`;
+  const cx = o.px ? o.c[0] : fx(o.c[0]), cy = o.px ? o.c[1] : fy(o.c[1]);
+  k.style.cssText += `left:${cx - d / 2}px;top:${cy - d / 2}px;width:${d}px;height:${d}px`;
   const im = el("img", "", k); im.src = o.img; im.alt = "";
   const steps = o.steps || 0;
   const norm = () => o.disabled ? .5 : toN(o.id, P(o.id));
@@ -129,7 +148,7 @@ function knob(parent, o) {
   k.addEventListener("wheel", ev => { ev.preventDefault(); const st = steps ? 1 / (steps - 1) : (ev.shiftKey ? .004 : .02); set(o.id, fromN(o.id, norm() - Math.sign(ev.deltaY) * st)); }, { passive: false });
   k.addEventListener("keydown", ev => { const dd = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key]; if (dd) { ev.preventDefault(); set(o.id, fromN(o.id, norm() + dd * (steps ? 1 / (steps - 1) : .02))); } });
   k.addEventListener("pointerenter", () => tipOn(k, o.tip)); k.addEventListener("pointerleave", tipOff);
-  watch(o.id, draw); draw(); return { draw };
+  if (o.keep) draw.keep = true; watch(o.id, draw); draw(); return { draw };
 }
 function button(parent, o) {
   const b = el("div", "bt", parent); b.tabIndex = 0; const w = 78, h = 52;
@@ -163,12 +182,15 @@ function buildSlot(k) {
     SL.forEach(p => { A[p] = P(p + k); B[p] = P(p + (k - 1)); }); SL.forEach(p => { set(p + k, B[p]); set(p + (k - 1), A[p]); }); rebuild(); };
   button(box, { c: G.ent, disabled: k === 1, tip: k > 1 ? "Monte cet emplacement d'un cran dans la chaîne" : "", onClick: up });
   const lUp = label(box, G.ent[0], k > 1 ? "MONTER" : "—"); if (k === 1) lUp.classList.add("off");
-  knob(box, { id: "m" + k, c: G.k2, d: 34, img: big, steps: MODS.length, def: 0, tip: "Module de l'emplacement " + k + " (clic sur l'écran : liste des modules)" });
-  label(box, G.k2[0], "MODULE");
+  knob(box, { id: "o" + k, c: G.k2, d: 34, img: big, def: 0, tip: "Sortie de l'emplacement " + k + " (−24 à +12 dB) — double-clic : 0 dB" });
+  label(box, G.k2[0], "SORTIE");
   knob(box, { id: "x" + k, c: G.mix, d: 34, img: big, def: k === 1 ? .3 : 1, tip: "Dosage de l'emplacement " + k });
   label(box, G.mix[0], "MIX");
-  if (k === 3) { knob(box, { id: "out", c: G.out, d: 34, img: big, def: 0, tip: "Niveau de sortie du rack (0 dB par défaut)" }); label(box, G.out[0], "SORTIE"); }
-  else { knob(box, { id: "out", c: G.out, d: 34, img: big, disabled: true }); label(box, G.out[0], "—").classList.add("off"); }
+  { const d = 34, r = el("div", "kn set", box); r.tabIndex = 0; r.style.cssText += `left:${fx(G.out[0]) - d / 2}px;top:${fy(G.out[1]) - d / 2}px;width:${d}px;height:${d}px;cursor:pointer`;
+    const ri = el("img", "", r); ri.src = big; ri.alt = ""; ri.style.transform = "rotate(0deg)";
+    const go = () => settings(k); r.addEventListener("click", go); r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    r.addEventListener("pointerenter", () => tipOn(r, "Ouvre tous les réglages de l'emplacement " + k)); r.addEventListener("pointerleave", tipOff);
+    label(box, G.out[0], "RÉGLAGES"); }
   watch("m" + k, v => { if (Math.round(v) !== m) { clearTimeout(buildSlot.t); buildSlot.t = setTimeout(rebuild, 0); } });
   // écran : module, état, 3 macros et niveau
   const ink = INK[m];
@@ -202,6 +224,75 @@ function menu(k, box) {
   setTimeout(() => document.addEventListener("pointerdown", function h(e) { if (!mnu.contains(e.target)) { mnu.remove(); document.removeEventListener("pointerdown", h); } }), 0);
 }
 
+// fenêtre RÉGLAGES d'un emplacement : toutes les commandes en grand, avec les molettes du kit
+function settings(k) {
+  closePops(); const m = mod(k), face = FACE[m], names = MAC[m];
+  const w = el("div", "pop", $("#stage")); w.style.cssText = "left:300px;top:120px;width:600px;height:330px";
+  const bg = el("img", "popface", w); bg.src = `rk_${face}_face.webp`; bg.alt = "";
+  el("div", "poptitle", w).textContent = "EMPLACEMENT " + k + " · " + MODS[m];
+  const x = el("div", "popx", w); x.textContent = "✕"; x.title = "Fermer"; x.addEventListener("click", closePops);
+  const big = `rk_${face}_kb.webp`;
+  const val = [];
+  const items = m ? [["a" + k, names[0][0], v => names[0][1](v)], ["b" + k, names[1][0], v => names[1][1](v)], ["c" + k, names[2][0], v => names[2][1](v)]] : [];
+  items.push(["x" + k, "Mix", v => pct(v)], ["o" + k, "Sortie", v => (v > 0 ? "+" : "") + v.toFixed(1) + " dB"]);
+  const step = 560 / items.length;
+  items.forEach(([id, nm, fmt], i) => {
+    const cx = 20 + step * (i + .5);
+    knob(w, { id, c: [cx, 190], d: 74, px: true, img: big, def: id[0] === "o" ? 0 : id[0] === "x" ? (k === 1 ? .3 : 1) : .5, tip: nm });
+    const l = el("div", "lab", w); l.style.cssText += `left:${cx}px;top:240px`; l.textContent = nm;
+    const v = el("div", "popv", w); v.style.left = cx + "px"; const up = () => v.textContent = fmt(P(id)); up(); watch(id, up); val.push(up);
+  });
+  const on = el("div", "popbtn", w); on.style.cssText += "left:24px;top:62px";
+  const drawOn = () => { on.textContent = P("on" + k) > .5 ? "● ACTIVÉ" : "○ COUPÉ"; on.classList.toggle("off", P("on" + k) <= .5); }; drawOn(); watch("on" + k, drawOn);
+  on.addEventListener("click", () => set("on" + k, P("on" + k) > .5 ? 0 : 1));
+  const chg = el("div", "popbtn", w); chg.style.cssText += "left:150px;top:62px"; chg.textContent = "CHANGER DE MODULE"; chg.addEventListener("click", () => { closePops(); menu(k, $("#mods").children[k - 1]); });
+  if (!m) { const e = el("div", "popv", w); e.style.cssText = "left:300px;top:110px"; e.textContent = "Emplacement vide : choisis un module."; }
+}
+function closePops() { document.querySelectorAll(".pop,.menu").forEach(e => e.remove()); }
+
+// bouton + : plugins VST3 / AU installés (Room Labs en premier, puis toutes les marques), ouverts dans leur propre fenêtre
+const hostCall = (name, ...a) => NATIVE ? call("call", name, ...a) : Promise.resolve(name === "hostState" ? [{ name: "" }, { name: "" }, { name: "" }] : name === "hostList" ? [{ id: "1", name: "SIFLOR", vendor: "Room Labs Audio", rl: true }, { id: "2", name: "L7", vendor: "Room Labs Audio", rl: true }, { id: "3", name: "Autre plugin", vendor: "Autre marque" }] : "");
+let hostNames = ["", "", ""];
+async function refreshHosts() { const s = await hostCall("hostState"); if (Array.isArray(s)) hostNames = s.map(x => x.name || ""); drawChain(); }
+async function plugins() {
+  closePops(); const w = el("div", "pop", $("#stage")); w.style.cssText = "left:330px;top:100px;width:540px;height:300px";
+  el("div", "poptitle", w).textContent = "PLUGINS DANS LE RACK";
+  const x = el("div", "popx", w); x.textContent = "✕"; x.addEventListener("click", closePops);
+  const info = el("div", "popinfo", w); info.textContent = "Jusqu'à 3 plugins d'effet (VST3 / AU) en série après les 3 emplacements. Room Labs en premier, puis toutes les marques installées. Chaque plugin s'ouvre dans sa propre fenêtre.";
+  const st = await hostCall("hostState");
+  [0, 1, 2].forEach(i => {
+    const row = el("div", "hrow", w); row.style.top = (110 + i * 56) + "px";
+    const nm = (st && st[i] && st[i].name) || "";
+    el("div", "hname", row).textContent = (i + 1) + " · " + (nm ? nm + (st[i].vendor ? " — " + st[i].vendor : "") : "vide");
+    const btn = (txt, f) => { const b = el("div", "popbtn small", row); b.textContent = txt; b.addEventListener("click", f); return b; };
+    if (nm) {
+      btn("OUVRIR", () => hostCall("hostOpen", i));
+      const by = btn(st[i].bypass ? "BYPASS ●" : "BYPASS", async () => { await hostCall("hostBypass", i, !st[i].bypass); plugins(); });
+      btn("RETIRER", async () => { await hostCall("hostRemove", i); await refreshHosts(); plugins(); });
+    } else btn("+ AJOUTER", () => choose(i));
+  });
+}
+async function choose(i) {
+  closePops(); const w = el("div", "pop", $("#stage")); w.style.cssText = "left:300px;top:70px;width:600px;height:440px";
+  el("div", "poptitle", w).textContent = "CHOISIR UN PLUGIN — PLACE " + (i + 1);
+  const x = el("div", "popx", w); x.textContent = "✕"; x.addEventListener("click", closePops);
+  const list = el("div", "hlist", w); list.textContent = "Recherche des plugins installés… (la première fois peut prendre un moment)";
+  const re = el("div", "popbtn small", w); re.style.cssText += "right:20px;left:auto;top:16px;position:absolute"; re.textContent = "RECHERCHER À NOUVEAU";
+  const fill = async (rescan) => {
+    list.textContent = "Recherche des plugins installés…";
+    const l = await hostCall("hostList", rescan); list.textContent = "";
+    if (!Array.isArray(l) || !l.length) { list.textContent = "Aucun plugin d'effet trouvé."; return; }
+    let lastRl = null;
+    l.forEach(p => {
+      if (p.rl !== lastRl) { const h = el("div", "hsec", list); h.textContent = p.rl ? "ROOM LABS AUDIO" : "AUTRES MARQUES"; lastRl = p.rl; }
+      const it = el("div", "hitem", list); it.textContent = p.name + (p.rl ? "" : "  —  " + p.vendor) + (p.format ? "  (" + p.format + ")" : "");
+      it.addEventListener("click", async () => { list.textContent = "Chargement de " + p.name + "…"; const err = await hostCall("hostLoad", i, p.id);
+        if (err) { list.textContent = err; return; } await refreshHosts(); plugins(); });
+    });
+  };
+  re.addEventListener("click", () => fill(true)); fill(false);
+}
+
 // écran de tête : la chaîne et la sortie
 const hist = [];
 function drawChain(f) {
@@ -209,8 +300,8 @@ function drawChain(f) {
   c.fillStyle = "#07090b"; c.fillRect(0, 0, w, h);
   if (f && f.out !== undefined) { hist.push(f.out); while (hist.length > 160) hist.shift(); }
   c.font = "700 12px Segoe UI, system-ui, sans-serif"; c.textBaseline = "top"; c.fillStyle = "#ffd27a";
-  c.fillText([1, 2, 3].map(k => SHORT[mod(k)]).join("  →  "), 8, 5);
-  c.textAlign = "right"; c.fillText("SORTIE " + (hist.length ? hist[hist.length - 1].toFixed(1) + " dB" : "—") + "   GAIN " + (P("out") > 0 ? "+" : "") + P("out").toFixed(1) + " dB", w - 8, 5); c.textAlign = "left";
+  c.fillText([1, 2, 3].map(k => SHORT[mod(k)]).concat(hostNames.filter(Boolean).map(n => n.toUpperCase().slice(0, 14))).join("  →  "), 8, 5);
+  c.textAlign = "right"; c.fillText("SORTIE " + (hist.length ? hist[hist.length - 1].toFixed(1) + " dB" : "—"), w - 8, 5); c.textAlign = "left";
   c.strokeStyle = "#ffd27a"; c.lineWidth = 1.5; c.beginPath();
   hist.forEach((v, i) => { const x = 8 + (w - 16) * i / 160, y = h - 4 - 26 * Math.max(0, Math.min(1, (v + 60) / 60)); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
 }
@@ -231,8 +322,13 @@ $("#panel").addEventListener("click", e => { if (e.target.id === "panel") e.curr
   else { const r = { out: [-24, 6, 0, 1] }; [1, 2, 3].forEach(k => { r["m" + k] = [0, 12, [3, 10, 5][k - 1], 1]; r["on" + k] = [0, 1, 1, 1]; r["a" + k] = [0, 1, [.5, .4, .3][k - 1], 1]; r["b" + k] = [0, 1, .5, 1]; r["c" + k] = [0, 1, .5, 1]; r["x" + k] = [0, 1, k === 1 ? .3 : 1, 1]; });
     const p = {}; for (const k in r) p[k] = r[k][2]; s = { params: p, ranges: r }; }
   Object.assign(ranges, s.ranges || {}); Object.assign(params, s.params || {});
+  [1, 2, 3].forEach(k => { if (!ranges["o" + k]) ranges["o" + k] = [-24, 12, 0, 1]; if (params["o" + k] === undefined) params["o" + k] = 0; });
   const keepOut = () => drawChain(); keepOut.keep = true; watch("out", keepOut);
   fit(); rebuild(); drawChain();
+  { const g = $("#gout"); knob(g, { id: "out", c: [905, 53], px: true, d: 40, img: "rk_06_kb.webp", def: 0, keep: true, tip: "Sortie générale du rack (−24 à +6 dB)" });
+    const l = el("div", "lab", g); l.style.cssText += "left:905px;top:74px;min-width:56px"; l.textContent = "SORTIE"; }
+  $("#plus").addEventListener("click", plugins); $("#plus").addEventListener("keydown", e => { if (e.key === "Enter") plugins(); });
+  refreshHosts();
   if (NATIVE) { window.__JUCE__.backend.addEventListener("params", o => { for (const k in o) set(k, o[k], true); }); window.__JUCE__.backend.addEventListener("fb", onFb); }
   else setInterval(() => onFb({ lvl: [-14 + Math.random() * 3, -13 + Math.random() * 3, -12 + Math.random() * 3], out: -11 + Math.random() * 2 }), 33);
 })();

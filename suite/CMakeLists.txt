@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Room Labs Audio — suite de plugins (un CMake pour tous ; chaque plugin s'ajoute via rl_add_plugin)
 # Version de la suite = version des installeurs RoomLabsAudio_Plugins_<version>_Win_x64.exe
 # =============================================================================
-project(RoomLabsAudioSuite VERSION 0.7.5 LANGUAGES C CXX)
+project(RoomLabsAudioSuite VERSION 0.7.6 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -137,6 +137,8 @@ rl_add_plugin(SurgicalLabs NAME "7th Surgical Labs" CODE Srg7 PRODUCT vst/7th_su
     SOURCES plugins/surgical/SurgicalProcessor.cpp plugins/surgical/SurgicalDSP.cpp plugins/noise_tools/NoiseToolsDSP.cpp
     CATEGORIES Fx Restoration)
 
-rl_add_plugin(SevenRoomRack NAME "7 Room Rack" CODE Rk7R PRODUCT rack/chassis DIR rack FACE 1200 580
+rl_add_plugin(SevenRoomRack NAME "7 Rack" CODE Rk7R PRODUCT rack/chassis DIR rack FACE 1200 580
     SOURCES plugins/rack/RackProcessor.cpp plugins/rack/RackDSP.cpp plugins/noise/NoiseDSP.cpp plugins/reverb/ReverbDSP.cpp
     CATEGORIES Fx)
+# 7 Rack : hébergement de plugins VST3 (et AU sur macOS) via le bouton +
+target_compile_definitions(SevenRoomRack PUBLIC JUCE_PLUGINHOST_VST3=1 JUCE_PLUGINHOST_AU=1)

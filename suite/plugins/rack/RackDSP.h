@@ -18,7 +18,7 @@
 namespace rl::rack
 {
 enum Module { Empty, Noise, Reverb, Comp, DeEss, Echo, Chorus, Flanger, Phaser, Dist, Tune, Expander, Gate, NumModules };
-struct Slot { int module = Empty; bool on = true; float a = 0.5f, b = 0.5f, c = 0.5f, mix = 1.f; };
+struct Slot { int module = Empty; bool on = true; float a = 0.5f, b = 0.5f, c = 0.5f, mix = 1.f, outDb = 0.f; };   // outDb : sortie de l'emplacement (02/01/2027)
 struct Params { std::array<Slot, 3> slot {}; float outDb = 0.f; };
 struct Meter { std::array<std::atomic<float>, 3> lvl {}; std::atomic<float> out { 0 }; };
 
@@ -35,7 +35,7 @@ public:
 private:
     struct State
     {
-        int active = Empty; float g = 0; float onS = 0;
+        int active = Empty; float g = 0; float onS = 0; float og = 1;
         rl::nz::Engine noise; rl::rv::Engine reverb;
         rl::fx::Compressor comp; rl::fx::DeEsser deess; rl::fx::EchoDelay echo; rl::fx::Modulation chorus, flanger;
         rl::fx::Phaser phaser; rl::fx::Distortion dist; rl::fx::Dynamics expander, gate; tune::Engine tune;
